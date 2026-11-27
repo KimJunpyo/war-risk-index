@@ -19,7 +19,7 @@
    - 유틸리티는 @theme inline 의 --color-<토큰> 매핑에서 생긴다(--fg-muted → text-fg-muted·bg-fg-muted·border-fg-muted …).
    - 값은 원래 클래스가 만드는 식 그대로 둔다. 계산값이 같아야 화면이 안 바뀐다(hex 로 적으면 달라짐, e2e/theme-tokens.spec.ts).
    - page(bg-page · 페이지 배경)는 body 배경과 같은 --background(bg-background)를 그대로 가리킨다.
-   - 라이트 값(M4)은 이 변수들과 --background 만 덮어쓴다. */
+   - 라이트 값(M4)은 이 변수들과 --background·--foreground(body 글자)·--scrollbar-thumb(-hover)(위 :root, 그대로 둠)만 덮어쓴다. */
 :root {
   --fg-strong: var(--color-white); /* text-white · 제목 */
   --fg-bright: var(--color-neutral-100); /* text-neutral-100 · 강조 본문 */
@@ -52,6 +52,17 @@
   --alert-cbr: var(--color-violet-200); /* text-violet-200 · 화생방경보 */
   --alert-nuclear: var(--color-fuchsia-300); /* text-fuchsia-300 · 핵경보 */
   --alert-all-clear: var(--color-emerald-300); /* text-emerald-300 · 경보해제 */
+
+  /* 4-1(#87)에서 더함: 홈 골격·공용 작은 컴포넌트 */
+  --page-glow: rgb(59 130 246 / 0.08); /* body 배경 radial-gradient 의 rgba(59, 130, 246, 0.08) · 페이지 위쪽 푸른 빛 */
+  --pill: color-mix(in oklab, var(--color-white) 4%, transparent); /* bg-white/[0.04] · LIVE 배지 바탕 */
+  --live-on: var(--color-red-500); /* bg-red-500 · LIVE 점 */
+  --live-stale: var(--color-amber-400); /* bg-amber-400 · 실시간 지연 점 */
+  --card-hover: color-mix(in oklab, var(--color-white) 5%, transparent); /* hover:bg-white/[0.05] · 국가 쌍 카드 hover */
+  --card-selected: color-mix(in oklab, var(--color-white) 8%, transparent); /* bg-white/[0.08] · 선택된 국가 쌍 카드 */
+  --line-selected: color-mix(in oklab, var(--color-white) 30%, transparent); /* border-white/30 · 선택된 카드 테두리 */
+  --delta-up: var(--color-rose-300); /* text-rose-300 · 이번 주 변화(오름) */
+  --delta-down: var(--color-sky-300); /* text-sky-300 · 이번 주 변화(내림) */
 }
 
 /* 데이터 시각화 색 토큰(4-2, 다크 값). 줄마다 "변수: 다크 값; 원래 클래스·값 · 용도". 규칙은 위 대응표와 같다.
@@ -195,6 +206,15 @@
   --color-alert-cbr: var(--alert-cbr);
   --color-alert-nuclear: var(--alert-nuclear);
   --color-alert-all-clear: var(--alert-all-clear);
+  --color-page-glow: var(--page-glow);
+  --color-pill: var(--pill);
+  --color-live-on: var(--live-on);
+  --color-live-stale: var(--live-stale);
+  --color-card-hover: var(--card-hover);
+  --color-card-selected: var(--card-selected);
+  --color-line-selected: var(--line-selected);
+  --color-delta-up: var(--delta-up);
+  --color-delta-down: var(--delta-down);
 
   /* 데이터 시각화 색 토큰(4-2): 값은 위 :root 의 같은 이름 변수 */
   --color-grade-calm: var(--grade-calm);
@@ -318,7 +338,7 @@
 
 body {
   background:
-    radial-gradient(1200px 600px at 20% -10%, rgba(59, 130, 246, 0.08), transparent 60%),
+    radial-gradient(1200px 600px at 20% -10%, var(--page-glow), transparent 60%),
     var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;

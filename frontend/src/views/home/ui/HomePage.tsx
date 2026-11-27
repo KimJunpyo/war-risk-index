@@ -62,7 +62,7 @@ export function HomePage() {
     <main className="mx-auto w-full max-w-page px-4 py-6 md:px-6 md:py-8 lg:px-8">
       <header className="mb-6 animate-fade-up">
         <div className="flex items-center gap-2 md:gap-3">
-          <h1 className="shrink-0 text-xl font-bold tracking-tight text-white md:text-2xl">전쟁 가능성 지수</h1>
+          <h1 className="shrink-0 text-xl font-bold tracking-tight text-fg-strong md:text-2xl">전쟁 가능성 지수</h1>
           <LiveBadge />
           {/* 좁은 폭(md 미만)에서는 아이콘만 보이고 글자는 스크린리더에 남겨, 접근 가능한 이름은 모든 폭에서 "비상 대비" */}
           <Link
@@ -79,12 +79,12 @@ export function HomePage() {
           <button
             onClick={() => setGuideOpen(true)}
             aria-label="가이드 · 여행경보 단계"
-            className="shrink-0 rounded-full border border-white/15 px-3 py-1 text-xs text-neutral-300 transition hover:bg-white/10"
+            className="shrink-0 rounded-full border border-line-strong px-3 py-1 text-xs text-fg-soft transition hover:bg-surface-hover"
           >
             가이드<span className="hidden md:inline"> · 여행경보 단계</span>
           </button>
         </div>
-        <p className="mt-1 text-sm text-neutral-400">
+        <p className="mt-1 text-sm text-fg-muted">
           나라·국가 쌍의 갈등 뉴스가 평소 대비 얼마나 튀었는지를 점수화합니다. 100점 = 평시 대비 +2σ.
           높은 점수는 위험이 크다는 뜻이며 개전 예측이 아닙니다.
         </p>
@@ -103,7 +103,7 @@ export function HomePage() {
         </>
       )}
 
-      <h2 className="mb-3 mt-8 text-sm font-semibold tracking-wide text-neutral-300">주요 분쟁 쌍</h2>
+      <h2 className="mb-3 mt-8 text-sm font-semibold tracking-wide text-fg-soft">주요 분쟁 쌍</h2>
       <StatusText loading={pairs.loading} error={pairs.error} />
       {pairs.data && (
         <PairTabs
@@ -121,31 +121,31 @@ export function HomePage() {
             <div className="flex flex-col gap-2 md:flex-row md:items-start md:gap-6">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-xl font-semibold text-white">{summary.title}</h2>
+                  <h2 className="text-xl font-semibold text-fg-strong">{summary.title}</h2>
                   {summary.status ? <StatusBadge status={summary.status} /> : <GradeBadge grade={summary.grade ?? null} />}
                 </div>
-                <p className="text-xs text-neutral-400">
+                <p className="text-xs text-fg-muted">
                   기준일 {summary.date ?? "–"}{summary.reason && <> · {summary.reason}</>}
                 </p>
-                {summary.country && <Opponents country={summary.country} className="text-xs text-neutral-400" />}
+                {summary.country && <Opponents country={summary.country} className="text-xs text-fg-muted" />}
               </div>
               <div className="flex shrink-0 flex-wrap items-baseline gap-x-6 gap-y-1">
                 <div className="flex items-baseline gap-2">
-                  <span className="text-xs text-neutral-400">종합 7일</span>
+                  <span className="text-xs text-fg-muted">종합 7일</span>
                   <AnimatedNumber
                     value={summary.blended ?? summary.daily7}
-                    className={`text-4xl font-semibold tabular-nums ${summary.grade ? GRADE_STYLE[summary.grade].text : "text-neutral-300"}`}
+                    className={`text-4xl font-semibold tabular-nums ${summary.grade ? GRADE_STYLE[summary.grade].text : "text-fg-soft"}`}
                   />
                 </div>
                 {summary.live && (
                   <div className="flex items-baseline gap-2">
-                    <span className="text-xs text-neutral-400">실시간 24시간</span>
-                    <AnimatedNumber value={summary.live.score} className="text-2xl font-semibold tabular-nums text-neutral-200" />
+                    <span className="text-xs text-fg-muted">실시간 24시간</span>
+                    <AnimatedNumber value={summary.live.score} className="text-2xl font-semibold tabular-nums text-fg" />
                   </div>
                 )}
               </div>
             </div>
-            <p className="text-[11px] text-neutral-400">
+            <p className="text-[11px] text-fg-muted">
               종합 점수 구성: 일별 뉴스 집계 {formatScore(summary.daily7)} · 15분 뉴스 집계 {formatScore(summary.min15)}
               {weights && (
                 <> (결합 비율 {Math.round(weights.w1 * 100)} : {Math.round(weights.w2 * 100)}
@@ -155,14 +155,14 @@ export function HomePage() {
               )}
             </p>
             {summary.advisory.length > 0 && (
-              <div className="text-[11px] text-neutral-400">
+              <div className="text-[11px] text-fg-muted">
                 {/* md 이상은 기관까지 한 문단으로 이어 쓰고, md 미만은 기관마다 한 줄(아래 목록) */}
                 <p>
                   여행경보(점수 미반영)
                   <span className="hidden md:inline">
                     {summary.advisory.map((a) => <span key={a.source}> · <AdvisoryItem advisory={a} /></span>)}
                   </span>
-                  {" "}<button onClick={() => setGuideOpen(true)} className="underline decoration-neutral-500 hover:text-neutral-300">단계 설명</button>
+                  {" "}<button onClick={() => setGuideOpen(true)} className="underline decoration-link-line hover:text-fg-soft">단계 설명</button>
                 </p>
                 <ul className="md:hidden">
                   {summary.advisory.map((a) => <li key={a.source}><AdvisoryItem advisory={a} /></li>)}
@@ -198,12 +198,12 @@ export function HomePage() {
       )}
 
       <section className="mt-10" aria-labelledby="faq-title">
-        <h2 id="faq-title" className="mb-3 text-sm font-semibold tracking-wide text-neutral-300">자주 묻는 질문</h2>
-        <div className="divide-y divide-white/5 rounded-xl border border-white/10">
+        <h2 id="faq-title" className="mb-3 text-sm font-semibold tracking-wide text-fg-soft">자주 묻는 질문</h2>
+        <div className="divide-y divide-line-soft rounded-xl border border-line">
           {FAQ.map(({ q, a }) => (
             <details key={q} className="group px-4 py-3">
-              <summary className="cursor-pointer select-none text-sm text-neutral-200">{q}</summary>
-              <p className="mt-2 text-xs leading-relaxed text-neutral-400">{a}</p>
+              <summary className="cursor-pointer select-none text-sm text-fg">{q}</summary>
+              <p className="mt-2 text-xs leading-relaxed text-fg-muted">{a}</p>
             </details>
           ))}
         </div>
@@ -253,8 +253,8 @@ function summarize(target: Target, pairs: Pair[], countries: Country[]): Summary
 function AdvisoryItem({ advisory: a }: { advisory: Advisory }) {
   return (
     <>
-      {a.url ? <a href={a.url} target="_blank" rel="noreferrer" className="underline decoration-neutral-500 hover:text-neutral-300">{a.name}</a> : a.name}{" "}
-      <b className={a.level >= a.max_level ? "text-rose-300" : "text-neutral-300"}>{a.level}/{a.max_level}단계</b>
+      {a.url ? <a href={a.url} target="_blank" rel="noreferrer" className="underline decoration-link-line hover:text-fg-soft">{a.name}</a> : a.name}{" "}
+      <b className={a.level >= a.max_level ? "text-danger" : "text-fg-soft"}>{a.level}/{a.max_level}단계</b>
       {" "}({a.label}{a.source === "kr_mofa" && a.summary?.startsWith(MOFA_PARTIAL) && ` · ${MOFA_PARTIAL}`}
       {/* 외교부는 발표일이 오지 않아 빈 날짜를 표시하지 않음 */}
       {a.date ? `, ${a.date}` : a.source === "kr_mofa" ? "" : ", 날짜 없음"})
