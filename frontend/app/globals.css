@@ -54,6 +54,99 @@
   --alert-all-clear: var(--color-emerald-300); /* text-emerald-300 · 경보해제 */
 }
 
+/* 데이터 시각화 색 토큰(4-2, 다크 값). 줄마다 "변수: 다크 값; 원래 클래스·값 · 용도". 규칙은 위 대응표와 같다.
+   - 원래 TS hex 였던 색은 같은 hex, 팔레트 클래스였던 색은 같은 팔레트 변수를 가리킨다(hex 와 팔레트는 계산값이 달라 섞지 않음).
+   - 투명도는 클래스 쪽 수식어로 둔다(bg-grade-calm-badge/15 = 원래 bg-emerald-500/15). 계산값은 같다.
+   - 지도 점수 색은 5개 기준점 사이를 TS 에서 color-mix(in srgb) 로 섞는다(원래 RGB 선형 보간과 같은 식, 반올림만 없음).
+   - 실측: e2e/theme-tokens.spec.ts, 소스 계약: tests/test_m16_dataviz_tokens.py */
+:root {
+  /* 등급(shared/lib/grade.ts GRADE_STYLE). grade = 안정 calm · 긴장 tension · 고위험 high · 전쟁 중 war */
+  --grade-calm: var(--color-emerald-400); /* text-emerald-400 · 등급 글자 */
+  --grade-tension: var(--color-amber-400); /* text-amber-400 */
+  --grade-high: var(--color-red-400); /* text-red-400 */
+  --grade-war: var(--color-fuchsia-400); /* text-fuchsia-400 */
+  --grade-calm-fg: var(--color-emerald-300); /* text-emerald-300 · 등급 배지 글자 */
+  --grade-tension-fg: var(--color-amber-300); /* text-amber-300 */
+  --grade-high-fg: var(--color-red-300); /* text-red-300 */
+  --grade-war-fg: var(--color-fuchsia-200); /* text-fuchsia-200 */
+  --grade-calm-badge: var(--color-emerald-500); /* bg-emerald-500/15 ring-emerald-500/30 · 등급 배지 바탕·테두리 */
+  --grade-tension-badge: var(--color-amber-500); /* bg-amber-500/15 ring-amber-500/30 */
+  --grade-high-badge: var(--color-red-500); /* bg-red-500/15 ring-red-500/30 */
+  --grade-war-badge: var(--color-fuchsia-500); /* bg-fuchsia-500/20 ring-fuchsia-500/40 */
+
+  /* 나라 상태(entities/country STATUS_STYLE). 전쟁 중 war · 내전 중 civil-war · 무력 충돌 armed-clash · 휴전·소강 ceasefire · 잦은 국방 이슈 defense-issue */
+  --status-war: #e879f9; /* hex · 지도 점·빗금, 지도·가이드 범례 점 */
+  --status-civil-war: #a78bfa;
+  --status-armed-clash: #fb7185;
+  --status-ceasefire: #38bdf8;
+  --status-defense-issue: #fb923c;
+  --status-war-fg: var(--color-fuchsia-200); /* text-fuchsia-200 · 상태 배지 글자 */
+  --status-civil-war-fg: var(--color-violet-200); /* text-violet-200 */
+  --status-armed-clash-fg: var(--color-rose-300); /* text-rose-300 */
+  --status-ceasefire-fg: var(--color-sky-300); /* text-sky-300 */
+  --status-defense-issue-fg: var(--color-orange-300); /* text-orange-300 */
+  --status-war-badge: var(--color-fuchsia-500); /* bg-fuchsia-500/20 ring-fuchsia-500/40 · 상태 배지 바탕·테두리 */
+  --status-civil-war-badge: var(--color-violet-500); /* bg-violet-500/20 ring-violet-500/40 */
+  --status-armed-clash-badge: var(--color-rose-500); /* bg-rose-500/15 ring-rose-500/30 */
+  --status-ceasefire-badge: var(--color-sky-500); /* bg-sky-500/15 ring-sky-500/30 */
+  --status-defense-issue-badge: var(--color-orange-500); /* bg-orange-500/15 ring-orange-500/30 */
+
+  /* 세계 지도(widgets/world-map WorldMap) */
+  --map-bg: #05080e; /* bg-[#05080e]·점 테두리·이름표 테두리 · 지도 바탕 */
+  --map-ocean-center: #0f1e33; /* 바다 그라데이션 가운데 */
+  --map-ocean-edge: #060a12; /* 바다 그라데이션 가장자리 */
+  --map-sphere: #1d3554; /* 지구 테두리 */
+  --map-graticule: #ffffff; /* 경위선(투명도 0.05 는 SVG 속성) */
+  --map-highlight: #ffffff; /* 호버·선택한 나라 윤곽선 */
+  --map-border: #0a0f18; /* 나라 경계선 */
+  --map-no-data: #1b2433; /* 점수 없는 나라 */
+  --map-score-n25: #10403c; /* 점수 -25 이하 */
+  --map-score-25: #1f6e58; /* 점수 25 */
+  --map-score-50: #b08c2e; /* 점수 50(평시) */
+  --map-score-100: #e2543d; /* 점수 100(+2σ) */
+  --map-score-150: #ff2d55; /* 점수 150 이상 */
+  --map-label: #e5e7eb; /* 나라 이름(데이터 있음) */
+  --map-label-muted: #9ca3af; /* 나라 이름(데이터 없음) */
+  --map-tooltip: var(--color-neutral-900); /* bg-neutral-900/95 · 호버 툴팁 */
+  --map-control: var(--color-neutral-900); /* bg-neutral-900/80 · 확대·축소 버튼 */
+  --map-control-hover: var(--color-neutral-800); /* hover:bg-neutral-800 */
+
+  /* 추이 차트(entities/risk-index RiskChart). -key 는 범례 표식(클래스였던 팔레트 색이라 선의 hex 와 따로 둠) */
+  --chart-war: #e879f9; /* 전쟁 기간 음영(투명도 0.12 는 SVG 속성) */
+  --chart-high: #f87171; /* 100 기준선 */
+  --chart-grid: #ffffff; /* 0·50·150 기준선 */
+  --chart-daily: #94a3b8; /* 24시간 점수 선 */
+  --chart-weekly: #60a5fa; /* 일별 7일 선 */
+  --chart-blended: #fbbf24; /* 종합 선 */
+  --chart-cursor: #fff; /* 호버 세로선 */
+  --chart-war-key: var(--color-fuchsia-400); /* bg-fuchsia-400/30 */
+  --chart-high-key: var(--color-red-400); /* border-red-400 */
+  --chart-daily-key: var(--color-slate-400); /* bg-slate-400/40 */
+  --chart-weekly-key: var(--color-blue-400); /* bg-blue-400 */
+  --chart-blended-key: var(--color-amber-400); /* bg-amber-400 */
+
+  /* 촉매(entities/catalyst). 최후통첩 ultimatum · 군사력 위협 threat · 무력 시위 show-of-force */
+  --catalyst-bar: var(--color-orange-400); /* bg-orange-400/60 · 일별 막대 */
+  --catalyst-bar-hover: var(--color-orange-300); /* hover:bg-orange-300 */
+  --catalyst-ultimatum-badge: var(--color-red-500); /* bg-red-500/15 · 유형 배지 바탕 */
+  --catalyst-ultimatum-fg: var(--color-red-300); /* text-red-300 · 유형 배지 글자 */
+  --catalyst-threat-badge: var(--color-orange-500); /* bg-orange-500/15 */
+  --catalyst-threat-fg: var(--color-orange-300); /* text-orange-300 */
+  --catalyst-show-of-force-badge: var(--color-sky-500); /* bg-sky-500/15 */
+  --catalyst-show-of-force-fg: var(--color-sky-300); /* text-sky-300 */
+
+  /* 점수 구간 권고(entities/guide SCORE_BANDS tone) */
+  --band-extreme: var(--color-fuchsia-300); /* text-fuchsia-300 · 행동 */
+  --band-high: var(--color-red-300); /* text-red-300 · 준비 */
+  --band-tension: var(--color-amber-300); /* text-amber-300 · 점검 */
+  --band-calm: var(--color-emerald-300); /* text-emerald-300 · 평상시 */
+
+  /* 목록·이름표(지도 주목 국가, 촉매 "국내") */
+  --chip: color-mix(in oklab, var(--color-white) 5%, transparent); /* bg-white/5 · 작은 이름표 바탕 */
+  --row-hover: color-mix(in oklab, var(--color-white) 5%, transparent); /* hover:bg-white/5 · 누를 수 있는 목록 줄 hover */
+  --row-selected: color-mix(in oklab, var(--color-white) 10%, transparent); /* bg-white/10 · 선택된 목록 줄 */
+}
+
 /* 고대비(강제 색) 모드: thumb는 forced-color-adjust: none 이라 시스템 색을 직접 지정 */
 @media (forced-colors: active) {
   :root {
@@ -102,6 +195,80 @@
   --color-alert-cbr: var(--alert-cbr);
   --color-alert-nuclear: var(--alert-nuclear);
   --color-alert-all-clear: var(--alert-all-clear);
+
+  /* 데이터 시각화 색 토큰(4-2): 값은 위 :root 의 같은 이름 변수 */
+  --color-grade-calm: var(--grade-calm);
+  --color-grade-tension: var(--grade-tension);
+  --color-grade-high: var(--grade-high);
+  --color-grade-war: var(--grade-war);
+  --color-grade-calm-fg: var(--grade-calm-fg);
+  --color-grade-tension-fg: var(--grade-tension-fg);
+  --color-grade-high-fg: var(--grade-high-fg);
+  --color-grade-war-fg: var(--grade-war-fg);
+  --color-grade-calm-badge: var(--grade-calm-badge);
+  --color-grade-tension-badge: var(--grade-tension-badge);
+  --color-grade-high-badge: var(--grade-high-badge);
+  --color-grade-war-badge: var(--grade-war-badge);
+  --color-status-war: var(--status-war);
+  --color-status-civil-war: var(--status-civil-war);
+  --color-status-armed-clash: var(--status-armed-clash);
+  --color-status-ceasefire: var(--status-ceasefire);
+  --color-status-defense-issue: var(--status-defense-issue);
+  --color-status-war-fg: var(--status-war-fg);
+  --color-status-civil-war-fg: var(--status-civil-war-fg);
+  --color-status-armed-clash-fg: var(--status-armed-clash-fg);
+  --color-status-ceasefire-fg: var(--status-ceasefire-fg);
+  --color-status-defense-issue-fg: var(--status-defense-issue-fg);
+  --color-status-war-badge: var(--status-war-badge);
+  --color-status-civil-war-badge: var(--status-civil-war-badge);
+  --color-status-armed-clash-badge: var(--status-armed-clash-badge);
+  --color-status-ceasefire-badge: var(--status-ceasefire-badge);
+  --color-status-defense-issue-badge: var(--status-defense-issue-badge);
+  --color-map-bg: var(--map-bg);
+  --color-map-ocean-center: var(--map-ocean-center);
+  --color-map-ocean-edge: var(--map-ocean-edge);
+  --color-map-sphere: var(--map-sphere);
+  --color-map-graticule: var(--map-graticule);
+  --color-map-highlight: var(--map-highlight);
+  --color-map-border: var(--map-border);
+  --color-map-no-data: var(--map-no-data);
+  --color-map-score-n25: var(--map-score-n25);
+  --color-map-score-25: var(--map-score-25);
+  --color-map-score-50: var(--map-score-50);
+  --color-map-score-100: var(--map-score-100);
+  --color-map-score-150: var(--map-score-150);
+  --color-map-label: var(--map-label);
+  --color-map-label-muted: var(--map-label-muted);
+  --color-map-tooltip: var(--map-tooltip);
+  --color-map-control: var(--map-control);
+  --color-map-control-hover: var(--map-control-hover);
+  --color-chart-war: var(--chart-war);
+  --color-chart-high: var(--chart-high);
+  --color-chart-grid: var(--chart-grid);
+  --color-chart-daily: var(--chart-daily);
+  --color-chart-weekly: var(--chart-weekly);
+  --color-chart-blended: var(--chart-blended);
+  --color-chart-cursor: var(--chart-cursor);
+  --color-chart-war-key: var(--chart-war-key);
+  --color-chart-high-key: var(--chart-high-key);
+  --color-chart-daily-key: var(--chart-daily-key);
+  --color-chart-weekly-key: var(--chart-weekly-key);
+  --color-chart-blended-key: var(--chart-blended-key);
+  --color-catalyst-bar: var(--catalyst-bar);
+  --color-catalyst-bar-hover: var(--catalyst-bar-hover);
+  --color-catalyst-ultimatum-badge: var(--catalyst-ultimatum-badge);
+  --color-catalyst-ultimatum-fg: var(--catalyst-ultimatum-fg);
+  --color-catalyst-threat-badge: var(--catalyst-threat-badge);
+  --color-catalyst-threat-fg: var(--catalyst-threat-fg);
+  --color-catalyst-show-of-force-badge: var(--catalyst-show-of-force-badge);
+  --color-catalyst-show-of-force-fg: var(--catalyst-show-of-force-fg);
+  --color-band-extreme: var(--band-extreme);
+  --color-band-high: var(--band-high);
+  --color-band-tension: var(--band-tension);
+  --color-band-calm: var(--band-calm);
+  --color-chip: var(--chip);
+  --color-row-hover: var(--row-hover);
+  --color-row-selected: var(--row-selected);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);

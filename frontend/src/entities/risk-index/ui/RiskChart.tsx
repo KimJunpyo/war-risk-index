@@ -15,7 +15,7 @@ interface Props {
   points: IndexPoint[];
 }
 
-/** 7일 점수(실선)·24시간 점수(흐린 선), 50/100 기준선, 전쟁 기간 음영. 외부 차트 라이브러리 없이 SVG 로 그림. */
+/** 7일 점수(실선)·24시간 점수(흐린 선), 50/100 기준선, 전쟁 기간 음영. 외부 차트 라이브러리 없이 SVG 로 그림. 색은 globals.css 의 --chart-* 토큰 */
 export function RiskChart({ points }: Props) {
   const [hover, setHover] = useState<number | null>(null);
 
@@ -65,8 +65,8 @@ export function RiskChart({ points }: Props) {
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-neutral-400">
-        <span className="font-mono text-neutral-200">{hp.date}</span>
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-xs text-fg-muted">
+        <span className="font-mono text-fg">{hp.date}</span>
         <span>
           종합 <b className={hp.grade ? GRADE_STYLE[hp.grade].text : ""}>{formatScore(hp.blended ?? hp.weekly)}</b>
         </span>
@@ -85,38 +85,38 @@ export function RiskChart({ points }: Props) {
       >
         {geo.wars.map(([a, b]) => (
           <rect key={a} x={geo.x(a)} y={PAD.top} width={Math.max(2, geo.x(b) - geo.x(a))}
-            height={H - PAD.top - PAD.bottom} fill="#e879f9" opacity={0.12} />
+            height={H - PAD.top - PAD.bottom} opacity={0.12} className="fill-chart-war" />
         ))}
         {[0, TENSION, HIGH_RISK, 150].filter((v) => v <= geo.yMax).map((v) => (
           <g key={v}>
             <line x1={PAD.left} x2={W - PAD.right} y1={geo.y(v)} y2={geo.y(v)}
-              stroke={v === HIGH_RISK ? "#f87171" : "#ffffff"} strokeOpacity={v === HIGH_RISK ? 0.6 : 0.08}
-              strokeDasharray={v === HIGH_RISK ? "6 4" : undefined} />
-            <text x={PAD.left - 6} y={geo.y(v) + 4} textAnchor="end" className="fill-neutral-400 text-[11px]">{v}</text>
+              strokeOpacity={v === HIGH_RISK ? 0.6 : 0.08} strokeDasharray={v === HIGH_RISK ? "6 4" : undefined}
+              className={v === HIGH_RISK ? "stroke-chart-high" : "stroke-chart-grid"} />
+            <text x={PAD.left - 6} y={geo.y(v) + 4} textAnchor="end" className="fill-fg-muted text-[11px]">{v}</text>
           </g>
         ))}
         {geo.years.map((t) => (
-          <text key={t.i} x={geo.x(t.i)} y={H - 6} textAnchor="middle" className="fill-neutral-400 text-[11px]">{t.year}</text>
+          <text key={t.i} x={geo.x(t.i)} y={H - 6} textAnchor="middle" className="fill-fg-muted text-[11px]">{t.year}</text>
         ))}
         {/* key 가 바뀌면(데이터·기간 변경) 선을 처음부터 다시 그림 */}
-        <path key={`d-${geo.daily.length}`} d={geo.daily} fill="none" stroke="#94a3b8" strokeOpacity={0.25}
-          strokeWidth={1} pathLength={1} strokeDasharray="1" className="animate-draw" />
-        <path key={`w-${geo.weekly.length}`} d={geo.weekly} fill="none" stroke="#60a5fa" strokeWidth={1.6}
-          pathLength={1} strokeDasharray="1" className="animate-draw" />
+        <path key={`d-${geo.daily.length}`} d={geo.daily} fill="none" strokeOpacity={0.25}
+          strokeWidth={1} pathLength={1} strokeDasharray="1" className="animate-draw stroke-chart-daily" />
+        <path key={`w-${geo.weekly.length}`} d={geo.weekly} fill="none" strokeWidth={1.6}
+          pathLength={1} strokeDasharray="1" className="animate-draw stroke-chart-weekly" />
         {geo.blended && (
-          <path key={`b-${geo.blended.length}`} d={geo.blended} fill="none" stroke="#fbbf24" strokeWidth={1.8}
-            pathLength={1} strokeDasharray="1" className="animate-draw" />
+          <path key={`b-${geo.blended.length}`} d={geo.blended} fill="none" strokeWidth={1.8}
+            pathLength={1} strokeDasharray="1" className="animate-draw stroke-chart-blended" />
         )}
         {hover !== null && (
-          <line x1={geo.x(hover)} x2={geo.x(hover)} y1={PAD.top} y2={H - PAD.bottom} stroke="#fff" strokeOpacity={0.3} />
+          <line x1={geo.x(hover)} x2={geo.x(hover)} y1={PAD.top} y2={H - PAD.bottom} strokeOpacity={0.3} className="stroke-chart-cursor" />
         )}
       </svg>
-      <div className="mt-2 flex flex-wrap gap-4 text-[11px] text-neutral-400">
-        <span><i className="mr-1 inline-block h-0.5 w-4 bg-blue-400 align-middle" />일별 뉴스 집계 7일</span>
-        <span><i className="mr-1 inline-block h-0.5 w-4 bg-amber-400 align-middle" />종합 (일별+15분 집계, 최근 1년)</span>
-        <span><i className="mr-1 inline-block h-0.5 w-4 bg-slate-400/40 align-middle" />24시간 점수</span>
-        <span><i className="mr-1 inline-block h-0.5 w-4 border-t border-dashed border-red-400 align-middle" />100 = 평시 대비 +2σ</span>
-        <span><i className="mr-1 inline-block h-2.5 w-3 bg-fuchsia-400/30 align-middle" />전쟁 기간</span>
+      <div className="mt-2 flex flex-wrap gap-4 text-[11px] text-fg-muted">
+        <span><i className="mr-1 inline-block h-0.5 w-4 bg-chart-weekly-key align-middle" />일별 뉴스 집계 7일</span>
+        <span><i className="mr-1 inline-block h-0.5 w-4 bg-chart-blended-key align-middle" />종합 (일별+15분 집계, 최근 1년)</span>
+        <span><i className="mr-1 inline-block h-0.5 w-4 bg-chart-daily-key/40 align-middle" />24시간 점수</span>
+        <span><i className="mr-1 inline-block h-0.5 w-4 border-t border-dashed border-chart-high-key align-middle" />100 = 평시 대비 +2σ</span>
+        <span><i className="mr-1 inline-block h-2.5 w-3 bg-chart-war-key/30 align-middle" />전쟁 기간</span>
       </div>
     </div>
   );
