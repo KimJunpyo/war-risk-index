@@ -40,6 +40,7 @@ export interface Country {
   advisory: Advisory[]; // 정부 여행경보 (출처별, 점수에는 미반영)
   pairs: string[];
   wars: { start: string; end: string | null; pair: string }[];
+  low_mentions: boolean | null; // 최근 1년 하루 평균 언급이 기준 미만(판정은 build_country_index). 열이 생기기 전 데이터면 null
 }
 
 export const STATUS_STYLE: Record<CountryStatus, { hex: string; badge: string }> = {
