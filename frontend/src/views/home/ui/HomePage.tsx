@@ -8,6 +8,7 @@ import { LiveBadge } from "@/entities/live";
 import { GradeBadge, usePairs, type Pair } from "@/entities/pair";
 import { useBlendWeights } from "@/entities/risk-index";
 import { PairTabs } from "@/features/select-pair";
+import { ThemeSwitch } from "@/features/switch-theme";
 import { countryName, formatScore, GRADE_STYLE, newsKeywords, type Grade, type LiveScore } from "@/shared/lib";
 import { AnimatedNumber, StatusText } from "@/shared/ui";
 import { CatalystPanel } from "@/widgets/catalyst-panel";
@@ -84,6 +85,8 @@ export function HomePage() {
             가이드<span className="hidden md:inline"> · 여행경보 단계</span>
           </button>
         </div>
+        {/* 테마 전환(#91): 첫 줄은 좁은 폭에서 자리가 없어 설명 오른쪽에 띄운다(설명이 옆으로 감싸 흐름) */}
+        <ThemeSwitch className="float-right ml-3" />
         <p className="mt-1 text-sm text-fg-muted">
           나라·국가 쌍의 갈등 뉴스가 평소 대비 얼마나 튀었는지를 점수화합니다. 100점 = 평시 대비 +2σ.
           높은 점수는 위험이 크다는 뜻이며 개전 예측이 아닙니다.
