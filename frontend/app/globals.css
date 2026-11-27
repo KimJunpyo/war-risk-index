@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* 대시보드는 어두운 배경 하나로 고정 */
+/* 기본은 다크. 라이트 값은 아래 라이트 블록(시스템 설정·data-theme)이 덮어쓴다 */
 :root {
   --background: #07090d;
   --foreground: #e5e7eb;
@@ -169,6 +169,272 @@
   --chip: color-mix(in oklab, var(--color-white) 5%, transparent); /* bg-white/5 · 작은 이름표 바탕 */
   --row-hover: color-mix(in oklab, var(--color-white) 5%, transparent); /* hover:bg-white/5 · 누를 수 있는 목록 줄 hover */
   --row-selected: color-mix(in oklab, var(--color-white) 10%, transparent); /* bg-white/10 · 선택된 목록 줄 */
+}
+
+/* 라이트 값(4-4, #90). 시스템 설정이 라이트면 적용하고(data-theme="dark" 면 다크 유지), data-theme="light" 면 강제한다.
+   - 같은 목록을 두 블록에 글자 그대로 적는다(CSS 는 미디어 조건을 선택자로 묶을 수 없음). 두 블록이 같은지는 tests/test_m16_light_theme.py.
+   - :where() 로 우선순위를 :root 와 같게 둔다. 그래야 뒤에 오는 강제 색 블록(:root)이 스크롤바 thumb 를 이긴다.
+   - 값은 Tailwind 팔레트 변수. 글자 4.5:1·밑줄과 그래픽 3:1 근거(대비비)는 PR #90 표, 실측은 e2e/contrast.spec.ts.
+   - 흰색 투명도(white/N)였던 면·선은 검정 투명도로 뒤집는다. 다크 값(위 :root)은 그대로다. */
+@media (prefers-color-scheme: light) {
+  :root:where(:not([data-theme="dark"])) {
+    color-scheme: light;
+    --background: var(--color-neutral-100);
+    --foreground: var(--color-neutral-800);
+    --scrollbar-thumb: rgb(0 0 0 / 0.22);
+    --scrollbar-thumb-hover: rgb(0 0 0 / 0.4);
+
+    --fg-strong: var(--color-neutral-950);
+    --fg-bright: var(--color-neutral-900);
+    --fg: var(--color-neutral-800);
+    --fg-soft: var(--color-neutral-700);
+    --fg-muted: var(--color-neutral-600);
+    --link-line: var(--color-neutral-500);
+    --surface: var(--color-white);
+    --surface-inner: color-mix(in oklab, var(--color-black) 3%, transparent);
+    --surface-hover: color-mix(in oklab, var(--color-black) 6%, transparent);
+    --field: var(--color-white);
+    --overlay: var(--color-white);
+    --track: color-mix(in oklab, var(--color-black) 5%, transparent);
+    --selected: color-mix(in oklab, var(--color-black) 10%, transparent);
+    --line: color-mix(in oklab, var(--color-black) 10%, transparent);
+    --line-strong: color-mix(in oklab, var(--color-black) 15%, transparent);
+    --line-soft: color-mix(in oklab, var(--color-black) 6%, transparent);
+    --danger: var(--color-rose-700);
+    --warning: var(--color-amber-800);
+    --success: var(--color-emerald-700);
+    --info: var(--color-sky-700);
+    --error: var(--color-red-700);
+    --alert-alert: var(--color-amber-800);
+    --alert-air-raid: var(--color-red-800);
+    --alert-cbr: var(--color-violet-800);
+    --alert-nuclear: var(--color-fuchsia-800);
+    --alert-all-clear: var(--color-emerald-800);
+    --page-glow: color-mix(in oklab, var(--color-blue-500) 8%, transparent);
+    --pill: color-mix(in oklab, var(--color-black) 4%, transparent);
+    --live-on: var(--color-red-600);
+    --live-stale: var(--color-amber-500);
+    --card-hover: color-mix(in oklab, var(--color-black) 4%, transparent);
+    --card-selected: color-mix(in oklab, var(--color-black) 6%, transparent);
+    --line-selected: color-mix(in oklab, var(--color-black) 30%, transparent);
+    --delta-up: var(--color-rose-700);
+    --delta-down: var(--color-sky-700);
+    --checkbox: var(--color-neutral-600);
+    --backdrop: color-mix(in oklab, var(--color-black) 40%, transparent);
+    --chip-strong: color-mix(in oklab, var(--color-black) 8%, transparent);
+    --case-now-bar: var(--color-neutral-900);
+    --case-war-bar: var(--color-rose-500);
+    --case-calm-bar: var(--color-sky-500);
+    --case-war-badge: var(--color-rose-500);
+    --case-war-fg: var(--color-rose-800);
+    --case-calm-badge: var(--color-sky-500);
+    --case-calm-fg: var(--color-sky-800);
+    --case-same: var(--color-amber-500);
+
+    --grade-calm: var(--color-emerald-700);
+    --grade-tension: var(--color-amber-800);
+    --grade-high: var(--color-red-700);
+    --grade-war: var(--color-fuchsia-700);
+    --grade-calm-fg: var(--color-emerald-800);
+    --grade-tension-fg: var(--color-amber-800);
+    --grade-high-fg: var(--color-red-800);
+    --grade-war-fg: var(--color-fuchsia-800);
+    --grade-calm-badge: var(--color-emerald-500);
+    --grade-tension-badge: var(--color-amber-500);
+    --grade-high-badge: var(--color-red-500);
+    --grade-war-badge: var(--color-fuchsia-500);
+    --status-war: var(--color-fuchsia-600);
+    --status-civil-war: var(--color-violet-600);
+    --status-armed-clash: var(--color-rose-600);
+    --status-ceasefire: var(--color-sky-600);
+    --status-defense-issue: var(--color-orange-600);
+    --status-war-fg: var(--color-fuchsia-800);
+    --status-civil-war-fg: var(--color-violet-800);
+    --status-armed-clash-fg: var(--color-rose-800);
+    --status-ceasefire-fg: var(--color-sky-800);
+    --status-defense-issue-fg: var(--color-orange-800);
+    --status-war-badge: var(--color-fuchsia-500);
+    --status-civil-war-badge: var(--color-violet-500);
+    --status-armed-clash-badge: var(--color-rose-500);
+    --status-ceasefire-badge: var(--color-sky-500);
+    --status-defense-issue-badge: var(--color-orange-500);
+    /* 지도: 점수가 낮을수록 바탕에 묻히고 높을수록 짙게(다크의 "어두움 → 밝음"을 "옅음 → 짙음"으로 뒤집음) */
+    --map-bg: var(--color-white);
+    --map-ocean-center: var(--color-sky-50);
+    --map-ocean-edge: var(--color-sky-100);
+    --map-sphere: var(--color-sky-200);
+    --map-graticule: var(--color-black);
+    --map-highlight: var(--color-neutral-900);
+    --map-border: var(--color-white);
+    --map-no-data: var(--color-neutral-200);
+    --map-score-n25: var(--color-emerald-100);
+    --map-score-25: var(--color-emerald-300);
+    --map-score-50: var(--color-amber-400);
+    --map-score-100: var(--color-red-500);
+    --map-score-150: var(--color-rose-700);
+    --map-label: var(--color-neutral-800);
+    --map-label-muted: var(--color-neutral-600);
+    --map-tooltip: var(--color-white);
+    --map-control: var(--color-white);
+    --map-control-hover: var(--color-neutral-100);
+    --chart-war: var(--color-fuchsia-500);
+    --chart-high: var(--color-red-600);
+    --chart-grid: var(--color-black);
+    --chart-daily: var(--color-slate-500);
+    --chart-weekly: var(--color-blue-600);
+    --chart-blended: var(--color-amber-700);
+    --chart-cursor: var(--color-neutral-900);
+    --chart-war-key: var(--color-fuchsia-500);
+    --chart-high-key: var(--color-red-600);
+    --chart-daily-key: var(--color-slate-500);
+    --chart-weekly-key: var(--color-blue-600);
+    --chart-blended-key: var(--color-amber-700);
+    --catalyst-bar: var(--color-orange-500);
+    --catalyst-bar-hover: var(--color-orange-600);
+    --catalyst-ultimatum-badge: var(--color-red-500);
+    --catalyst-ultimatum-fg: var(--color-red-800);
+    --catalyst-threat-badge: var(--color-orange-500);
+    --catalyst-threat-fg: var(--color-orange-800);
+    --catalyst-show-of-force-badge: var(--color-sky-500);
+    --catalyst-show-of-force-fg: var(--color-sky-800);
+    --band-extreme: var(--color-fuchsia-700);
+    --band-high: var(--color-red-700);
+    --band-tension: var(--color-amber-800);
+    --band-calm: var(--color-emerald-700);
+    --chip: color-mix(in oklab, var(--color-black) 5%, transparent);
+    --row-hover: color-mix(in oklab, var(--color-black) 4%, transparent);
+    --row-selected: color-mix(in oklab, var(--color-black) 8%, transparent);
+  }
+}
+
+/* 라이트 강제(data-theme="light", 전환 UI 는 4-5). 위 블록과 글자 그대로 같은 목록 */
+:root:where([data-theme="light"]) {
+  color-scheme: light;
+  --background: var(--color-neutral-100);
+  --foreground: var(--color-neutral-800);
+  --scrollbar-thumb: rgb(0 0 0 / 0.22);
+  --scrollbar-thumb-hover: rgb(0 0 0 / 0.4);
+
+  --fg-strong: var(--color-neutral-950);
+  --fg-bright: var(--color-neutral-900);
+  --fg: var(--color-neutral-800);
+  --fg-soft: var(--color-neutral-700);
+  --fg-muted: var(--color-neutral-600);
+  --link-line: var(--color-neutral-500);
+  --surface: var(--color-white);
+  --surface-inner: color-mix(in oklab, var(--color-black) 3%, transparent);
+  --surface-hover: color-mix(in oklab, var(--color-black) 6%, transparent);
+  --field: var(--color-white);
+  --overlay: var(--color-white);
+  --track: color-mix(in oklab, var(--color-black) 5%, transparent);
+  --selected: color-mix(in oklab, var(--color-black) 10%, transparent);
+  --line: color-mix(in oklab, var(--color-black) 10%, transparent);
+  --line-strong: color-mix(in oklab, var(--color-black) 15%, transparent);
+  --line-soft: color-mix(in oklab, var(--color-black) 6%, transparent);
+  --danger: var(--color-rose-700);
+  --warning: var(--color-amber-800);
+  --success: var(--color-emerald-700);
+  --info: var(--color-sky-700);
+  --error: var(--color-red-700);
+  --alert-alert: var(--color-amber-800);
+  --alert-air-raid: var(--color-red-800);
+  --alert-cbr: var(--color-violet-800);
+  --alert-nuclear: var(--color-fuchsia-800);
+  --alert-all-clear: var(--color-emerald-800);
+  --page-glow: color-mix(in oklab, var(--color-blue-500) 8%, transparent);
+  --pill: color-mix(in oklab, var(--color-black) 4%, transparent);
+  --live-on: var(--color-red-600);
+  --live-stale: var(--color-amber-500);
+  --card-hover: color-mix(in oklab, var(--color-black) 4%, transparent);
+  --card-selected: color-mix(in oklab, var(--color-black) 6%, transparent);
+  --line-selected: color-mix(in oklab, var(--color-black) 30%, transparent);
+  --delta-up: var(--color-rose-700);
+  --delta-down: var(--color-sky-700);
+  --checkbox: var(--color-neutral-600);
+  --backdrop: color-mix(in oklab, var(--color-black) 40%, transparent);
+  --chip-strong: color-mix(in oklab, var(--color-black) 8%, transparent);
+  --case-now-bar: var(--color-neutral-900);
+  --case-war-bar: var(--color-rose-500);
+  --case-calm-bar: var(--color-sky-500);
+  --case-war-badge: var(--color-rose-500);
+  --case-war-fg: var(--color-rose-800);
+  --case-calm-badge: var(--color-sky-500);
+  --case-calm-fg: var(--color-sky-800);
+  --case-same: var(--color-amber-500);
+
+  --grade-calm: var(--color-emerald-700);
+  --grade-tension: var(--color-amber-800);
+  --grade-high: var(--color-red-700);
+  --grade-war: var(--color-fuchsia-700);
+  --grade-calm-fg: var(--color-emerald-800);
+  --grade-tension-fg: var(--color-amber-800);
+  --grade-high-fg: var(--color-red-800);
+  --grade-war-fg: var(--color-fuchsia-800);
+  --grade-calm-badge: var(--color-emerald-500);
+  --grade-tension-badge: var(--color-amber-500);
+  --grade-high-badge: var(--color-red-500);
+  --grade-war-badge: var(--color-fuchsia-500);
+  --status-war: var(--color-fuchsia-600);
+  --status-civil-war: var(--color-violet-600);
+  --status-armed-clash: var(--color-rose-600);
+  --status-ceasefire: var(--color-sky-600);
+  --status-defense-issue: var(--color-orange-600);
+  --status-war-fg: var(--color-fuchsia-800);
+  --status-civil-war-fg: var(--color-violet-800);
+  --status-armed-clash-fg: var(--color-rose-800);
+  --status-ceasefire-fg: var(--color-sky-800);
+  --status-defense-issue-fg: var(--color-orange-800);
+  --status-war-badge: var(--color-fuchsia-500);
+  --status-civil-war-badge: var(--color-violet-500);
+  --status-armed-clash-badge: var(--color-rose-500);
+  --status-ceasefire-badge: var(--color-sky-500);
+  --status-defense-issue-badge: var(--color-orange-500);
+  /* 지도: 점수가 낮을수록 바탕에 묻히고 높을수록 짙게(다크의 "어두움 → 밝음"을 "옅음 → 짙음"으로 뒤집음) */
+  --map-bg: var(--color-white);
+  --map-ocean-center: var(--color-sky-50);
+  --map-ocean-edge: var(--color-sky-100);
+  --map-sphere: var(--color-sky-200);
+  --map-graticule: var(--color-black);
+  --map-highlight: var(--color-neutral-900);
+  --map-border: var(--color-white);
+  --map-no-data: var(--color-neutral-200);
+  --map-score-n25: var(--color-emerald-100);
+  --map-score-25: var(--color-emerald-300);
+  --map-score-50: var(--color-amber-400);
+  --map-score-100: var(--color-red-500);
+  --map-score-150: var(--color-rose-700);
+  --map-label: var(--color-neutral-800);
+  --map-label-muted: var(--color-neutral-600);
+  --map-tooltip: var(--color-white);
+  --map-control: var(--color-white);
+  --map-control-hover: var(--color-neutral-100);
+  --chart-war: var(--color-fuchsia-500);
+  --chart-high: var(--color-red-600);
+  --chart-grid: var(--color-black);
+  --chart-daily: var(--color-slate-500);
+  --chart-weekly: var(--color-blue-600);
+  --chart-blended: var(--color-amber-700);
+  --chart-cursor: var(--color-neutral-900);
+  --chart-war-key: var(--color-fuchsia-500);
+  --chart-high-key: var(--color-red-600);
+  --chart-daily-key: var(--color-slate-500);
+  --chart-weekly-key: var(--color-blue-600);
+  --chart-blended-key: var(--color-amber-700);
+  --catalyst-bar: var(--color-orange-500);
+  --catalyst-bar-hover: var(--color-orange-600);
+  --catalyst-ultimatum-badge: var(--color-red-500);
+  --catalyst-ultimatum-fg: var(--color-red-800);
+  --catalyst-threat-badge: var(--color-orange-500);
+  --catalyst-threat-fg: var(--color-orange-800);
+  --catalyst-show-of-force-badge: var(--color-sky-500);
+  --catalyst-show-of-force-fg: var(--color-sky-800);
+  --band-extreme: var(--color-fuchsia-700);
+  --band-high: var(--color-red-700);
+  --band-tension: var(--color-amber-800);
+  --band-calm: var(--color-emerald-700);
+  --chip: color-mix(in oklab, var(--color-black) 5%, transparent);
+  --row-hover: color-mix(in oklab, var(--color-black) 4%, transparent);
+  --row-selected: color-mix(in oklab, var(--color-black) 8%, transparent);
 }
 
 /* 고대비(강제 색) 모드: thumb는 forced-color-adjust: none 이라 시스템 색을 직접 지정 */

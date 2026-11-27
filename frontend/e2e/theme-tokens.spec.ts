@@ -6,7 +6,8 @@ import { GRADE_STYLE, type Grade } from "../src/shared/lib/grade";
 
 // 이슈 #71(1-1) 의미 색 토큰의 다크 값 실측. 토큰 클래스와 원래 팔레트 클래스를 붙인 탐침 요소의 계산값(getComputedStyle 문자열)이
 // 같은지 본다. 계산값이 같아야 토큰으로 바꿔도 화면이 바뀌지 않는다. 비교 속성은 글자·배경·테두리(위)·밑줄 색.
-// 다크 값만 잰다(시스템 설정을 다크로 흉내 냄). M4(4-4)에서 라이트 값이 들어오면 이 검사는 다크 쪽 검사로 남는다.
+// 다크 값만 잰다(시스템 설정을 다크로 흉내 냄). M4(4-4, #90)에서 라이트 값이 들어와 이 검사는 다크 쪽 검사로 남는다.
+// 라이트 쪽은 맨 아래 탐침(시스템 설정·data-theme 강제·color-scheme·theme-color 메타)만 보고, 라이트 대비는 contrast.spec.ts 가 잰다.
 // Tailwind v4 는 소스에 글자 그대로 있는 클래스만 만들어서 클래스 이름을 조립하지 않고 전체를 적는다.
 // 이 파일도 스캔 대상이라(기준 폴더 frontend, .gitignore 경로 제외) 여기 적은 클래스는 개발·배포 CSS 에 함께 들어간다.
 // 소스 쪽 계약(토큰 정의·Panel·SegmentedControl 팔레트 색 0건)은 tests/test_m13_tokens.py
@@ -360,4 +361,50 @@ test("body 배경 그라데이션 빛 = 바꾸기 전 값(#87)", async ({ page }
   await page.locator("main").waitFor();
   const image = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
   expect(image, "body background-image").toContain(PAGE_GLOW_BEFORE);
+});
+
+// --- #90(4-4) 라이트 쪽 탐침: 시스템 설정을 따르고, data-theme 이 그것을 이긴다 ---
+const DARK_PAGE = "rgb(7, 9, 13)"; // 다크 페이지 바탕 #07090d(바꾸기 전 값 그대로)
+const LIGHT_PAGE_CLASS = "bg-neutral-100"; // 라이트 페이지 바탕(globals.css 라이트 블록 --background)
+
+/** body 바탕색·html color-scheme 계산값과, 라이트 페이지 바탕 클래스를 붙인 탐침의 바탕색 */
+const themeLook = (page: Page) => page.evaluate((cls) => {
+  const probe = document.body.appendChild(document.createElement("span"));
+  probe.className = cls;
+  const light = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  return {
+    body: getComputedStyle(document.body).backgroundColor,
+    scheme: getComputedStyle(document.documentElement).colorScheme,
+    light,
+  };
+}, LIGHT_PAGE_CLASS);
+
+/** data-theme 을 붙였다 뗀다(전환 UI 는 4-5). 붙인 뒤 계산값을 읽는다 */
+const withTheme = (page: Page, theme: string | null) => page.evaluate((t) => {
+  if (t) document.documentElement.dataset.theme = t;
+  else delete document.documentElement.dataset.theme;
+}, theme);
+
+for (const [system, forced, expected] of [
+  ["light", null, "light"], ["dark", null, "dark"], ["light", "dark", "dark"], ["dark", "light", "light"],
+] as const) {
+  test.describe(`시스템 ${system}${forced ? ` + data-theme="${forced}"` : ""}`, () => {
+    test.use({ colorScheme: system });
+    test(`body 바탕·color-scheme 이 ${expected}`, async ({ page }) => {
+      await page.goto("/");
+      await page.locator("main").waitFor();
+      await withTheme(page, forced);
+      const look = await themeLook(page);
+      expect(look.scheme, "html color-scheme").toBe(expected);
+      if (expected === "dark") expect(look.body, "body 바탕 = 다크 페이지 색(지금과 같음)").toBe(DARK_PAGE);
+      else expect(look.body, `body 바탕 = 라이트 페이지 색(${LIGHT_PAGE_CLASS})`).toBe(look.light);
+    });
+  });
+}
+
+test("theme-color 메타가 라이트·다크 media 로 둘(#90)", async ({ page }) => {
+  await page.goto("/");
+  const metas = await page.locator('meta[name="theme-color"]').evaluateAll((els) => els.map((e) => e.getAttribute("media")));
+  expect(metas.sort()).toEqual(["(prefers-color-scheme: dark)", "(prefers-color-scheme: light)"]);
 });

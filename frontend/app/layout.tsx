@@ -30,7 +30,14 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export const viewport: Viewport = { themeColor: "#0b1220", colorScheme: "dark" };
+// 브라우저 UI 색은 시스템 설정을 따른다(라이트 = 페이지 바탕 neutral-100, 다크 = 그대로). 색 메타 태그라 CSS 변수를 못 써 hex 로 둔다
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+  ],
+  colorScheme: "light dark",
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
