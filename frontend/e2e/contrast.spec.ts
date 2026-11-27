@@ -232,8 +232,17 @@ const STATES: State[] = [
   // 경보 상세(이슈 #104 /emergency/[alert]): 정적 페이지라 데이터를 기다리지 않는다. 사이렌 표시·대피소 링크가 있는 공습경보를 기본으로 잰다.
   // 접힌 "더 보기" 안쪽도 크기가 있어 기본 상태에서 이미 잰다. 펼친 화면은 행동요령이 가장 긴 핵경보로 한 번 더 잰다
   { name: "경보 상세 기본(공습경보)", path: "/emergency/air-raid" },
-  // 나라 상세(이슈 #83 /countries/[code]): 서버 렌더라 데이터를 기다리지 않는다. 여행경보·공관·교전 상대가 모두 있는 우크라이나를 잰다
-  { name: "나라 상세 기본(우크라이나)", path: "/countries/UKR" },
+  // 나라 상세(이슈 #83 /countries/[code]): 여행경보·공관·교전 상대가 모두 있는 우크라이나를 잰다.
+  // 서버 렌더 영역에 더해 브라우저 영역(이슈 #84 추이 차트·뉴스)이 그려진 뒤의 글자까지 잰다
+  {
+    name: "나라 상세 기본(우크라이나)",
+    path: "/countries/UKR",
+    act: async (page) => {
+      await expect(panel(page, "지수 추이").getByRole("img", { name: CHART_NAME, exact: true })).toBeVisible({ timeout: DATA_TIMEOUT_MS });
+      await expect(panel(page, "국방 뉴스").getByRole("listitem").first()).toBeVisible({ timeout: DATA_TIMEOUT_MS });
+      await expect(page.getByText("불러오는 중")).toHaveCount(0, { timeout: DATA_TIMEOUT_MS });
+    },
+  },
   {
     name: "경보 상세 더 보기 펼침(핵경보)",
     path: "/emergency/nuclear",

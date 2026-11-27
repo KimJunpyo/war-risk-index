@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { MOFA_PARTIAL, Opponents, StatusBadge, type Advisory, type Country } from "@/entities/country";
+import { CountryLive, MOFA_PARTIAL, Opponents, StatusBadge, type Advisory, type Country } from "@/entities/country";
 import { GradeBadge } from "@/entities/pair";
-import { countryName, formatScore, GRADE_STYLE } from "@/shared/lib";
+import { countryName, formatScore, GRADE_STYLE, newsKeywords } from "@/shared/lib";
 import { EMBASSY_SOURCE, telHref } from "@/widgets/embassy-contacts";
+import { NewsFeed } from "@/widgets/news-feed";
+import { RiskHistory } from "@/widgets/risk-history";
 import { SiteFooter } from "@/widgets/site-footer";
 import { getEmbassies } from "../api/get-embassies";
 import { embassiesOf, sortedAdvisory, weekChange } from "../model/country-page";
@@ -11,6 +13,8 @@ const SECTION_TITLE = "mb-3 text-sm font-semibold tracking-wide text-fg-soft";
 const LINK = "underline decoration-link-line hover:text-fg";
 const CARD = "rounded-2xl border border-line bg-surface";
 const BACK_HREF = "/"; // 전체 지도(홈)
+// 홈 패널 격자와 같은 열 폭(오른쪽 뉴스 lg 360px, xl 400px, plan.md 7-4). 옆 패널이 하나뿐이라 각자 내용 높이(lg:items-start)
+const PANEL_GRID = "lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start xl:grid-cols-[minmax(0,1fr)_400px]";
 // 점수 출처(GDELT 뉴스 이벤트·UCDP 교전 기록). 이름·주소는 푸터 DATA_SOURCES 와 같은 곳
 const SCORE_SOURCES = [
   { name: "GDELT", url: "https://www.gdeltproject.org/" },
@@ -42,11 +46,13 @@ function AdvisoryItem({ advisory: a }: { advisory: Advisory }) {
 }
 
 /** 나라 상세(/countries/[code], #83): 머리말(← 전체 지도·h1·상태 또는 등급 배지·기준일·종합 7일·1주 전 대비)
- *  → 요약(상태 근거·교전 상대·점수 설명) → 여행경보(있을 때만) → 재외공관(대한민국 제외) → 출처 줄 → 푸터.
- *  모두 서버에서 그린다(6시간마다 다시 생성, plan.md Q9). 재생성마다 같은 내용이면 ISR 쓰기가 없도록 현재 시각에 따라 바뀌는 값은 넣지 않는다.
- *  추이·뉴스·실시간은 브라우저 영역(3-3) */
+ *  → 요약(상태 근거·교전 상대·점수 설명) → 여행경보(있을 때만) → 추이·뉴스 → 재외공관(대한민국 제외) → 출처 줄 → 푸터.
+ *  추이·뉴스·실시간 밖은 서버에서 그린다(6시간마다 다시 생성, plan.md Q9). 재생성마다 같은 내용이면 ISR 쓰기가 없도록 현재 시각에 따라 바뀌는 값은 넣지 않는다.
+ *  추이·뉴스·실시간 24시간은 브라우저 영역(#84, 기존 클라이언트 위젯): 자주 바뀌거나 커서 서버 HTML 에 넣지 않는다.
+ *  브라우저 API 요청은 추이 1건·뉴스 2건(24시간·7일)·나라 목록(실시간) 1건 = 4건 */
 export async function CountryPage({ country: c }: { country: Country }) {
   const name = countryName(c.iso2, c.code);
+  const basePath = `/api/countries/${c.code}`; // 홈 요약과 같은 경로·뉴스 검색어
   const score = c.latest.blended ?? c.latest.weekly;
   const change = weekChange(c);
   const advisory = sortedAdvisory(c.advisory ?? []);
@@ -73,6 +79,7 @@ export async function CountryPage({ country: c }: { country: Country }) {
             <span className={`text-4xl font-semibold tabular-nums ${c.latest.grade ? GRADE_STYLE[c.latest.grade].text : "text-fg-soft"}`}>
               {formatScore(score)}
             </span>
+            <CountryLive code={c.code} />
             {change !== null && (
               <span className="text-xs text-fg-muted">
                 1주 전 대비 <b className="font-semibold tabular-nums text-fg">{signed(change)}</b>
@@ -96,6 +103,12 @@ export async function CountryPage({ country: c }: { country: Country }) {
           </ul>
         </section>
       )}
+
+      {/* 뉴스는 0건이거나 오류면 NewsFeed 가 스스로 숨는다 */}
+      <div className={`mt-8 grid gap-6 ${PANEL_GRID}`}>
+        <RiskHistory basePath={basePath} />
+        <NewsFeed newsPath={`${basePath}/news?name=${encodeURIComponent(name)}`} keywords={newsKeywords(c.iso2)} />
+      </div>
 
       {embassy && cc && (
         <section id="embassies" aria-labelledby="embassies-title" className="mt-8">
