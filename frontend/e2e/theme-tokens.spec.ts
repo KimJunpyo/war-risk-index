@@ -13,7 +13,8 @@ import { GRADE_STYLE, type Grade } from "../src/shared/lib/grade";
 
 // [토큰 클래스, 원래 클래스]. 두 목록은 같은 순서(글자·배경·테두리·밑줄)로 쓴다.
 // 이슈 표 24개 + track(SegmentedControl 바탕)·selected(선택된 버튼 바탕)·error(StatusText 오류 문구)
-// + 4-1(#87): page-glow(body 배경 빛)·pill·live-on·live-stale·card-hover·card-selected·line-selected·delta-up·delta-down.
+// + 4-1(#87): page-glow(body 배경 빛)·pill·live-on·live-stale·card-hover·card-selected·line-selected·delta-up·delta-down
+// + 4-3(#89): checkbox·backdrop·chip-strong·case-*(과거 사례).
 // tests/test_m13_tokens.py TOKENS 와 같은 목록
 const TOKENS: [token: string, original: string][] = [
   ["text-page bg-page border-page decoration-page", "text-background bg-background border-background decoration-background"],
@@ -52,6 +53,17 @@ const TOKENS: [token: string, original: string][] = [
   ["text-line-selected bg-line-selected border-line-selected decoration-line-selected", "text-white/30 bg-white/30 border-white/30 decoration-white/30"],
   ["text-delta-up bg-delta-up border-delta-up decoration-delta-up", "text-rose-300 bg-rose-300 border-rose-300 decoration-rose-300"],
   ["text-delta-down bg-delta-down border-delta-down decoration-delta-down", "text-sky-300 bg-sky-300 border-sky-300 decoration-sky-300"],
+  ["text-checkbox bg-checkbox border-checkbox decoration-checkbox", "text-neutral-400 bg-neutral-400 border-neutral-400 decoration-neutral-400"],
+  ["text-backdrop bg-backdrop border-backdrop decoration-backdrop", "text-black/70 bg-black/70 border-black/70 decoration-black/70"],
+  ["text-chip-strong bg-chip-strong border-chip-strong decoration-chip-strong", "text-white/10 bg-white/10 border-white/10 decoration-white/10"],
+  ["text-case-now-bar bg-case-now-bar border-case-now-bar decoration-case-now-bar", "text-white bg-white border-white decoration-white"],
+  ["text-case-war-bar bg-case-war-bar border-case-war-bar decoration-case-war-bar", "text-rose-400 bg-rose-400 border-rose-400 decoration-rose-400"],
+  ["text-case-calm-bar bg-case-calm-bar border-case-calm-bar decoration-case-calm-bar", "text-sky-400 bg-sky-400 border-sky-400 decoration-sky-400"],
+  ["text-case-war-badge bg-case-war-badge border-case-war-badge decoration-case-war-badge", "text-rose-500 bg-rose-500 border-rose-500 decoration-rose-500"],
+  ["text-case-war-fg bg-case-war-fg border-case-war-fg decoration-case-war-fg", "text-rose-300 bg-rose-300 border-rose-300 decoration-rose-300"],
+  ["text-case-calm-badge bg-case-calm-badge border-case-calm-badge decoration-case-calm-badge", "text-sky-500 bg-sky-500 border-sky-500 decoration-sky-500"],
+  ["text-case-calm-fg bg-case-calm-fg border-case-calm-fg decoration-case-calm-fg", "text-sky-300 bg-sky-300 border-sky-300 decoration-sky-300"],
+  ["text-case-same bg-case-same border-case-same decoration-case-same", "text-amber-500 bg-amber-500 border-amber-500 decoration-amber-500"],
 ];
 // 이슈 #88(4-2) 데이터 시각화 토큰. 원래 값이 TS hex 였던 토큰은 임의 값 클래스(text-[#e879f9])와 비교한다.
 // tests/test_m16_dataviz_tokens.py DATAVIZ_TOKENS 와 같은 목록(globals.css "데이터 시각화 색 토큰" 블록 순서)
@@ -136,6 +148,13 @@ const DATAVIZ_MODIFIED: [token: string, original: string][] = [
   ["bg-chart-daily-key/40 bg-chart-war-key/30 bg-map-tooltip/95 bg-map-control/80",
     "bg-slate-400/40 bg-fuchsia-400/30 bg-neutral-900/95 bg-neutral-900/80"],
 ];
+// 4-3(#89) 투명도 수식어를 붙여 쓰는 곳(바꾸기 전 클래스와 짝)
+const WIDGET_MODIFIED: [token: string, original: string][] = [
+  ["bg-overlay/95 bg-catalyst-ultimatum-badge/10 bg-case-war-bar/70 bg-case-calm-bar/70",
+    "bg-neutral-950/95 bg-red-500/10 bg-rose-400/70 bg-sky-400/70"],
+  ["bg-case-same/10 border-case-same/30 bg-case-war-badge/15 border-case-war-badge/30 bg-case-calm-badge/15 border-case-calm-badge/30",
+    "bg-amber-500/10 border-amber-500/30 bg-rose-500/15 border-rose-500/30 bg-sky-500/15 border-sky-500/30"],
+];
 const PROPS = ["color", "background-color", "border-top-color", "text-decoration-color"];
 // 탐침을 담는 상자의 글자 색. 어떤 토큰 값과도 달라서 클래스 없는 탐침의 글자·테두리·밑줄 색(currentcolor)이 토큰 값과 겹치지 않는다
 const CONTROL_COLOR = "rgb(1, 2, 3)";
@@ -180,7 +199,7 @@ async function expectSameAsOriginal(page: Page, rows: [token: string, original: 
 test("토큰 클래스의 다크 계산값 = 원래 팔레트 클래스(글자·배경·테두리·밑줄 색)", async ({ page }) => {
   await page.goto("/");
   await page.locator("main").waitFor();
-  await expectSameAsOriginal(page, TOKENS);
+  await expectSameAsOriginal(page, [...TOKENS, ...WIDGET_MODIFIED]);
 });
 
 test("데이터 시각화 토큰의 다크 계산값 = 바꾸기 전 hex·팔레트 값(#88)", async ({ page }) => {

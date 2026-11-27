@@ -63,6 +63,19 @@
   --line-selected: color-mix(in oklab, var(--color-white) 30%, transparent); /* border-white/30 · 선택된 카드 테두리 */
   --delta-up: var(--color-rose-300); /* text-rose-300 · 이번 주 변화(오름) */
   --delta-down: var(--color-sky-300); /* text-sky-300 · 이번 주 변화(내림) */
+
+  /* 4-3(#89)에서 더함: 나머지 위젯 */
+  --checkbox: var(--color-neutral-400); /* accent-neutral-400 · 체크박스 색(행동 권고) */
+  --backdrop: color-mix(in oklab, var(--color-black) 70%, transparent); /* backdrop:bg-black/70 · 대화상자 뒤 배경 */
+  --chip-strong: color-mix(in oklab, var(--color-white) 10%, transparent); /* bg-white/10 · 대피소 거리 배지 바탕 */
+  --case-now-bar: var(--color-white); /* bg-white · 과거 사례 "지금" 막대 */
+  --case-war-bar: var(--color-rose-400); /* bg-rose-400/70 · 과거 사례 개전 막대 */
+  --case-calm-bar: var(--color-sky-400); /* bg-sky-400/70 · 과거 사례 전쟁 없음 막대 */
+  --case-war-badge: var(--color-rose-500); /* bg-rose-500/15 ring-rose-500/30 · 개전 배지 바탕·테두리 */
+  --case-war-fg: var(--color-rose-300); /* text-rose-300 · 개전 배지 글자 */
+  --case-calm-badge: var(--color-sky-500); /* bg-sky-500/15 ring-sky-500/30 · 전쟁 없음 배지 바탕·테두리 */
+  --case-calm-fg: var(--color-sky-300); /* text-sky-300 · 전쟁 없음 배지 글자 */
+  --case-same: var(--color-amber-500); /* bg-amber-500/10 ring-amber-500/30 · 지금과 같은 등급 사례 강조 */
 }
 
 /* 데이터 시각화 색 토큰(4-2, 다크 값). 줄마다 "변수: 다크 값; 원래 클래스·값 · 용도". 규칙은 위 대응표와 같다.
@@ -215,6 +228,17 @@
   --color-line-selected: var(--line-selected);
   --color-delta-up: var(--delta-up);
   --color-delta-down: var(--delta-down);
+  --color-checkbox: var(--checkbox);
+  --color-backdrop: var(--backdrop);
+  --color-chip-strong: var(--chip-strong);
+  --color-case-now-bar: var(--case-now-bar);
+  --color-case-war-bar: var(--case-war-bar);
+  --color-case-calm-bar: var(--case-calm-bar);
+  --color-case-war-badge: var(--case-war-badge);
+  --color-case-war-fg: var(--case-war-fg);
+  --color-case-calm-badge: var(--case-calm-badge);
+  --color-case-calm-fg: var(--case-calm-fg);
+  --color-case-same: var(--case-same);
 
   /* 데이터 시각화 색 토큰(4-2): 값은 위 :root 의 같은 이름 변수 */
   --color-grade-calm: var(--grade-calm);

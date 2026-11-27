@@ -3,7 +3,7 @@
 import { useFetch } from "@/shared/api";
 import { CALL_CENTER as cc, telHref, type EmbassyContacts as Contacts } from "../model/embassy";
 
-const LINK = "underline decoration-neutral-500 hover:text-neutral-200";
+const LINK = "underline decoration-link-line hover:text-fg";
 
 function Tel({ text }: { text: string | null }) {
   const href = text && telHref(text);
@@ -15,8 +15,8 @@ function Tel({ text }: { text: string | null }) {
 export function EmbassyContacts({ code }: { code: string }) {
   const { data } = useFetch<Contacts>(`/api/countries/${code}/embassies`);
   return (
-    <div className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-neutral-400">
-      <p className="mb-1.5 text-sm font-semibold text-neutral-200">현지 긴급 연락처</p>
+    <div className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-xs text-fg-muted">
+      <p className="mb-1.5 text-sm font-semibold text-fg">현지 긴급 연락처</p>
       <p>
         영사콜센터 국내 <a href={`tel:${cc.tel}`} className={LINK}>{cc.tel}</a> · 해외 <Tel text={cc.tel_overseas} />
         {" "}(<a href={cc.source} target="_blank" rel="noreferrer" className={LINK}>외교부 영사콜센터</a>)
@@ -27,7 +27,7 @@ export function EmbassyContacts({ code }: { code: string }) {
           <ul className="mt-2 grid gap-x-6 gap-y-1.5 md:grid-cols-2 lg:grid-cols-1">
             {data.embassies.map((e, i) => (
               <li key={`${e.name}-${i}`}>
-                <span className="text-neutral-200">{e.name}</span>
+                <span className="text-fg">{e.name}</span>
                 {e.kind && <> · {e.kind}</>}
                 {e.address && <span className="block">{e.address}</span>}
                 <span className="block">대표 <Tel text={e.tel} /> · 긴급 <Tel text={e.emergency_tel} /></span>

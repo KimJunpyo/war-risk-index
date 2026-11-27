@@ -1,21 +1,25 @@
 """M8 이슈 #31(1-1 보조 글자 명도 대비 4.5:1)·#32(1-2 링크 밑줄 대비 3:1) 프론트 소스 인수 테스트.
+M16 이슈 #89(4-3)에서 계약을 바꿨다.
+
+계약 변경(#89): "어두운 회색 글자·밑줄 금지"에서 "팔레트 색·hex 금지, 색은 토큰만"으로.
+- 이유: 라이트 테마에서는 어두운 글자가 필요하다. 그래서 옛 계약(text-neutral-500 이상 어두운 회색 금지)이 맞지 않는다.
+  색은 토큰(frontend/app/globals.css 대응표)으로만 쓰고, 테마별 값과 대비는 토큰에서 지킨다.
+- 옛 계약 셋(어두운 회색 글자·채움, 옛 지도 회색 #6b7280, 어두운 밑줄)은 아래 계약이 모두 포함한다(팔레트 클래스·hex 전부 금지).
 
 계약 (구현은 이 계약을 따른다)
-[1-1 #31]
-- frontend/src, frontend/app 의 .ts/.tsx(주석 제외)에 어두운 회색 글자·채움 클래스
-  `(text|fill)-(neutral|gray|zinc|slate|stone)-(500|600|700|800|900|950)` 0건.
-  변형 접두사(hover:·group-hover:·md:·placeholder: 등)가 붙어도 같은 패턴으로 잡는다.
-- 같은 소스에 옛 지도 나라 이름 회색 `#6b7280` 0건(대소문자 무시).
-- 보조 글자는 text-neutral-400(위협·경고 사건 범례 <b> 는 text-neutral-300), 추이 차트 축은 fill-neutral-400,
-  지도 데이터 없는 나라 이름은 #9ca3af 로 모은다(docs/plan/text-contrast/plan.md 5절).
-- 이 계약은 "어두운 회색 글자·채움 금지"다. 밝은 배경 위 어두운 글자나 어두운 SVG 도형 채움이 필요해지면 계약을 다시 정한다.
-[1-2 #32]
-- 같은 소스에 어두운 밑줄 색 `decoration-(neutral|gray|zinc|slate|stone)-(600|700|800|900|950)` 0건(변형 접두사 포함).
-  링크·글자 버튼 밑줄은 decoration-neutral-500 으로 모은다(배경과 3:1 이상이면서 글자보다 옅음, plan.md 5-3 Q3).
-- hover 글자 색은 대비 계약이 아니라 여기 넣지 않는다(앱 브라우저로 확인).
+- frontend/src 와 frontend/app 의 .ts/.tsx 전체(glob, 주석 제외, 단위 테스트 *.test.ts 제외)에
+  - 팔레트 색 클래스 `(text|bg|border|ring|divide|decoration|fill|stroke|outline|from|to|via|shadow|accent|caret|placeholder)-`
+    `(white|black|neutral|gray|zinc|slate|stone|red|rose|amber|emerald|fuchsia|sky|blue|orange|violet|yellow|green|lime|teal|`
+    `cyan|indigo|purple|pink)` 0건. 변형 접두사(hover:·backdrop: 등)·투명도(/50)·방향(border-t-)이 붙어도 같은 패턴으로 잡는다.
+  - hex 색(HTML 문자 참조 &#...; 는 제외)과 rgb()·hsl()·oklch() 같은 색 함수 0건.
+  파일 목록이 아니라 폴더 전체라 새 화면(예: 나라 상세 /countries/[code])도 들어오는 대로 검사된다.
+- 계약에서 빼는 것(다크 브랜드 색을 그대로 둠): 아이콘·OG·manifest 파일(app/**/apple-icon.tsx, app/**/opengraph-image.tsx,
+  app/manifest.ts; app/icon.svg 는 .ts/.tsx 가 아님)과 app/layout.tsx 의 viewport.themeColor 값
+  (브라우저 UI 색 메타 태그라 CSS 변수를 쓸 수 없고, 4-4 에서 라이트·다크 hex 두 개가 들어간다).
 
 화면 실측: frontend/e2e/contrast.spec.ts(Firefox·WebKit, 폭 360/768/1080/1440 × 상태별 보이는 글자 전부,
-기준 4.5:1·큰 글자 3:1, 밑줄 3:1·같은 요소의 글자 대비 이하). 로드 중에만 보이는 글자("불러오는 중…")는 이 소스 계약이 막는다.
+기준 4.5:1·큰 글자 3:1, 밑줄 3:1·같은 요소의 글자 대비 이하)와 토큰 단위 대비(text-fg-muted 4.5:1, decoration-link-line 3:1).
+토큰 다크 계산값 = 원래 클래스는 frontend/e2e/theme-tokens.spec.ts.
 """
 
 import re
@@ -26,34 +30,55 @@ SRC = FRONTEND / "src"
 APP = FRONTEND / "app"
 BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 LINE_COMMENT = re.compile(r"(?<![:\"'`])//.*")
+UTILITY = r"(?:text|bg|border(?:-[xytrblse])?|ring(?:-offset)?|divide|decoration|fill|stroke|outline|from|to|via|shadow|accent|caret|placeholder)"
+PALETTE_NAME = (
+    r"(?:white|black|neutral|gray|zinc|slate|stone|red|rose|amber|emerald|fuchsia|sky|blue|orange|violet"
+    r"|yellow|green|lime|teal|cyan|indigo|purple|pink)"
+)
 # 앞뒤로 붙은 변형 접두사·투명도(/50)까지 클래스 한 덩어리로 잡아 메시지에 남긴다
-DARK_GRAY = re.compile(r"[^\s\"'`{}]*(?:text|fill)-(?:neutral|gray|zinc|slate|stone)-(?:500|600|700|800|900|950)[^\s\"'`{}]*")
-OLD_MAP_GRAY = re.compile(r"#6b7280", re.I)
-DARK_UNDERLINE = re.compile(r"[^\s\"'`{}]*decoration-(?:neutral|gray|zinc|slate|stone)-(?:600|700|800|900|950)[^\s\"'`{}]*")
+PALETTE = re.compile(r"[^\s\"'`{}]*" + UTILITY + "-" + PALETTE_NAME + r"(?![a-z])[^\s\"'`{}]*")
+HEX = re.compile(r"(?<!&)#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])")
+COLOR_FN = re.compile(r"\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(")
+# 계약에서 빼는 파일(app 아래 어느 폴더든 이 이름이면 뺌)
+EXCLUDED_NAMES = {"apple-icon.tsx", "opengraph-image.tsx"}
+EXCLUDED_FILES = {APP / "manifest.ts"}
+LAYOUT = APP / "layout.tsx"
+THEME_COLOR = re.compile(r"themeColor\s*:\s*(?:\"[^\"]*\"|'[^']*'|\[[^\]]*\])")
 
 
 def _code(path: Path) -> str:
-    """주석을 뺀 소스."""
-    assert path.exists(), f"없음: {path.relative_to(FRONTEND)}"
-    return LINE_COMMENT.sub("", BLOCK_COMMENT.sub("", path.read_text(encoding="utf-8")))
+    """주석을 뺀 소스(layout.tsx 는 themeColor 값도 뺌)."""
+    text = LINE_COMMENT.sub("", BLOCK_COMMENT.sub("", path.read_text(encoding="utf-8")))
+    return THEME_COLOR.sub("themeColor: _", text) if path == LAYOUT else text
 
 
-def _offenders(pattern: re.Pattern[str]) -> list[str]:
-    """위반 위치: '파일: 클래스(또는 값)'."""
-    files = [p for d in (SRC, APP) for p in sorted(d.rglob("*.ts*")) if p.suffix in (".ts", ".tsx")]
-    return [f"{p.relative_to(FRONTEND).as_posix()}: {m.group(0)}" for p in files for m in pattern.finditer(_code(p))]
+def _files() -> list[Path]:
+    files = [p for d in (SRC, APP) for p in sorted(d.rglob("*"))
+             if p.suffix in (".ts", ".tsx") and not p.name.endswith(".test.ts")
+             and not (p.is_relative_to(APP) and p.name in EXCLUDED_NAMES) and p not in EXCLUDED_FILES]
+    assert files, "검사할 소스를 찾지 못함"
+    return files
 
 
-def test_no_dark_gray_text_or_fill() -> None:
-    offenders = _offenders(DARK_GRAY)
-    assert offenders == [], f"어두운 회색 글자·채움 {len(offenders)}건\n" + "\n".join(offenders)
+def _offenders(*patterns: re.Pattern[str]) -> list[str]:
+    """위반 위치: '파일:줄: 클래스(또는 값)'."""
+    return [f"{p.relative_to(FRONTEND).as_posix()}:{n}: {m.group(0)}"
+            for p in _files() for n, line in enumerate(_code(p).splitlines(), 1)
+            for pat in patterns for m in pat.finditer(line)]
 
 
-def test_no_old_map_gray() -> None:
-    offenders = _offenders(OLD_MAP_GRAY)
-    assert offenders == [], f"옛 지도 회색 {len(offenders)}건\n" + "\n".join(offenders)
+def test_no_palette_color_class() -> None:
+    offenders = _offenders(PALETTE)
+    assert offenders == [], f"팔레트 색 클래스 {len(offenders)}건(토큰만 쓴다)\n" + "\n".join(offenders)
 
 
-def test_no_dark_underline() -> None:
-    offenders = _offenders(DARK_UNDERLINE)
-    assert offenders == [], f"어두운 밑줄 색 {len(offenders)}건\n" + "\n".join(offenders)
+def test_no_hex_or_color_function() -> None:
+    offenders = _offenders(HEX, COLOR_FN)
+    assert offenders == [], f"hex·색 함수 {len(offenders)}건(토큰만 쓴다)\n" + "\n".join(offenders)
+
+
+def test_exclusions_still_exist() -> None:
+    # 빼는 파일이 없어지거나 이름이 바뀌면 이 예외 목록을 다시 본다
+    for p in [APP / "apple-icon.tsx", APP / "opengraph-image.tsx", *EXCLUDED_FILES, LAYOUT]:
+        assert p.exists(), f"없음: {p.relative_to(FRONTEND).as_posix()}"
+    assert THEME_COLOR.search(LAYOUT.read_text(encoding="utf-8")), "layout.tsx 에 themeColor 없음"
