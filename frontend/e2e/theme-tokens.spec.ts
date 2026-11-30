@@ -1,4 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import world from "world-atlas/countries-50m.json";
+import { STATUS_STYLE, type Country, type CountryStatus } from "../src/entities/country/model/types";
+import { API_BASE_URL } from "../src/shared/config/env";
+import { GRADE_STYLE, type Grade } from "../src/shared/lib/grade";
 
 // 이슈 #71(1-1) 의미 색 토큰의 다크 값 실측. 토큰 클래스와 원래 팔레트 클래스를 붙인 탐침 요소의 계산값(getComputedStyle 문자열)이
 // 같은지 본다. 계산값이 같아야 토큰으로 바꿔도 화면이 바뀌지 않는다. 비교 속성은 글자·배경·테두리(위)·밑줄 색.
@@ -39,6 +43,89 @@ const TOKENS: [token: string, original: string][] = [
   ["text-selected bg-selected border-selected decoration-selected", "text-white/15 bg-white/15 border-white/15 decoration-white/15"],
   ["text-error bg-error border-error decoration-error", "text-red-400 bg-red-400 border-red-400 decoration-red-400"],
 ];
+// 이슈 #88(4-2) 데이터 시각화 토큰. 원래 값이 TS hex 였던 토큰은 임의 값 클래스(text-[#e879f9])와 비교한다.
+// tests/test_m16_dataviz_tokens.py DATAVIZ_TOKENS 와 같은 목록(globals.css "데이터 시각화 색 토큰" 블록 순서)
+const DATAVIZ_TOKENS: [token: string, original: string][] = [
+  ["text-grade-calm bg-grade-calm border-grade-calm decoration-grade-calm", "text-emerald-400 bg-emerald-400 border-emerald-400 decoration-emerald-400"],
+  ["text-grade-tension bg-grade-tension border-grade-tension decoration-grade-tension", "text-amber-400 bg-amber-400 border-amber-400 decoration-amber-400"],
+  ["text-grade-high bg-grade-high border-grade-high decoration-grade-high", "text-red-400 bg-red-400 border-red-400 decoration-red-400"],
+  ["text-grade-war bg-grade-war border-grade-war decoration-grade-war", "text-fuchsia-400 bg-fuchsia-400 border-fuchsia-400 decoration-fuchsia-400"],
+  ["text-grade-calm-fg bg-grade-calm-fg border-grade-calm-fg decoration-grade-calm-fg", "text-emerald-300 bg-emerald-300 border-emerald-300 decoration-emerald-300"],
+  ["text-grade-tension-fg bg-grade-tension-fg border-grade-tension-fg decoration-grade-tension-fg", "text-amber-300 bg-amber-300 border-amber-300 decoration-amber-300"],
+  ["text-grade-high-fg bg-grade-high-fg border-grade-high-fg decoration-grade-high-fg", "text-red-300 bg-red-300 border-red-300 decoration-red-300"],
+  ["text-grade-war-fg bg-grade-war-fg border-grade-war-fg decoration-grade-war-fg", "text-fuchsia-200 bg-fuchsia-200 border-fuchsia-200 decoration-fuchsia-200"],
+  ["text-grade-calm-badge bg-grade-calm-badge border-grade-calm-badge decoration-grade-calm-badge", "text-emerald-500 bg-emerald-500 border-emerald-500 decoration-emerald-500"],
+  ["text-grade-tension-badge bg-grade-tension-badge border-grade-tension-badge decoration-grade-tension-badge", "text-amber-500 bg-amber-500 border-amber-500 decoration-amber-500"],
+  ["text-grade-high-badge bg-grade-high-badge border-grade-high-badge decoration-grade-high-badge", "text-red-500 bg-red-500 border-red-500 decoration-red-500"],
+  ["text-grade-war-badge bg-grade-war-badge border-grade-war-badge decoration-grade-war-badge", "text-fuchsia-500 bg-fuchsia-500 border-fuchsia-500 decoration-fuchsia-500"],
+  ["text-status-war bg-status-war border-status-war decoration-status-war", "text-[#e879f9] bg-[#e879f9] border-[#e879f9] decoration-[#e879f9]"],
+  ["text-status-civil-war bg-status-civil-war border-status-civil-war decoration-status-civil-war", "text-[#a78bfa] bg-[#a78bfa] border-[#a78bfa] decoration-[#a78bfa]"],
+  ["text-status-armed-clash bg-status-armed-clash border-status-armed-clash decoration-status-armed-clash", "text-[#fb7185] bg-[#fb7185] border-[#fb7185] decoration-[#fb7185]"],
+  ["text-status-ceasefire bg-status-ceasefire border-status-ceasefire decoration-status-ceasefire", "text-[#38bdf8] bg-[#38bdf8] border-[#38bdf8] decoration-[#38bdf8]"],
+  ["text-status-defense-issue bg-status-defense-issue border-status-defense-issue decoration-status-defense-issue", "text-[#fb923c] bg-[#fb923c] border-[#fb923c] decoration-[#fb923c]"],
+  ["text-status-war-fg bg-status-war-fg border-status-war-fg decoration-status-war-fg", "text-fuchsia-200 bg-fuchsia-200 border-fuchsia-200 decoration-fuchsia-200"],
+  ["text-status-civil-war-fg bg-status-civil-war-fg border-status-civil-war-fg decoration-status-civil-war-fg", "text-violet-200 bg-violet-200 border-violet-200 decoration-violet-200"],
+  ["text-status-armed-clash-fg bg-status-armed-clash-fg border-status-armed-clash-fg decoration-status-armed-clash-fg", "text-rose-300 bg-rose-300 border-rose-300 decoration-rose-300"],
+  ["text-status-ceasefire-fg bg-status-ceasefire-fg border-status-ceasefire-fg decoration-status-ceasefire-fg", "text-sky-300 bg-sky-300 border-sky-300 decoration-sky-300"],
+  ["text-status-defense-issue-fg bg-status-defense-issue-fg border-status-defense-issue-fg decoration-status-defense-issue-fg", "text-orange-300 bg-orange-300 border-orange-300 decoration-orange-300"],
+  ["text-status-war-badge bg-status-war-badge border-status-war-badge decoration-status-war-badge", "text-fuchsia-500 bg-fuchsia-500 border-fuchsia-500 decoration-fuchsia-500"],
+  ["text-status-civil-war-badge bg-status-civil-war-badge border-status-civil-war-badge decoration-status-civil-war-badge", "text-violet-500 bg-violet-500 border-violet-500 decoration-violet-500"],
+  ["text-status-armed-clash-badge bg-status-armed-clash-badge border-status-armed-clash-badge decoration-status-armed-clash-badge", "text-rose-500 bg-rose-500 border-rose-500 decoration-rose-500"],
+  ["text-status-ceasefire-badge bg-status-ceasefire-badge border-status-ceasefire-badge decoration-status-ceasefire-badge", "text-sky-500 bg-sky-500 border-sky-500 decoration-sky-500"],
+  ["text-status-defense-issue-badge bg-status-defense-issue-badge border-status-defense-issue-badge decoration-status-defense-issue-badge", "text-orange-500 bg-orange-500 border-orange-500 decoration-orange-500"],
+  ["text-map-bg bg-map-bg border-map-bg decoration-map-bg", "text-[#05080e] bg-[#05080e] border-[#05080e] decoration-[#05080e]"],
+  ["text-map-ocean-center bg-map-ocean-center border-map-ocean-center decoration-map-ocean-center", "text-[#0f1e33] bg-[#0f1e33] border-[#0f1e33] decoration-[#0f1e33]"],
+  ["text-map-ocean-edge bg-map-ocean-edge border-map-ocean-edge decoration-map-ocean-edge", "text-[#060a12] bg-[#060a12] border-[#060a12] decoration-[#060a12]"],
+  ["text-map-sphere bg-map-sphere border-map-sphere decoration-map-sphere", "text-[#1d3554] bg-[#1d3554] border-[#1d3554] decoration-[#1d3554]"],
+  ["text-map-graticule bg-map-graticule border-map-graticule decoration-map-graticule", "text-[#ffffff] bg-[#ffffff] border-[#ffffff] decoration-[#ffffff]"],
+  ["text-map-highlight bg-map-highlight border-map-highlight decoration-map-highlight", "text-[#ffffff] bg-[#ffffff] border-[#ffffff] decoration-[#ffffff]"],
+  ["text-map-border bg-map-border border-map-border decoration-map-border", "text-[#0a0f18] bg-[#0a0f18] border-[#0a0f18] decoration-[#0a0f18]"],
+  ["text-map-no-data bg-map-no-data border-map-no-data decoration-map-no-data", "text-[#1b2433] bg-[#1b2433] border-[#1b2433] decoration-[#1b2433]"],
+  ["text-map-score-n25 bg-map-score-n25 border-map-score-n25 decoration-map-score-n25", "text-[#10403c] bg-[#10403c] border-[#10403c] decoration-[#10403c]"],
+  ["text-map-score-25 bg-map-score-25 border-map-score-25 decoration-map-score-25", "text-[#1f6e58] bg-[#1f6e58] border-[#1f6e58] decoration-[#1f6e58]"],
+  ["text-map-score-50 bg-map-score-50 border-map-score-50 decoration-map-score-50", "text-[#b08c2e] bg-[#b08c2e] border-[#b08c2e] decoration-[#b08c2e]"],
+  ["text-map-score-100 bg-map-score-100 border-map-score-100 decoration-map-score-100", "text-[#e2543d] bg-[#e2543d] border-[#e2543d] decoration-[#e2543d]"],
+  ["text-map-score-150 bg-map-score-150 border-map-score-150 decoration-map-score-150", "text-[#ff2d55] bg-[#ff2d55] border-[#ff2d55] decoration-[#ff2d55]"],
+  ["text-map-label bg-map-label border-map-label decoration-map-label", "text-[#e5e7eb] bg-[#e5e7eb] border-[#e5e7eb] decoration-[#e5e7eb]"],
+  ["text-map-label-muted bg-map-label-muted border-map-label-muted decoration-map-label-muted", "text-[#9ca3af] bg-[#9ca3af] border-[#9ca3af] decoration-[#9ca3af]"],
+  ["text-map-tooltip bg-map-tooltip border-map-tooltip decoration-map-tooltip", "text-neutral-900 bg-neutral-900 border-neutral-900 decoration-neutral-900"],
+  ["text-map-control bg-map-control border-map-control decoration-map-control", "text-neutral-900 bg-neutral-900 border-neutral-900 decoration-neutral-900"],
+  ["text-map-control-hover bg-map-control-hover border-map-control-hover decoration-map-control-hover", "text-neutral-800 bg-neutral-800 border-neutral-800 decoration-neutral-800"],
+  ["text-chart-war bg-chart-war border-chart-war decoration-chart-war", "text-[#e879f9] bg-[#e879f9] border-[#e879f9] decoration-[#e879f9]"],
+  ["text-chart-high bg-chart-high border-chart-high decoration-chart-high", "text-[#f87171] bg-[#f87171] border-[#f87171] decoration-[#f87171]"],
+  ["text-chart-grid bg-chart-grid border-chart-grid decoration-chart-grid", "text-[#ffffff] bg-[#ffffff] border-[#ffffff] decoration-[#ffffff]"],
+  ["text-chart-daily bg-chart-daily border-chart-daily decoration-chart-daily", "text-[#94a3b8] bg-[#94a3b8] border-[#94a3b8] decoration-[#94a3b8]"],
+  ["text-chart-weekly bg-chart-weekly border-chart-weekly decoration-chart-weekly", "text-[#60a5fa] bg-[#60a5fa] border-[#60a5fa] decoration-[#60a5fa]"],
+  ["text-chart-blended bg-chart-blended border-chart-blended decoration-chart-blended", "text-[#fbbf24] bg-[#fbbf24] border-[#fbbf24] decoration-[#fbbf24]"],
+  ["text-chart-cursor bg-chart-cursor border-chart-cursor decoration-chart-cursor", "text-[#fff] bg-[#fff] border-[#fff] decoration-[#fff]"],
+  ["text-chart-war-key bg-chart-war-key border-chart-war-key decoration-chart-war-key", "text-fuchsia-400 bg-fuchsia-400 border-fuchsia-400 decoration-fuchsia-400"],
+  ["text-chart-high-key bg-chart-high-key border-chart-high-key decoration-chart-high-key", "text-red-400 bg-red-400 border-red-400 decoration-red-400"],
+  ["text-chart-daily-key bg-chart-daily-key border-chart-daily-key decoration-chart-daily-key", "text-slate-400 bg-slate-400 border-slate-400 decoration-slate-400"],
+  ["text-chart-weekly-key bg-chart-weekly-key border-chart-weekly-key decoration-chart-weekly-key", "text-blue-400 bg-blue-400 border-blue-400 decoration-blue-400"],
+  ["text-chart-blended-key bg-chart-blended-key border-chart-blended-key decoration-chart-blended-key", "text-amber-400 bg-amber-400 border-amber-400 decoration-amber-400"],
+  ["text-catalyst-bar bg-catalyst-bar border-catalyst-bar decoration-catalyst-bar", "text-orange-400 bg-orange-400 border-orange-400 decoration-orange-400"],
+  ["text-catalyst-bar-hover bg-catalyst-bar-hover border-catalyst-bar-hover decoration-catalyst-bar-hover", "text-orange-300 bg-orange-300 border-orange-300 decoration-orange-300"],
+  ["text-catalyst-ultimatum-badge bg-catalyst-ultimatum-badge border-catalyst-ultimatum-badge decoration-catalyst-ultimatum-badge", "text-red-500 bg-red-500 border-red-500 decoration-red-500"],
+  ["text-catalyst-ultimatum-fg bg-catalyst-ultimatum-fg border-catalyst-ultimatum-fg decoration-catalyst-ultimatum-fg", "text-red-300 bg-red-300 border-red-300 decoration-red-300"],
+  ["text-catalyst-threat-badge bg-catalyst-threat-badge border-catalyst-threat-badge decoration-catalyst-threat-badge", "text-orange-500 bg-orange-500 border-orange-500 decoration-orange-500"],
+  ["text-catalyst-threat-fg bg-catalyst-threat-fg border-catalyst-threat-fg decoration-catalyst-threat-fg", "text-orange-300 bg-orange-300 border-orange-300 decoration-orange-300"],
+  ["text-catalyst-show-of-force-badge bg-catalyst-show-of-force-badge border-catalyst-show-of-force-badge decoration-catalyst-show-of-force-badge", "text-sky-500 bg-sky-500 border-sky-500 decoration-sky-500"],
+  ["text-catalyst-show-of-force-fg bg-catalyst-show-of-force-fg border-catalyst-show-of-force-fg decoration-catalyst-show-of-force-fg", "text-sky-300 bg-sky-300 border-sky-300 decoration-sky-300"],
+  ["text-band-extreme bg-band-extreme border-band-extreme decoration-band-extreme", "text-fuchsia-300 bg-fuchsia-300 border-fuchsia-300 decoration-fuchsia-300"],
+  ["text-band-high bg-band-high border-band-high decoration-band-high", "text-red-300 bg-red-300 border-red-300 decoration-red-300"],
+  ["text-band-tension bg-band-tension border-band-tension decoration-band-tension", "text-amber-300 bg-amber-300 border-amber-300 decoration-amber-300"],
+  ["text-band-calm bg-band-calm border-band-calm decoration-band-calm", "text-emerald-300 bg-emerald-300 border-emerald-300 decoration-emerald-300"],
+  ["text-chip bg-chip border-chip decoration-chip", "text-white/5 bg-white/5 border-white/5 decoration-white/5"],
+  ["text-row-hover bg-row-hover border-row-hover decoration-row-hover", "text-white/5 bg-white/5 border-white/5 decoration-white/5"],
+  ["text-row-selected bg-row-selected border-row-selected decoration-row-selected", "text-white/10 bg-white/10 border-white/10 decoration-white/10"],
+];
+// 투명도 수식어를 붙여 쓰는 곳(바꾸기 전 클래스와 짝). 등급·상태 배지는 아래 "등급·상태 배지" 테스트가 소스 상수째 잰다
+const DATAVIZ_MODIFIED: [token: string, original: string][] = [
+  ["bg-catalyst-bar/60 bg-catalyst-ultimatum-badge/15 bg-catalyst-threat-badge/15 bg-catalyst-show-of-force-badge/15",
+    "bg-orange-400/60 bg-red-500/15 bg-orange-500/15 bg-sky-500/15"],
+  ["bg-chart-daily-key/40 bg-chart-war-key/30 bg-map-tooltip/95 bg-map-control/80",
+    "bg-slate-400/40 bg-fuchsia-400/30 bg-neutral-900/95 bg-neutral-900/80"],
+];
 const PROPS = ["color", "background-color", "border-top-color", "text-decoration-color"];
 // 탐침을 담는 상자의 글자 색. 어떤 토큰 값과도 달라서 클래스 없는 탐침의 글자·테두리·밑줄 색(currentcolor)이 토큰 값과 겹치지 않는다
 const CONTROL_COLOR = "rgb(1, 2, 3)";
@@ -63,10 +150,9 @@ function computedInPage({ classes, props, color }: { classes: string[]; props: s
 // M4 에서 시스템 설정(prefers-color-scheme)을 따르게 되므로 다크를 흉내 내 다크 값을 잰다
 test.use({ colorScheme: "dark" });
 
-test("토큰 클래스의 다크 계산값 = 원래 팔레트 클래스(글자·배경·테두리·밑줄 색)", async ({ page }) => {
-  await page.goto("/");
-  await page.locator("main").waitFor();
-  const pairs = TOKENS.flatMap(([token, original]) => {
+/** rows 의 [토큰 클래스, 원래 클래스] 쌍마다 PROPS 계산값이 같은지 본다(헛통과 막기 포함) */
+async function expectSameAsOriginal(page: Page, rows: [token: string, original: string][]) {
+  const pairs = rows.flatMap(([token, original]) => {
     const o = original.split(" ");
     return token.split(" ").map((t, i) => [t, o[i]]);
   });
@@ -79,4 +165,160 @@ test("토큰 클래스의 다크 계산값 = 원래 팔레트 클래스(글자·
   const diffs = pairs.filter(([t]) => !unapplied(t)).flatMap(([t, o]) => PROPS.flatMap((p, i) =>
     values[t][i] === values[o][i] ? [] : [`${t} / ${o} · ${p}: ${values[t][i]} ≠ ${values[o][i]}`]));
   expect.soft(diffs, "계산값이 다른 쌍(토큰 / 원래 · 속성: 토큰 값 ≠ 원래 값)").toEqual([]);
+}
+
+test("토큰 클래스의 다크 계산값 = 원래 팔레트 클래스(글자·배경·테두리·밑줄 색)", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("main").waitFor();
+  await expectSameAsOriginal(page, TOKENS);
+});
+
+test("데이터 시각화 토큰의 다크 계산값 = 바꾸기 전 hex·팔레트 값(#88)", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("main").waitFor();
+  await expectSameAsOriginal(page, [...DATAVIZ_TOKENS, ...DATAVIZ_MODIFIED]);
+});
+
+// --- #88 요소 계산값: 기대값은 바꾸기 전(52276b9) 소스의 hex·팔레트 값 ---
+
+// 바꾸기 전 등급·상태 배지 클래스(shared/lib/grade.ts GRADE_STYLE, entities/country STATUS_STYLE)
+const GRADE_BEFORE: Record<Grade, { text: string; badge: string }> = {
+  안정: { text: "text-emerald-400", badge: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30" },
+  긴장: { text: "text-amber-400", badge: "bg-amber-500/15 text-amber-300 ring-amber-500/30" },
+  고위험: { text: "text-red-400", badge: "bg-red-500/15 text-red-300 ring-red-500/30" },
+  "전쟁 중": { text: "text-fuchsia-400", badge: "bg-fuchsia-500/20 text-fuchsia-200 ring-fuchsia-500/40" },
+};
+const STATUS_BADGE_BEFORE: Record<CountryStatus, string> = {
+  "전쟁 중": "bg-fuchsia-500/20 text-fuchsia-200 ring-fuchsia-500/40",
+  "내전 중": "bg-violet-500/20 text-violet-200 ring-violet-500/40",
+  "무력 충돌": "bg-rose-500/15 text-rose-300 ring-rose-500/30",
+  "휴전·소강": "bg-sky-500/15 text-sky-300 ring-sky-500/30",
+  "잦은 국방 이슈": "bg-orange-500/15 text-orange-300 ring-orange-500/30",
+};
+// 바꾸기 전 상태 점 hex(STATUS_STYLE.hex)
+const STATUS_HEX_BEFORE: Record<CountryStatus, string> = {
+  "전쟁 중": "#e879f9", "내전 중": "#a78bfa", "무력 충돌": "#fb7185", "휴전·소강": "#38bdf8", "잦은 국방 이슈": "#fb923c",
+};
+// 바꾸기 전 지도 점수 색(WorldMap COLOR_STOPS, NO_DATA)과 그 보간식
+const MAP_STOPS_BEFORE: [number, number[]][] = [
+  [-25, [16, 64, 60]], [25, [31, 110, 88]], [50, [176, 140, 46]], [100, [226, 84, 61]], [150, [255, 45, 85]],
+];
+const MAP_NO_DATA_BEFORE = "#1b2433";
+// 바꾸기 전 차트 선 hex(RiskChart): 24시간·일별 7일·종합, 100 기준선
+const CHART_BEFORE = { daily: "#94a3b8", weekly: "#60a5fa", blended: "#fbbf24", high: "#f87171" };
+const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
+const CHART_NAME = "전쟁 가능성 지수 추이";
+const GUIDE_BUTTON = "가이드 · 여행경보 단계";
+const KOREA_NUMERIC = "410"; // 첫 화면 기본 선택 나라(점수가 있음)
+const DATA_TIMEOUT_MS = 30_000;
+// 지도 채움 허용 차: 바꾸기 전은 채널을 정수로 반올림했고 지금은 color-mix 가 반올림하지 않는다(최대 0.5)
+const MIX_TOLERANCE = 0.5 + 1e-6;
+// 차트 선은 굵기(stroke-width)로 가린다
+const WIDTH_BLENDED = 1.8;
+const WIDTH_WEEKLY = 1.6;
+const WIDTH_DAILY = 1;
+const RING = "ring-1"; // ring 색은 굵기가 있어야 box-shadow 에 나온다
+
+const hexRgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+
+/** 바꾸기 전 scoreColor(점수 → [r,g,b] 정수) */
+function scoreColorBefore(score: number): number[] {
+  const v = Math.max(MAP_STOPS_BEFORE[0][0], Math.min(MAP_STOPS_BEFORE.at(-1)![0], score));
+  const i = Math.max(0, MAP_STOPS_BEFORE.findIndex(([s]) => s >= v) - 1);
+  const [s0, c0] = MAP_STOPS_BEFORE[i];
+  const [s1, c1] = MAP_STOPS_BEFORE[Math.min(i + 1, MAP_STOPS_BEFORE.length - 1)];
+  const t = s1 === s0 ? 0 : (v - s0) / (s1 - s0);
+  return c0.map((c, k) => Math.round(c + (c1[k] - c) * t));
+}
+
+/** 계산된 색 문자열(rgb(…) 또는 color-mix 결과 color(srgb …))을 0~255 채널로 */
+function channels(color: string): number[] | null {
+  const rgb = color.match(/^rgba?\(([\d.]+),?\s*([\d.]+),?\s*([\d.]+)/);
+  if (rgb) return rgb.slice(1, 4).map(Number);
+  const srgb = color.match(/^color\(srgb\s+([\d.e-]+)\s+([\d.e-]+)\s+([\d.e-]+)/);
+  return srgb ? srgb.slice(1, 4).map((v) => Number(v) * 255) : null;
+}
+
+async function openHome(page: Page) {
+  await page.goto("/");
+  await page.locator("main").waitFor();
+  await expect(page.getByText("불러오는 중")).toHaveCount(0, { timeout: DATA_TIMEOUT_MS });
+}
+
+/** 지도 위 상태 점(테두리 있는 쪽 원) [상태, 계산된 fill] */
+const pointerFills = (page: Page) => page.getByRole("img", { name: MAP_NAME }).locator("g[data-status] circle:last-child")
+  .evaluateAll((els) => els.map((e) => [e.parentElement!.dataset.status!, getComputedStyle(e).fill] as [string, string]));
+
+test("등급·상태 배지 계산값 = 바꾸기 전 클래스(글자·바탕·테두리 링, #88)", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("main").waitFor();
+  const rows: [string, string][] = [
+    ...(Object.keys(GRADE_BEFORE) as Grade[]).flatMap((g): [string, string][] => [
+      [GRADE_STYLE[g].text, GRADE_BEFORE[g].text], [`${GRADE_STYLE[g].badge} ${RING}`, `${GRADE_BEFORE[g].badge} ${RING}`]]),
+    ...(Object.keys(STATUS_BADGE_BEFORE) as CountryStatus[]).map((s): [string, string] =>
+      [`${STATUS_STYLE[s].badge} ${RING}`, `${STATUS_BADGE_BEFORE[s]} ${RING}`]),
+  ];
+  const props = ["color", "background-color", "box-shadow"];
+  const { values } = await page.evaluate(computedInPage, { classes: rows.flat(), props, color: CONTROL_COLOR });
+  const diffs = rows.flatMap(([t, o]) => props.flatMap((p, i) =>
+    values[t][i] === values[o][i] ? [] : [`${t} / ${o} · ${p}: ${values[t][i]} ≠ ${values[o][i]}`]));
+  expect(diffs, "계산값이 다른 배지(지금 / 바꾸기 전 · 속성)").toEqual([]);
+});
+
+test("지도 나라 채움·상태 점·차트 선 계산값 = 바꾸기 전 hex(#88)", async ({ page }) => {
+  const countries: Country[] = await (await page.request.get(`${API_BASE_URL}/api/countries`)).json();
+  const korea = countries.find((c) => c.numeric === KOREA_NUMERIC);
+  const score = korea?.latest.blended ?? korea?.latest.weekly;
+  expect(score, "대한민국 종합 점수").toEqual(expect.any(Number));
+  await openHome(page);
+
+  // 지도 나라 면: world-atlas 도형 순서대로 그려진다(WorldMap SHAPES). 색 전환(0.7초)이 끝날 때까지 다시 읽는다
+  const index = (world.objects.countries.geometries as { id?: string }[]).findIndex((g) => g.id === KOREA_NUMERIC);
+  const map = page.getByRole("img", { name: MAP_NAME });
+  const lands = map.locator(":scope > g > g > path:first-child");
+  const expected = scoreColorBefore(score!);
+  await expect.poll(async () => {
+    const got = channels(await lands.nth(index).evaluate((el) => getComputedStyle(el).fill));
+    return got ? Math.max(...got.map((v, i) => Math.abs(v - expected[i]))) : Infinity;
+  }, { message: `대한민국(점수 ${score}) 채움 ≈ rgb(${expected.join(", ")})` }).toBeLessThanOrEqual(MIX_TOLERANCE);
+  // 점수 없는 나라 면: 바꾸기 전 NO_DATA 와 정확히 같다
+  const noData = await lands.evaluateAll((els, want) =>
+    els.filter((e) => getComputedStyle(e).fill === want).length, hexRgb(MAP_NO_DATA_BEFORE));
+  expect(noData, `점수 없는 나라 채움 = ${hexRgb(MAP_NO_DATA_BEFORE)}`).toBeGreaterThan(0);
+
+  // 상태 점 5종: 지도 범례 점 = 바꾸기 전 hex, 지도 위 점(그 상태 나라가 있을 때) = 같은 값
+  const legend: Record<string, string> = await map.locator("xpath=ancestor::section[1]").evaluate((sec) =>
+    Object.fromEntries([...sec.querySelectorAll("span.inline-flex")].filter((s) => s.querySelector("i.rounded-full"))
+      .map((s) => [s.textContent!.replace("(빗금+점)", ""), getComputedStyle(s.querySelector("i.rounded-full")!).backgroundColor])));
+  for (const s of Object.keys(STATUS_HEX_BEFORE) as CountryStatus[]) {
+    expect.soft(legend[s], `지도 범례 점 ${s}`).toBe(hexRgb(STATUS_HEX_BEFORE[s]));
+  }
+  const pointers = await pointerFills(page);
+  expect(pointers.length, "지도 위 상태 점").toBeGreaterThan(0);
+  for (const [s, fill] of pointers) expect.soft(fill, `지도 위 점 ${s}`).toBe(hexRgb(STATUS_HEX_BEFORE[s as CountryStatus]));
+
+  // 차트 선(종합은 v2 기간이 있을 때만 그려짐)과 100 기준선(점선)
+  const chart = page.getByRole("img", { name: CHART_NAME });
+  const lines = await chart.locator("path.animate-draw").evaluateAll((els) =>
+    els.map((e) => [Number(e.getAttribute("stroke-width")), getComputedStyle(e).stroke] as [number, string]));
+  const strokeOf = (w: number) => lines.find(([sw]) => sw === w)?.[1];
+  expect.soft(strokeOf(WIDTH_WEEKLY), "일별 7일 선").toBe(hexRgb(CHART_BEFORE.weekly));
+  expect.soft(strokeOf(WIDTH_DAILY), "24시간 선").toBe(hexRgb(CHART_BEFORE.daily));
+  if (strokeOf(WIDTH_BLENDED)) expect.soft(strokeOf(WIDTH_BLENDED), "종합 선").toBe(hexRgb(CHART_BEFORE.blended));
+  const high = await chart.locator('line[stroke-dasharray="6 4"]').evaluate((e) => getComputedStyle(e).stroke);
+  expect.soft(high, "100 기준선").toBe(hexRgb(CHART_BEFORE.high));
+});
+
+test("가이드 모달 '지도 상태' 범례 점 = 같은 상태의 지도 점 색(#88)", async ({ page }) => {
+  await openHome(page);
+  const pointers = Object.fromEntries(await pointerFills(page));
+  expect(Object.keys(pointers).length, "지도 위 상태 점").toBeGreaterThan(0);
+  await page.getByRole("button", { name: GUIDE_BUTTON, exact: true }).click();
+  const section = page.getByRole("dialog").locator("section", { has: page.getByRole("heading", { name: "지도 상태" }) });
+  const dots: Record<string, string> = Object.fromEntries(await section.locator("li").evaluateAll((els) =>
+    els.map((li) => [li.querySelector("b")!.textContent!, getComputedStyle(li.querySelector("i")!).backgroundColor])));
+  for (const s of Object.keys(STATUS_HEX_BEFORE) as CountryStatus[]) {
+    expect.soft(dots[s], `가이드 범례 점 ${s} = 바꾸기 전 hex`).toBe(hexRgb(STATUS_HEX_BEFORE[s]));
+    if (pointers[s]) expect.soft(dots[s], `가이드 범례 점 ${s} = 지도 위 점`).toBe(pointers[s]);
+  }
 });
