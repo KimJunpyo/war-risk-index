@@ -7,8 +7,8 @@ import { expect, test, type Page } from "@playwright/test";
 const THEME_KEY = "war-risk:theme:v1";
 const DARK_PAGE = "rgb(7, 9, 13)"; // 다크 페이지 바탕 #07090d(theme-tokens.spec.ts 와 같음)
 const SWITCH_NAME = "테마";
-// 머리말에 전환이 있는 페이지(나라 상세 /countries/[code] 는 #83·#84 가 이 브랜치에 없어 합칠 때 더한다)
-const PAGES = ["/", "/emergency", "/emergency/air-raid"];
+// 머리말에 전환이 있는 페이지
+const PAGES = ["/", "/emergency", "/emergency/air-raid", "/countries/UKR"];
 const NARROW = 360;
 const HEIGHT = 900;
 const SWITCH_MS = 1_000; // 고른 뒤 이 안에 바뀌어야 함
