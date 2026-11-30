@@ -11,7 +11,8 @@ Cloudflare 엣지에서는 Google News 가 503 을 줘서 Worker 가 직접 받�
 - 주기: 범위마다 그 범위 파일 중 가장 최근 mtime 이 REFRESH_SECONDS − SLACK_SECONDS 이상 지났거나 파일이 하나도 없으면
   그 범위의 대상을 모두 다시 받는다. mtime 은 batch 가 R2 manifest 값으로 되돌린 값이다.
 - 실패: 한 대상이 실패하면 그 파일은 건드리지 않고(지난 값 유지) 센다. 받으려던 대상이 모두 실패하면 RuntimeError(차단 신호).
-  처음 ABORT_AFTER 건이 모두 실패하면 막힌 것으로 보고 나머지는 부르지 않는다. 로그에는 대상과 예외 종류만 남긴다(응답 본문 없음).
+  처음 ABORT_AFTER 건이 모두 실패하면 막힌 것으로 보고 나머지는 부르지 않는다. 로그에는 대상과 예외 종류(HTTP 오류면 상태 코드도)만
+  남긴다(응답 본문 없음).
 - 한 실행이 BUDGET_SECONDS 를 넘기면 남은 대상은 건너뛴다(지난 값 유지). 느린 응답 때문에 배치 전체가 워크플로 제한 시간에
   끊기면 그 실행은 실시간 갱신까지 하나도 올리지 못한다.
 
@@ -21,6 +22,7 @@ Cloudflare 엣지에서는 Google News 가 503 을 줘서 Worker 가 직접 받�
 import json
 import time
 from pathlib import Path
+from urllib.error import HTTPError
 
 import atomic_write
 import publish
@@ -74,9 +76,10 @@ def run(out_dir: Path = publish.OUT_DIR) -> None:
         done += 1
         try:
             items = fetch_news(query, range_key)
-        except Exception as e:  # 예외 문구에 응답 본문이 섞일 수 있어 대상과 예외 종류만 남긴다
+        except Exception as e:  # 예외 문구에 응답 본문이 섞일 수 있어 대상과 예외 종류(HTTP 상태 코드)만 남긴다
             failed += 1
-            log.warning("뉴스 받기 실패: %s (%s)", path.relative_to(out_dir).as_posix(), type(e).__name__)
+            kind = type(e).__name__ + (f" {e.code}" if isinstance(e, HTTPError) else "")
+            log.warning("뉴스 받기 실패: %s (%s)", path.relative_to(out_dir).as_posix(), kind)
             if failed == done == ABORT_AFTER:
                 break
             continue
