@@ -178,7 +178,8 @@ for (const width of WIDTHS) {
         if (t !== KOREA) await select(page, t);
         const s = summaryOf(page, t);
         const name = heading(page, t);
-        const badge = name.locator("xpath=following-sibling::*[1]");
+        // 이슈 #84: 나라 상세가 있는 나라는 이름(h2)이 상세 링크(a) 안에 있어 배지는 링크 다음 형제
+        const badge = name.locator("xpath=following-sibling::*[1] | parent::a/following-sibling::*[1]");
         const total = s.getByText("종합 7일", { exact: true }).locator("..");
         const live = s.getByText("실시간 24시간", { exact: true }).locator("..");
         await expect(live, `${t.title} 실시간 점수`).toBeVisible({ timeout: DATA_TIMEOUT_MS });

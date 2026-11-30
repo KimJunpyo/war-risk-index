@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { MOFA_PARTIAL, Opponents, StatusBadge, useCountries, type Advisory, type Country } from "@/entities/country";
 import { ActionGuide, FAQ } from "@/entities/guide";
 import { LiveBadge } from "@/entities/live";
@@ -124,7 +124,10 @@ export function HomePage() {
             <div className="flex flex-col gap-2 md:flex-row md:items-start md:gap-6">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
+                  {/* 제목 줄은 그대로 두고 링크로 감싼다(나라 상세가 있는 나라만) */}
+                  <DetailLink country={summary.country}>
                   <h2 className="text-xl font-semibold text-fg-strong">{summary.title}</h2>
+                  </DetailLink>
                   {summary.status ? <StatusBadge status={summary.status} /> : <GradeBadge grade={summary.grade ?? null} />}
                 </div>
                 <p className="text-xs text-fg-muted">
@@ -250,6 +253,16 @@ function summarize(target: Target, pairs: Pair[], countries: Country[]): Summary
     blended: p.latest?.blended, daily7: p.latest?.weekly, min15: p.latest?.v2_weekly, reason: null,
     grade: p.latest?.grade, live: p.live, status: null, date: p.latest?.date, advisory: [], country: null,
   };
+}
+
+/** 나라 상세(/countries/<코드>)가 있는 나라(low_mentions === false)면 링크로 감싸고, 국가 쌍·그 밖의 나라는 그대로(#84) */
+function DetailLink({ country, children }: { country: Country | null; children: ReactNode }) {
+  if (country?.low_mentions !== false) return children;
+  return (
+    <Link href={`/countries/${country.code}`} className="underline decoration-link-line underline-offset-4 hover:decoration-current">
+      {children}
+    </Link>
+  );
 }
 
 /** 여행경보 기관 하나: 기관(링크) N/M단계 (단계 이름, 발표일) */
