@@ -40,6 +40,7 @@ export interface Country {
   advisory: Advisory[]; // 정부 여행경보 (출처별, 점수에는 미반영)
   pairs: string[];
   wars: { start: string; end: string | null; pair: string }[];
+  low_mentions: boolean | null; // 최근 1년 하루 평균 언급이 기준 미만(판정은 build_country_index). 열이 생기기 전 데이터면 null
 }
 
 // color: 지도 점·빗금·범례 점(SVG fill·style 에 쓰는 CSS 변수), badge: 상태 배지 클래스. 색은 globals.css 의 --status-* 토큰

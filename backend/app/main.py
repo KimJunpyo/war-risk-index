@@ -354,6 +354,7 @@ def list_countries() -> list[dict]:
         "ucdp": {"state_12m": r["ucdp_state_12m"], "all_12m": r["ucdp_all_12m"], "as_of": r["ucdp_as_of"]},
         "advisory": advisory.get(build_country_index.CAMEO_TO_ISO.get(r["code"], r["code"]), []),
         "pairs": _country_pairs(r["code"]), "wars": _country_wars(r["code"]),
+        "low_mentions": r.get("low_mentions"),  # 열이 없는 옛 country_meta.csv 면 None
     } for r in _records(meta)]
 
 

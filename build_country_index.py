@@ -204,7 +204,9 @@ def main() -> None:
                      "armed_groups": "|".join(groups),
                      "ucdp_state_12m": (u_row or {}).get("state_12m"), "ucdp_all_12m": (u_row or {}).get("all_12m"),
                      "ucdp_as_of": ucdp_as_of,
-                     "high_ratio": round((s["weekly"].dropna() >= HIGH_RISK).mean(), 3)})
+                     "high_ratio": round((s["weekly"].dropna() >= HIGH_RISK).mean(), 3),
+                     # 언급 기준 미만(무력 충돌로만 지도에 남은 나라) → 화면은 상세 페이지를 만들지 않음
+                     "low_mentions": bool(avg[code] < MIN_AVG_MENTIONS)})
     out = pd.concat(frames).rename_axis("date").reset_index()[["country", "date", "daily", "weekly"]]
     out, w = add_blend(out)
     atomic_write.write_csv(out, COUNTRY_INDEX_FILE, index=False, encoding="utf-8")
