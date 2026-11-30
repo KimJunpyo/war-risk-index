@@ -43,10 +43,11 @@ export interface Country {
   low_mentions: boolean | null; // 최근 1년 하루 평균 언급이 기준 미만(판정은 build_country_index). 열이 생기기 전 데이터면 null
 }
 
-export const STATUS_STYLE: Record<CountryStatus, { hex: string; badge: string }> = {
-  "전쟁 중": { hex: "#e879f9", badge: "bg-fuchsia-500/20 text-fuchsia-200 ring-fuchsia-500/40" },
-  "내전 중": { hex: "#a78bfa", badge: "bg-violet-500/20 text-violet-200 ring-violet-500/40" },
-  "무력 충돌": { hex: "#fb7185", badge: "bg-rose-500/15 text-rose-300 ring-rose-500/30" },
-  "휴전·소강": { hex: "#38bdf8", badge: "bg-sky-500/15 text-sky-300 ring-sky-500/30" },
-  "잦은 국방 이슈": { hex: "#fb923c", badge: "bg-orange-500/15 text-orange-300 ring-orange-500/30" },
+// color: 지도 점·빗금·범례 점(SVG fill·style 에 쓰는 CSS 변수), badge: 상태 배지 클래스. 색은 globals.css 의 --status-* 토큰
+export const STATUS_STYLE: Record<CountryStatus, { color: string; badge: string }> = {
+  "전쟁 중": { color: "var(--status-war)", badge: "bg-status-war-badge/20 text-status-war-fg ring-status-war-badge/40" },
+  "내전 중": { color: "var(--status-civil-war)", badge: "bg-status-civil-war-badge/20 text-status-civil-war-fg ring-status-civil-war-badge/40" },
+  "무력 충돌": { color: "var(--status-armed-clash)", badge: "bg-status-armed-clash-badge/15 text-status-armed-clash-fg ring-status-armed-clash-badge/30" },
+  "휴전·소강": { color: "var(--status-ceasefire)", badge: "bg-status-ceasefire-badge/15 text-status-ceasefire-fg ring-status-ceasefire-badge/30" },
+  "잦은 국방 이슈": { color: "var(--status-defense-issue)", badge: "bg-status-defense-issue-badge/15 text-status-defense-issue-fg ring-status-defense-issue-badge/30" },
 };

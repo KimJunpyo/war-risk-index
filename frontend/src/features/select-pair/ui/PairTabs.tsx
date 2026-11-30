@@ -21,20 +21,20 @@ export function PairTabs({ pairs, selected, onSelect }: {
             aria-selected={active}
             onClick={() => onSelect(p.id)}
             className={`rounded-xl border p-4 text-left transition ${
-              active ? "border-white/30 bg-white/[0.08]" : "border-white/10 bg-white/[0.02] hover:bg-white/[0.05]"
+              active ? "border-line-selected bg-card-selected" : "border-line bg-surface-inner hover:bg-card-hover"
             }`}
           >
             <div className="flex items-start justify-between gap-2">
-              <span className="min-w-0 font-medium leading-snug text-neutral-100">{p.name}</span>
+              <span className="min-w-0 font-medium leading-snug text-fg-bright">{p.name}</span>
               <GradeBadge grade={grade} />
             </div>
             {/* 좁은 폭(md 미만)에서는 보조 문구를 큰 점수 아래 줄로 */}
             <div className="mt-2 flex flex-col md:flex-row md:items-baseline md:gap-2">
               <AnimatedNumber
                 value={p.latest?.blended ?? p.latest?.weekly}
-                className={`text-3xl font-semibold tabular-nums ${grade ? GRADE_STYLE[grade].text : "text-neutral-400"}`}
+                className={`text-3xl font-semibold tabular-nums ${grade ? GRADE_STYLE[grade].text : "text-fg-muted"}`}
               />
-              <span className="text-xs text-neutral-400">
+              <span className="text-xs text-fg-muted">
                 {p.live ? <>실시간 24시간 {formatScore(p.live.score)}</> : <>24시간 {formatScore(p.latest?.daily)}</>}
               </span>
             </div>

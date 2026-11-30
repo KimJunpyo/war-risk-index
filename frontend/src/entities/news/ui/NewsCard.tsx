@@ -12,10 +12,10 @@ export function NewsCard({ item }: { item: NewsItem }) {
         href={item.url}
         target="_blank"
         rel="noopener noreferrer"
-        className="block rounded-lg px-2 py-2.5 transition hover:bg-white/5"
+        className="block rounded-lg px-2 py-2.5 transition hover:bg-row-hover"
       >
-        <p className="line-clamp-2 text-sm text-neutral-100">{title}</p>
-        <p className="mt-1 text-xs text-neutral-400">
+        <p className="line-clamp-2 text-sm text-fg-bright">{title}</p>
+        <p className="mt-1 text-xs text-fg-muted">
           {item.source} · {timeAgo(item.published_at)}
         </p>
       </a>
