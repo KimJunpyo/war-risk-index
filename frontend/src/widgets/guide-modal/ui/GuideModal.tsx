@@ -135,7 +135,7 @@ export function GuideModal({ open, onClose }: { open: boolean; onClose: () => vo
             <ul className="space-y-1 text-xs">
               {STATUS_KEYS.map((s) => (
                 <li key={s} className="flex gap-2">
-                  <i className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_STYLE[s].hex }} />
+                  <i className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_STYLE[s].color }} />
                   <span><b className="text-neutral-200">{s}</b> · <span className="text-neutral-400">{WATCH_CRITERIA[s]}</span></span>
                 </li>
               ))}

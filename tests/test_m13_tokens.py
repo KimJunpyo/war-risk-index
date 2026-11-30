@@ -3,7 +3,8 @@
 계약 (구현은 이 계약을 따른다)
 - frontend/app/globals.css(주석 제외)의 `@theme inline` 블록에 아래 TOKENS 가 모두 `--color-<토큰>` 으로 정의돼 있다
   (text-fg-muted·bg-surface 같은 토큰 유틸리티가 생기는 매핑). 다크 값을 어디에 어떻게 두는지는 정하지 않는다.
-- 토큰은 이슈 표 24개 + track(SegmentedControl 바탕 white/5)·selected(선택된 버튼 바탕 white/15)·error(StatusText 오류 문구 red-400).
+- 토큰은 이슈 표 24개 + track(SegmentedControl 바탕 white/5)·selected(선택된 버튼 바탕 white/15)·error(StatusText 오류 문구 red-400)
+  + #87(4-1)에서 더한 page-glow·pill·live-on·live-stale·card-hover·card-selected·line-selected·delta-up·delta-down.
 - 같은 파일의 기존 정의는 그대로다: :root 의 --background·--foreground·스크롤바 변수 5개,
   @theme inline 의 --color-background·--color-foreground 매핑(e2e 의 page 원래 클래스 bg-background 등이 여기서 생김),
   forced-colors 블록의 스크롤바 시스템 색.
@@ -38,6 +39,7 @@ TOKENS = [
     "danger", "warning", "success", "info",
     "alert-alert", "alert-air-raid", "alert-cbr", "alert-nuclear", "alert-all-clear",
     "track", "selected", "error",
+    "page-glow", "pill", "live-on", "live-stale", "card-hover", "card-selected", "line-selected", "delta-up", "delta-down",
 ]
 # 이슈 #71 착수 전(5acdd59) globals.css 값
 ROOT_VARS = {

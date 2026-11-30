@@ -32,10 +32,12 @@ const WATCH_MAX_H = "max-h-[320px] lg:max-h-none"; // lg 미만 목록 최대 �
 const CRITERIA_MAX_H = "lg:max-h-32"; // lg 이상 "주목 국가 기준" 최대 높이(128px). 펼쳐도 목록이 남고 영역 밖으로 안 넘침, lg 미만은 다 펼침
 // 나라 면에 빗금을 덧씌우는 상태 → SVG 패턴 id
 const HATCH_ID = { "전쟁 중": "war-hatch", "내전 중": "civil-hatch" } as const;
-const NO_DATA = "#1b2433";
+// 지도 색은 globals.css 의 --map-* 토큰
+const NO_DATA = "var(--map-no-data)";
 // 점수 → 색 (연속). 50 = 평시, 100 = +2σ
-const COLOR_STOPS: [number, [number, number, number]][] = [
-  [-25, [16, 64, 60]], [25, [31, 110, 88]], [50, [176, 140, 46]], [100, [226, 84, 61]], [150, [255, 45, 85]],
+const COLOR_STOPS: [number, string][] = [
+  [-25, "var(--map-score-n25)"], [25, "var(--map-score-25)"], [50, "var(--map-score-50)"],
+  [100, "var(--map-score-100)"], [150, "var(--map-score-150)"],
 ];
 // 지도 데이터에 ISO 숫자 코드가 없는 지역
 const UNCODED_NAMES: Record<string, string> = {
@@ -102,9 +104,10 @@ function scoreColor(score: number | null | undefined): string {
   const [s0, c0] = COLOR_STOPS[i];
   const [s1, c1] = COLOR_STOPS[Math.min(i + 1, COLOR_STOPS.length - 1)];
   const t = s1 === s0 ? 0 : (v - s0) / (s1 - s0);
-  return `rgb(${c0.map((c, k) => Math.round(c + (c1[k] - c) * t)).join(",")})`;
+  // 두 기준점 색을 sRGB 에서 선형으로 섞음(채널별 보간과 같은 식)
+  return t === 0 ? c0 : `color-mix(in srgb, ${c0}, ${c1} ${t * 100}%)`;
 }
-const LEGEND_GRADIENT = `linear-gradient(90deg, ${COLOR_STOPS.map(([s]) => `${scoreColor(s)} ${((s + 25) / 175) * 100}%`).join(",")})`;
+const LEGEND_GRADIENT = `linear-gradient(90deg, ${COLOR_STOPS.map(([s, c]) => `${c} ${((s + 25) / 175) * 100}%`).join(",")})`;
 
 interface Props {
   countries: Country[];
@@ -183,11 +186,10 @@ export function WorldMap({ countries, selected, onSelect }: Props) {
       <g key={s.key}>
         <path
           d={s.d}
-          fill={scoreColor(v)}
-          stroke="#0a0f18"
+          style={{ fill: scoreColor(v) }}
           strokeWidth={0.4}
           vectorEffect="non-scaling-stroke"
-          className={`transition-[fill] duration-700 ${c ? "cursor-pointer" : ""}`}
+          className={`stroke-map-border transition-[fill] duration-700 ${c ? "cursor-pointer" : ""}`}
           onMouseMove={(e) => {
             const r = boxRef.current?.getBoundingClientRect();
             if (r) setHover({ id: s.key, x: Math.min(e.clientX - r.left + 14, r.width - TOOLTIP_W), y: e.clientY - r.top + 14 });
@@ -213,7 +215,7 @@ export function WorldMap({ countries, selected, onSelect }: Props) {
       action={<SegmentedControl label="지도 색 기준" value={metric} options={METRICS} onChange={setMetric} />}
     >
       <div className={`grid gap-4 ${MAP_GRID}`}>
-        <div ref={boxRef} className="relative overflow-hidden rounded-xl bg-[#05080e] ring-1 ring-white/5">
+        <div ref={boxRef} className="relative overflow-hidden rounded-xl bg-map-bg ring-1 ring-line-soft">
           <svg
             ref={svgRef}
             viewBox={`0 0 ${W} ${H}`}
@@ -224,12 +226,12 @@ export function WorldMap({ countries, selected, onSelect }: Props) {
           >
             <defs>
               <radialGradient id="ocean" cx="50%" cy="45%" r="65%">
-                <stop offset="0%" stopColor="#0f1e33" />
-                <stop offset="100%" stopColor="#060a12" />
+                <stop offset="0%" style={{ stopColor: "var(--map-ocean-center)" }} />
+                <stop offset="100%" style={{ stopColor: "var(--map-ocean-edge)" }} />
               </radialGradient>
               {(Object.keys(HATCH_ID) as (keyof typeof HATCH_ID)[]).map((st) => (
                 <pattern key={st} id={HATCH_ID[st]} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <line x1="0" y1="0" x2="0" y2="5" stroke={STATUS_STYLE[st].hex} strokeWidth="1.6" strokeOpacity="0.75" />
+                  <line x1="0" y1="0" x2="0" y2="5" style={{ stroke: STATUS_STYLE[st].color }} strokeWidth="1.6" strokeOpacity="0.75" />
                 </pattern>
               ))}
               <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
@@ -238,28 +240,28 @@ export function WorldMap({ countries, selected, onSelect }: Props) {
               </filter>
             </defs>
             <g transform={`translate(${t.x},${t.y}) scale(${t.k})`}>
-              <path d={SPHERE} fill="url(#ocean)" stroke="#1d3554" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-              <path d={GRATICULE} fill="none" stroke="#ffffff" strokeOpacity={0.05} strokeWidth={0.5}
-                vectorEffect="non-scaling-stroke" className="pointer-events-none" />
+              <path d={SPHERE} fill="url(#ocean)" strokeWidth={1} vectorEffect="non-scaling-stroke" className="stroke-map-sphere" />
+              <path d={GRATICULE} fill="none" strokeOpacity={0.05} strokeWidth={0.5}
+                vectorEffect="non-scaling-stroke" className="pointer-events-none stroke-map-graticule" />
               {land}
               {hovered && hovered !== selShape && (
-                <path d={hovered.d} fill="none" stroke="#ffffff" strokeOpacity={0.7} strokeWidth={1}
-                  vectorEffect="non-scaling-stroke" className="pointer-events-none" />
+                <path d={hovered.d} fill="none" strokeOpacity={0.7} strokeWidth={1}
+                  vectorEffect="non-scaling-stroke" className="pointer-events-none stroke-map-highlight" />
               )}
               {selShape && (
-                <path d={selShape.d} fill="none" stroke="#ffffff" strokeWidth={1.8} filter="url(#glow)"
-                  vectorEffect="non-scaling-stroke" className="pointer-events-none" />
+                <path d={selShape.d} fill="none" strokeWidth={1.8} filter="url(#glow)"
+                  vectorEffect="non-scaling-stroke" className="pointer-events-none stroke-map-highlight" />
               )}
               {flagged.map((c) => {
                 const s = SHAPE_BY_ID.get(c.numeric)!;
                 const status = c.status!;
-                const hex = STATUS_STYLE[status].hex;
+                const color = STATUS_STYLE[status].color;
                 return (
                   <g key={c.code} transform={`translate(${s.center![0]},${s.center![1]}) scale(${1 / t.k})`}
-                    className="pointer-events-none">
-                    <circle r={POINTER_R[status]} fill={hex} className="animate-ping-slow"
-                      style={{ transformBox: "fill-box", transformOrigin: "center" }} />
-                    <circle r={POINTER_R[status]} fill={hex} stroke="#05080e" strokeWidth={1.2} filter="url(#glow)" />
+                    className="pointer-events-none" data-status={status}>
+                    <circle r={POINTER_R[status]} className="animate-ping-slow"
+                      style={{ fill: color, transformBox: "fill-box", transformOrigin: "center" }} />
+                    <circle r={POINTER_R[status]} style={{ fill: color }} strokeWidth={1.2} filter="url(#glow)" className="stroke-map-bg" />
                   </g>
                 );
               })}
@@ -271,8 +273,8 @@ export function WorldMap({ countries, selected, onSelect }: Props) {
                 return (
                   <text key={s.key} transform={`translate(${s.center![0]},${s.center![1]}) scale(${1 / t.k})`}
                     y={r ? -r : LABEL_FONT / 3} textAnchor="middle" fontSize={LABEL_FONT}
-                    fill={c ? "#e5e7eb" : "#9ca3af"} stroke="#05080e" strokeWidth={3} paintOrder="stroke"
-                    className="pointer-events-none font-medium">
+                    strokeWidth={3} paintOrder="stroke"
+                    className={`pointer-events-none stroke-map-bg font-medium ${c ? "fill-map-label" : "fill-map-label-muted"}`}>
                     {s.name}
                   </text>
                 );
@@ -282,30 +284,30 @@ export function WorldMap({ countries, selected, onSelect }: Props) {
 
           {hovered && (
             <div
-              className="pointer-events-none absolute z-10 rounded-lg border border-white/10 bg-neutral-900/95 px-3 py-2 text-xs shadow-xl backdrop-blur"
+              className="pointer-events-none absolute z-10 rounded-lg border border-line bg-map-tooltip/95 px-3 py-2 text-xs shadow-xl backdrop-blur"
               style={{ left: hover!.x, top: hover!.y, width: TOOLTIP_W - 8 }}
             >
-              <div className="mb-1 flex items-center gap-2 font-medium text-neutral-100">
+              <div className="mb-1 flex items-center gap-2 font-medium text-fg-bright">
                 {hovered.name}
                 {hc && <StatusBadge status={hc.status} />}
               </div>
               {hc ? (
-                <div className="space-y-0.5 text-neutral-400">
-                  <div>종합 <b className="text-neutral-100">{formatScore(hc.latest.blended ?? hc.latest.weekly)}</b></div>
-                  <div>실시간 24시간 <b className="text-neutral-100">{formatScore(hc.live?.score)}</b></div>
+                <div className="space-y-0.5 text-fg-muted">
+                  <div>종합 <b className="text-fg-bright">{formatScore(hc.latest.blended ?? hc.latest.weekly)}</b></div>
+                  <div>실시간 24시간 <b className="text-fg-bright">{formatScore(hc.live?.score)}</b></div>
                   {(hc.ucdp.all_12m ?? 0) > 0 && (
-                    <div>UCDP 12개월 사망 <b className="text-neutral-100">{hc.ucdp.all_12m!.toLocaleString()}</b>명</div>
+                    <div>UCDP 12개월 사망 <b className="text-fg-bright">{hc.ucdp.all_12m!.toLocaleString()}</b>명</div>
                   )}
                   {hc.advisory?.length > 0 && (
                     <div>여행경보 {hc.advisory.map((a, i) => (
-                      <span key={a.source}>{i > 0 && " · "}{a.name} <b className="text-neutral-100">{a.level}</b>/{a.max_level}</span>
+                      <span key={a.source}>{i > 0 && " · "}{a.name} <b className="text-fg-bright">{a.level}</b>/{a.max_level}</span>
                     ))}</div>
                   )}
                   <Opponents country={hc} className="block" />
                   {hc.status_reason && <div className="pt-1 text-[11px]">{hc.status_reason}</div>}
                 </div>
               ) : (
-                <div className="text-neutral-400">데이터 없음 (언급량 부족)</div>
+                <div className="text-fg-muted">데이터 없음 (언급량 부족)</div>
               )}
             </div>
           )}
@@ -313,7 +315,7 @@ export function WorldMap({ countries, selected, onSelect }: Props) {
           <div className="absolute bottom-2 right-2 flex flex-col gap-1">
             {ZOOM_BUTTONS.map((b) => (
               <button key={b.aria} aria-label={b.aria} onClick={() => (b.factor ? zoomBy(b.factor) : flyTo({ k: 1, x: 0, y: 0 }))}
-                className="h-7 w-7 rounded-md border border-white/10 bg-neutral-900/80 text-sm text-neutral-300 backdrop-blur hover:bg-neutral-800">
+                className="h-7 w-7 rounded-md border border-line bg-map-control/80 text-sm text-fg-soft backdrop-blur hover:bg-map-control-hover">
                 {b.label}
               </button>
             ))}
@@ -324,8 +326,8 @@ export function WorldMap({ countries, selected, onSelect }: Props) {
         <aside className="lg:relative">
           <div className="flex flex-col lg:absolute lg:inset-0">
             <div className="mb-2 flex items-baseline justify-between">
-              <h3 className="text-xs font-semibold text-neutral-400">주목 국가</h3>
-              <span className="text-[11px] text-neutral-400">{watch.length}개국</span>
+              <h3 className="text-xs font-semibold text-fg-muted">주목 국가</h3>
+              <span className="text-[11px] text-fg-muted">{watch.length}개국</span>
             </div>
             <ScrollArea className="lg:min-h-0 lg:flex-1" viewportClassName={`${WATCH_MAX_H} pr-1 lg:h-full`}>
               {/* md~lg 미만에서 2열 */}
@@ -334,29 +336,29 @@ export function WorldMap({ countries, selected, onSelect }: Props) {
                   <li key={c.code} className="animate-fade-up" style={{ animationDelay: `${Math.min(i, 15) * 30}ms` }}>
                     <button
                       onClick={() => pick(c, true)}
-                      className={`w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-white/5 ${c.code === selected ? "bg-white/10" : ""}`}
+                      className={`w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-row-hover ${c.code === selected ? "bg-row-selected" : ""}`}
                     >
                       <div className="flex items-center gap-2 text-sm">
-                        <span className="truncate text-neutral-200">{countryName(c.iso2, c.code)}</span>
-                        <span className="ml-auto tabular-nums text-neutral-300">{formatScore(METRIC_SCORE[metric](c))}</span>
+                        <span className="truncate text-fg">{countryName(c.iso2, c.code)}</span>
+                        <span className="ml-auto tabular-nums text-fg-soft">{formatScore(METRIC_SCORE[metric](c))}</span>
                       </div>
                       <div className="mt-0.5 flex flex-wrap gap-1">
                         {reasons.map((r) => (
-                          <span key={r} className="rounded bg-white/5 px-1.5 text-[10px] text-neutral-400">{r}</span>
+                          <span key={r} className="rounded bg-chip px-1.5 text-[10px] text-fg-muted">{r}</span>
                         ))}
                       </div>
                     </button>
                   </li>
                 ))}
-                {watch.length === 0 && <li className="text-sm text-neutral-400">없음</li>}
+                {watch.length === 0 && <li className="text-sm text-fg-muted">없음</li>}
               </ul>
             </ScrollArea>
-            <details className="mt-2 text-[11px] text-neutral-400">
+            <details className="mt-2 text-[11px] text-fg-muted">
               <summary className="cursor-pointer select-none">주목 국가 기준</summary>
               {/* label: 안에 포커스 받을 요소가 없어 스크롤 영역이 Tab 포커스를 받아야 키보드로 스크롤됨 */}
               <ScrollArea className="mt-1" viewportClassName={`${CRITERIA_MAX_H} lg:pr-1`} label="주목 국가 기준">
                 <ul className="space-y-1">
-                  {WATCH_REASONS.map((r) => <li key={r}><b className="text-neutral-300">{r}</b> · {WATCH_CRITERIA[r]}</li>)}
+                  {WATCH_REASONS.map((r) => <li key={r}><b className="text-fg-soft">{r}</b> · {WATCH_CRITERIA[r]}</li>)}
                 </ul>
               </ScrollArea>
             </details>
@@ -364,7 +366,7 @@ export function WorldMap({ countries, selected, onSelect }: Props) {
         </aside>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-neutral-400">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-fg-muted">
         <span className="flex items-center gap-2">
           점수
           <span className="relative inline-block h-2 w-40 rounded-full" style={{ background: LEGEND_GRADIENT }}>
@@ -378,9 +380,9 @@ export function WorldMap({ countries, selected, onSelect }: Props) {
             {/* 전쟁·내전은 나라 면 빗금 + 중심 점으로 함께 표시 */}
             {s in HATCH_ID && (
               <i className="inline-block h-2.5 w-3 rounded-sm"
-                style={{ background: `repeating-linear-gradient(45deg, ${STATUS_STYLE[s].hex} 0 2px, transparent 2px 5px)` }} />
+                style={{ background: `repeating-linear-gradient(45deg, ${STATUS_STYLE[s].color} 0 2px, transparent 2px 5px)` }} />
             )}
-            <i className="inline-block h-2 w-2 rounded-full" style={{ background: STATUS_STYLE[s].hex }} />
+            <i className="inline-block h-2 w-2 rounded-full" style={{ background: STATUS_STYLE[s].color }} />
             {s}{s in HATCH_ID && <span>(빗금+점)</span>}
           </span>
         ))}

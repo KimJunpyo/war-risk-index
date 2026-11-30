@@ -117,11 +117,12 @@ def test_old_catalyst_text_removed(text: str) -> None:
     assert not hits, "\n".join(hits)
 
 
-# 사건 유형 배지 이름과 색은 그대로
+# 사건 유형 배지 이름과 색은 그대로. #88(4-2)에서 색을 토큰으로 옮겨 클래스만 바뀜(원래 bg-red-500/15 text-red-300 등).
+# 토큰 다크 계산값 = 원래 클래스는 frontend/e2e/theme-tokens.spec.ts 가 잰다
 TYPE_STYLE_LINES = [
-    '최후통첩: "bg-red-500/15 text-red-300"',
-    '"군사력 위협": "bg-orange-500/15 text-orange-300"',
-    '"무력 시위": "bg-sky-500/15 text-sky-300"',
+    '최후통첩: "bg-catalyst-ultimatum-badge/15 text-catalyst-ultimatum-fg"',
+    '"군사력 위협": "bg-catalyst-threat-badge/15 text-catalyst-threat-fg"',
+    '"무력 시위": "bg-catalyst-show-of-force-badge/15 text-catalyst-show-of-force-fg"',
 ]
 
 
