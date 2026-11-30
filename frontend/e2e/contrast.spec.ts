@@ -19,6 +19,7 @@ const SEOUL = { latitude: 37.5665, longitude: 126.978 }; // 위치로 대피소 
 const OTHER_TAB = 1; // 고를 국가 쌍 탭(순서). 첫 화면 기본 대상(한국)은 쌍이 아니라 선택된 탭이 없음
 const HOME_COUNTRY = "대한민국"; // 첫 화면 기본 대상. 재외공관은 이 나라가 아닐 때만 나옴
 const GUIDE_NAME = "가이드 · 여행경보 단계";
+const THEME_LABELS = ["시스템", "라이트", "다크"]; // 머리말 테마 전환 버튼 글자(#91)
 const CHART_NAME = "전쟁 가능성 지수 추이";
 const KIT_PEOPLE = "4"; // 비상 대비 계산 결과 상태의 가구원 수. 합계 무게(약 36kg)와 가방 1인분 무게(약 9kg)가 달라 둘 다 보인다
 // 체크리스트 항목 글자: 체크한 것·체크 안 한 것
@@ -510,6 +511,8 @@ for (const theme of THEMES) for (const width of WIDTHS) {
         );
         expect(r.items.length, "측정한 글자 요소 수(수집이 깨져 0건으로 통과하는 것을 막음)").toBeGreaterThan(0);
         if (state === HOME) expect(r.underlines.length, "기본 홈에서 잰 밑줄 요소 수(푸터 링크는 늘 보임)").toBeGreaterThan(0);
+        // #91: 머리말 테마 전환(선택된 "시스템"·안 고른 두 버튼)도 잰다
+        if (state === HOME) expect(r.items.map((m) => m.text), "테마 전환 버튼").toEqual(expect.arrayContaining(THEME_LABELS));
         expect.soft(failures, "기준 미달 글자(글자 · 글자 색 / 합성한 배경색 · 대비 < 기준)").toEqual([]);
         expect.soft(underlineFailures, "3:1 미달 밑줄(글자 · 밑줄 색 / 합성한 배경색 · 대비 < 3)").toEqual([]);
         // 위계: 밑줄은 같은 요소의 글자보다 옅다
