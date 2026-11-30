@@ -8,8 +8,8 @@ const AUTHOR_LINKS = [
 ];
 // 상수(plan.md Q8 "© 2026"): 렌더링 때 연도를 계산하면 서버와 브라우저 시간대가 다를 때 연말·연초에 연도가 달라 hydration 불일치가 남
 const COPYRIGHT_YEAR = 2026;
-const TITLE = "text-sm font-semibold text-neutral-300";
-const LINK = "underline decoration-neutral-500 hover:text-neutral-200";
+const TITLE = "text-sm font-semibold text-fg-soft";
+const LINK = "underline decoration-link-line hover:text-fg";
 
 /** 사이트 푸터: 소개·고지 / 데이터 출처 / 만든 사람 + 하단 저작권 바.
  *  md 미만 세로 쌓기, md~lg 미만 2열(왼쪽 소개 위·만든 사람 아래, 오른쪽 출처가 두 행 차지),
@@ -17,7 +17,7 @@ const LINK = "underline decoration-neutral-500 hover:text-neutral-200";
  *  DOM 순서가 곧 Tab 순서라 배치는 grid 위치로만 바꾼다(CSS order 쓰지 않음) */
 export function SiteFooter() {
   return (
-    <footer className="mt-10 border-t border-white/10 pt-8 text-xs leading-relaxed text-neutral-400">
+    <footer className="mt-10 border-t border-line pt-8 text-xs leading-relaxed text-fg-muted">
       {/* md~lg 미만: 1행은 소개 높이, 2행(1fr)이 출처의 남는 높이를 받아 만든 사람이 소개 바로 아래 붙음 */}
       <div className="grid gap-8 md:grid-cols-2 md:max-lg:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)_auto]">
         <div>
@@ -51,7 +51,7 @@ export function SiteFooter() {
           </ul>
         </section>
       </div>
-      <div className="mt-8 flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-white/5 pt-4">
+      <div className="mt-8 flex flex-wrap justify-between gap-x-4 gap-y-1 border-t border-line-soft pt-4">
         <p>© {COPYRIGHT_YEAR} {AUTHOR}</p>
         <p>데이터 저작권은 각 출처에 있습니다.</p>
       </div>

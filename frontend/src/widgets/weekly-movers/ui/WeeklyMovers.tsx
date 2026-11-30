@@ -27,18 +27,18 @@ function MoverList({ title, items, onSelect }: {
 }) {
   return (
     <div>
-      <h3 className="mb-2 text-xs text-neutral-400">{title} (7일 전 대비)</h3>
+      <h3 className="mb-2 text-xs text-fg-muted">{title} (7일 전 대비)</h3>
       <ul className="-mx-2">
         {items.map(({ country: c, delta }) => (
           <li key={c.code}>
             <button
               onClick={() => onSelect(c)}
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition hover:bg-white/5"
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition hover:bg-row-hover"
             >
-              <span className="min-w-0 truncate text-neutral-200">{countryName(c.iso2, c.code)}</span>
+              <span className="min-w-0 truncate text-fg">{countryName(c.iso2, c.code)}</span>
               <StatusBadge status={c.status} />
-              <span className="ml-auto tabular-nums text-neutral-400">{c.latest.blended?.toFixed(1)}</span>
-              <span className={`w-14 text-right tabular-nums ${delta > 0 ? "text-rose-300" : "text-sky-300"}`}>
+              <span className="ml-auto tabular-nums text-fg-muted">{c.latest.blended?.toFixed(1)}</span>
+              <span className={`w-14 text-right tabular-nums ${delta > 0 ? "text-delta-up" : "text-delta-down"}`}>
                 {formatDelta(delta)}
               </span>
             </button>

@@ -12,7 +12,8 @@ import { GRADE_STYLE, type Grade } from "../src/shared/lib/grade";
 // 소스 쪽 계약(토큰 정의·Panel·SegmentedControl 팔레트 색 0건)은 tests/test_m13_tokens.py
 
 // [토큰 클래스, 원래 클래스]. 두 목록은 같은 순서(글자·배경·테두리·밑줄)로 쓴다.
-// 이슈 표 24개 + track(SegmentedControl 바탕)·selected(선택된 버튼 바탕)·error(StatusText 오류 문구).
+// 이슈 표 24개 + track(SegmentedControl 바탕)·selected(선택된 버튼 바탕)·error(StatusText 오류 문구)
+// + 4-1(#87): page-glow(body 배경 빛)·pill·live-on·live-stale·card-hover·card-selected·line-selected·delta-up·delta-down.
 // tests/test_m13_tokens.py TOKENS 와 같은 목록
 const TOKENS: [token: string, original: string][] = [
   ["text-page bg-page border-page decoration-page", "text-background bg-background border-background decoration-background"],
@@ -42,6 +43,15 @@ const TOKENS: [token: string, original: string][] = [
   ["text-track bg-track border-track decoration-track", "text-white/5 bg-white/5 border-white/5 decoration-white/5"],
   ["text-selected bg-selected border-selected decoration-selected", "text-white/15 bg-white/15 border-white/15 decoration-white/15"],
   ["text-error bg-error border-error decoration-error", "text-red-400 bg-red-400 border-red-400 decoration-red-400"],
+  ["text-page-glow bg-page-glow border-page-glow decoration-page-glow", "text-[rgba(59,130,246,0.08)] bg-[rgba(59,130,246,0.08)] border-[rgba(59,130,246,0.08)] decoration-[rgba(59,130,246,0.08)]"],
+  ["text-pill bg-pill border-pill decoration-pill", "text-white/[0.04] bg-white/[0.04] border-white/[0.04] decoration-white/[0.04]"],
+  ["text-live-on bg-live-on border-live-on decoration-live-on", "text-red-500 bg-red-500 border-red-500 decoration-red-500"],
+  ["text-live-stale bg-live-stale border-live-stale decoration-live-stale", "text-amber-400 bg-amber-400 border-amber-400 decoration-amber-400"],
+  ["text-card-hover bg-card-hover border-card-hover decoration-card-hover", "text-white/[0.05] bg-white/[0.05] border-white/[0.05] decoration-white/[0.05]"],
+  ["text-card-selected bg-card-selected border-card-selected decoration-card-selected", "text-white/[0.08] bg-white/[0.08] border-white/[0.08] decoration-white/[0.08]"],
+  ["text-line-selected bg-line-selected border-line-selected decoration-line-selected", "text-white/30 bg-white/30 border-white/30 decoration-white/30"],
+  ["text-delta-up bg-delta-up border-delta-up decoration-delta-up", "text-rose-300 bg-rose-300 border-rose-300 decoration-rose-300"],
+  ["text-delta-down bg-delta-down border-delta-down decoration-delta-down", "text-sky-300 bg-sky-300 border-sky-300 decoration-sky-300"],
 ];
 // 이슈 #88(4-2) 데이터 시각화 토큰. 원래 값이 TS hex 였던 토큰은 임의 값 클래스(text-[#e879f9])와 비교한다.
 // tests/test_m16_dataviz_tokens.py DATAVIZ_TOKENS 와 같은 목록(globals.css "데이터 시각화 색 토큰" 블록 순서)
@@ -321,4 +331,14 @@ test("가이드 모달 '지도 상태' 범례 점 = 같은 상태의 지도 점 
     expect.soft(dots[s], `가이드 범례 점 ${s} = 바꾸기 전 hex`).toBe(hexRgb(STATUS_HEX_BEFORE[s]));
     if (pointers[s]) expect.soft(dots[s], `가이드 범례 점 ${s} = 지도 위 점`).toBe(pointers[s]);
   }
+});
+
+// #87(4-1): body 배경 빛을 --page-glow 토큰으로 옮겼다. 바꾸기 전 값 rgba(59, 130, 246, 0.08) 그대로 계산돼야 한다
+const PAGE_GLOW_BEFORE = "rgba(59, 130, 246, 0.08)";
+
+test("body 배경 그라데이션 빛 = 바꾸기 전 값(#87)", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("main").waitFor();
+  const image = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
+  expect(image, "body background-image").toContain(PAGE_GLOW_BEFORE);
 });
