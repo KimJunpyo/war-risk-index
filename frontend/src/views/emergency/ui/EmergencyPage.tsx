@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ALERT_ICON, CIVIL_ALERTS } from "@/entities/guide";
+import { ThemeSwitch } from "@/features/switch-theme";
 import { Icon } from "@/shared/ui";
 import { KitCalculator, KitChecklist, KitSummary } from "@/widgets/emergency-kit";
 import { SavedShelters } from "@/widgets/nearby-shelters";
@@ -33,6 +34,8 @@ export function EmergencyPage() {
         <Link href="/" className="text-sm text-fg-muted hover:text-fg">
           <span aria-hidden="true">←</span> 전체 지도
         </Link>
+        {/* 테마 전환(#91): 뒤로 링크 줄 오른쪽 */}
+        <ThemeSwitch className="float-right ml-3" />
         <h1 className="mt-3 text-xl font-bold tracking-tight text-fg-strong md:text-2xl">비상 대비 안내</h1>
         <p className="mt-3 rounded-xl border border-line px-4 py-3 text-xs text-fg-soft">
           개인이 만든 참고용 안내입니다. 정부·민방위의 공식 경보와 안내가 항상 우선합니다.

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ALERT_ICON, ALERT_SOURCES, type CivilAlert } from "@/entities/guide";
+import { ThemeSwitch } from "@/features/switch-theme";
 import { Icon } from "@/shared/ui";
 import { SiteFooter } from "@/widgets/site-footer";
 import { ALERT_COLOR } from "./alert-color";
@@ -21,6 +22,8 @@ export function AlertDetailPage({ alert: a }: { alert: CivilAlert }) {
         <Link href={BACK_HREF} className="text-sm text-fg-muted hover:text-fg">
           <span aria-hidden="true">←</span> 비상 대비
         </Link>
+        {/* 테마 전환(#91): 뒤로 링크 줄 오른쪽 */}
+        <ThemeSwitch className="float-right ml-3" />
         {/* 사이렌 표시는 h1 접근 이름에 넣지 않으려고 h1 밖 같은 줄에 둔다 */}
         <div className="mt-3 flex items-center gap-3">
           <h1 className={`flex items-center gap-2 text-2xl font-bold tracking-tight md:text-3xl ${color}`}>
