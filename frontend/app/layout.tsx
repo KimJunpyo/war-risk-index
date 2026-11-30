@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { THEME_SCRIPT } from "@/features/switch-theme";
 import { SITE_URL } from "@/shared/config/env";
 import { PageScrollbar, ServiceWorkerRegistration } from "@/shared/ui";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -30,14 +31,27 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export const viewport: Viewport = { themeColor: "#0b1220", colorScheme: "dark" };
+// 브라우저 UI 색은 시스템 설정을 따른다(라이트 = 페이지 바탕 neutral-100, 다크 = 그대로). 색 메타 태그라 CSS 변수를 못 써 hex 로 둔다
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f5f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+  ],
+  colorScheme: "light dark",
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
+    // data-theme 은 아래 인라인 스크립트가 하이드레이션 전에 붙이므로 <html> 속성 불일치 경고를 끈다(#91)
     <html
       lang="ko"
       className={`${geistSans.variable} ${geistMono.variable} no-native-scrollbar h-full antialiased`}
+      suppressHydrationWarning
     >
+      <head>
+        {/* 저장된 테마를 그리기 전에 붙인다(첫 화면 깜빡임 방지). 쿠키·헤더를 서버에서 읽지 않아 정적 렌더를 지킨다 */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         {children}
         <PageScrollbar />

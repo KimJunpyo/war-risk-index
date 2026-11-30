@@ -9,15 +9,15 @@ export interface ScoreBand {
   id: "calm" | "tension" | "high" | "extreme";
   range: string;
   title: string;
-  tone: string; // tailwind 색
+  tone: string; // 글자 색 토큰 클래스(globals.css --band-*)
   items: ChecklistItem[];
 }
 
 export const SCORE_BANDS: ScoreBand[] = [
-  { id: "extreme", range: `${EXTREME}점 이상 또는 전쟁·내전 중`, title: "행동", tone: "text-fuchsia-300", items: CHECKLIST.extreme },
-  { id: "high", range: `${HIGH_RISK}~${EXTREME}점`, title: "준비", tone: "text-red-300", items: CHECKLIST.high },
-  { id: "tension", range: `${TENSION}~${HIGH_RISK}점`, title: "점검", tone: "text-amber-300", items: CHECKLIST.tension },
-  { id: "calm", range: `${TENSION}점 미만`, title: "평상시", tone: "text-emerald-300", items: CHECKLIST.calm },
+  { id: "extreme", range: `${EXTREME}점 이상 또는 전쟁·내전 중`, title: "행동", tone: "text-band-extreme", items: CHECKLIST.extreme },
+  { id: "high", range: `${HIGH_RISK}~${EXTREME}점`, title: "준비", tone: "text-band-high", items: CHECKLIST.high },
+  { id: "tension", range: `${TENSION}~${HIGH_RISK}점`, title: "점검", tone: "text-band-tension", items: CHECKLIST.tension },
+  { id: "calm", range: `${TENSION}점 미만`, title: "평상시", tone: "text-band-calm", items: CHECKLIST.calm },
 ];
 
 export function bandFor(score: number | null | undefined, status?: string | null): ScoreBand | null {

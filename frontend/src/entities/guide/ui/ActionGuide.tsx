@@ -38,15 +38,15 @@ export function ActionGuide({ score, status, onMore, beside = false }: {
   const band = bandFor(score, status);
   if (!band) return null;
   return (
-    <div className="w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3">
+    <div className="w-full rounded-xl border border-line bg-surface px-4 py-3">
       <div className="mb-1.5 flex items-baseline gap-2">
         <span className={`text-sm font-semibold ${band.tone}`}>권고: {band.title}</span>
-        <span className="text-[11px] text-neutral-400">{band.range}</span>
-        <button onClick={onMore} className="ml-auto text-[11px] text-neutral-400 underline decoration-neutral-500 hover:text-neutral-200">
+        <span className="text-[11px] text-fg-muted">{band.range}</span>
+        <button onClick={onMore} className="ml-auto text-[11px] text-fg-muted underline decoration-link-line hover:text-fg">
           단계별 가이드
         </button>
       </div>
-      <ul className={`grid gap-x-6 gap-y-1 text-xs text-neutral-300 md:grid-cols-2 ${beside ? "lg:grid-cols-1" : ""}`}>
+      <ul className={`grid gap-x-6 gap-y-1 text-xs text-fg-soft md:grid-cols-2 ${beside ? "lg:grid-cols-1" : ""}`}>
         {band.items.map((it) => (
           <li key={it.id}>
             <label className="flex cursor-pointer items-start gap-2">
@@ -54,9 +54,9 @@ export function ActionGuide({ score, status, onMore, beside = false }: {
                 type="checkbox"
                 checked={checked.includes(it.id)}
                 onChange={() => toggle(it.id)}
-                className="mt-0.5 shrink-0 accent-neutral-400"
+                className="mt-0.5 shrink-0 accent-checkbox"
               />
-              <span className={checked.includes(it.id) ? "text-neutral-400 line-through" : ""}>{it.text}</span>
+              <span className={checked.includes(it.id) ? "text-fg-muted line-through" : ""}>{it.text}</span>
             </label>
             {/* ml-5: 체크박스 폭+간격만큼 들여 항목 글자 아래에 맞춤. py-1: 터치 대상 높이 24px(WCAG 2.5.8) */}
             {KIT_ITEM_IDS.includes(it.id) && (
@@ -67,14 +67,14 @@ export function ActionGuide({ score, status, onMore, beside = false }: {
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-[10px] text-neutral-400">
+      <p className="mt-2 text-[10px] text-fg-muted">
         참고:{" "}
-        <a href={CHECKLIST_SOURCE.url} target="_blank" rel="noreferrer" className="underline decoration-neutral-500 hover:text-neutral-200">
+        <a href={CHECKLIST_SOURCE.url} target="_blank" rel="noreferrer" className="underline decoration-link-line hover:text-fg">
           {CHECKLIST_SOURCE.name}
         </a>{" "}
         ({CHECKLIST_SOURCE.checkedAt} 확인) · 문구는 자체 작성. 체크는 이 브라우저에만 저장됩니다.
       </p>
-      <p className="mt-0.5 text-[10px] text-neutral-400">뉴스 기반 실험 지표입니다. 정부·민방위·외교부의 공식 경보가 항상 우선합니다.</p>
+      <p className="mt-0.5 text-[10px] text-fg-muted">뉴스 기반 실험 지표입니다. 정부·민방위·외교부의 공식 경보가 항상 우선합니다.</p>
     </div>
   );
 }
