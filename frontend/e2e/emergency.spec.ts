@@ -37,7 +37,7 @@ import type { Shelter } from "../src/entities/shelter/model/types";
 //   - 서버 HTML 은 기본값(0/7·0/8, 4명·7일 비축)이고 저장값은 하이드레이션 뒤에 반영한다(하이드레이션 경고 없음).
 //     아래 #kit 타일을 누르거나 #calc 의 −/+·기간 칩을 바꾸면 1초 안에 카드가 바뀐다. 카드를 누르면 주소에 #kit·#calc, 그 영역이 화면 안
 // - 가방·계산 영역: section#kit·section#calc 하나씩(내용 계약과 홈 체크리스트 카드의 /emergency#kit 링크는 emergency-kit.spec.ts)
-// - 키보드: Tab 순서 ← 전체 지도 → WebKit 문서 링크(#79) → 경보 타일 5개(순서대로) → 가방 카드 → 물 카드 → #kit 첫 타일, Tab 으로 오면 포커스 표시(outline 또는 box-shadow).
+// - 키보드: Tab 순서 ← 전체 지도 → 테마 전환 3개(#91) → WebKit 문서 링크(#79) → 경보 타일 5개(순서대로) → 가방 카드 → 물 카드 → #kit 첫 타일, Tab 으로 오면 포커스 표시(outline 또는 box-shadow).
 //   WebKit 은 Safari 기본 설정처럼 Tab 이 링크를 건너뛰어 Firefox 에서만 본다(footer.spec.ts 와 같음)
 // - 재외공관 연락처(#77): section#embassies(#calc 뒤). 서버가 GET /api/embassies 를 받아 HTML 에 넣는다(브라우저 요청 없음, 위 폭별 테스트가 확인).
 //   자바스크립트 실행 전 HTML 의 그 영역에 영사콜센터 해외 번호, <details> 가 응답 나라 수만큼(available false 면 0개, 단위 테스트는 embassy.test.ts).
@@ -549,12 +549,14 @@ test(`저장값(${KIT_STORAGE_KEY} 2개·${KIT_CALC_STORAGE_KEY} 6명·14일 비
   expect.soft(errors, "콘솔 오류·하이드레이션 경고").toEqual([]);
 });
 
-test("키보드: Tab 순서 ← 전체 지도 → WebKit 문서 링크(#79) → 경보 타일 5개 → 가방 카드 → 물 카드 → 가방 첫 타일, Tab 으로 오면 포커스 표시", async ({ page, browserName }) => {
+test("키보드: Tab 순서 ← 전체 지도 → 테마 전환 3개(#91) → WebKit 문서 링크(#79) → 경보 타일 5개 → 가방 카드 → 물 카드 → 가방 첫 타일, Tab 으로 오면 포커스 표시", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit 은 Tab 으로 링크에 포커스하지 않음(footer.spec.ts 와 같음)");
   await open(page);
   await hydrated(page);
   const targets = [
     { name: HOME_LINK, el: page.getByRole("link", { name: /전체 지도/ }) },
+    // #91 명세 변경: 머리말 테마 전환(뒤로 링크 줄 오른쪽)이 Tab 으로 가야 해서 뒤로 링크 다음에 들어온다
+    ...["시스템", "라이트", "다크"].map((name) => ({ name: `테마 ${name}`, el: page.locator("main header").getByRole("radio", { name, exact: true }) })),
     { name: "WebKit 문서 링크", el: page.locator(`main header a[href="${WEBKIT_DOC}"]`) },
     ...CIVIL_ALERTS.map((a) => ({ name: `${a.name} 타일`, el: tileOf(page, a.id) })),
     { name: "가방 카드", el: bagCardOf(page) },

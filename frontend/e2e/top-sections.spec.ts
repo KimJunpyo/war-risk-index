@@ -17,8 +17,9 @@ const WATCH_MIN_VIEW_H = 144; // lg 이상에서 "주목 국가 기준"을 펼�
 const MIN_ITEMS = 3; // 열 수를 세려면 항목이 이만큼은 있어야 함
 const MOVER_BLOCKS = 2; // 이번 주 변화: 오른 나라·내린 나라
 const OTHER_TAB = 1; // 기본 선택이 아닌 국가 쌍 탭(순서)
-const SELECTED_CLASS = "bg-white/10"; // 주목 국가 선택 표시
-const SELECTED = /(^|\s)bg-white\/10(\s|$)/;
+// 주목 국가 선택 표시. #88(4-2)에서 bg-white/10 을 같은 값의 토큰으로 옮김(계산값 비교는 theme-tokens.spec.ts)
+const SELECTED_CLASS = "bg-row-selected";
+const SELECTED = /(^|\s)bg-row-selected(\s|$)/;
 const TOLERANCE_PX = 1;
 // 열 수 기대값: [기본, md, lg, xl]
 const WATCH_COLS = [1, 2, 1, 1];

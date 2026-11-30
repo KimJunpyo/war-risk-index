@@ -4,9 +4,10 @@ export type Grade = "안정" | "긴장" | "고위험" | "전쟁 중";
 export const HIGH_RISK = 100;
 export const TENSION = 50;
 
-export const GRADE_STYLE: Record<Grade, { text: string; badge: string; hex: string }> = {
-  안정: { text: "text-emerald-400", badge: "bg-emerald-500/15 text-emerald-300 ring-emerald-500/30", hex: "#34d399" },
-  긴장: { text: "text-amber-400", badge: "bg-amber-500/15 text-amber-300 ring-amber-500/30", hex: "#fbbf24" },
-  고위험: { text: "text-red-400", badge: "bg-red-500/15 text-red-300 ring-red-500/30", hex: "#f87171" },
-  "전쟁 중": { text: "text-fuchsia-400", badge: "bg-fuchsia-500/20 text-fuchsia-200 ring-fuchsia-500/40", hex: "#e879f9" },
+// 색은 globals.css 의 --grade-* 토큰
+export const GRADE_STYLE: Record<Grade, { text: string; badge: string }> = {
+  안정: { text: "text-grade-calm", badge: "bg-grade-calm-badge/15 text-grade-calm-fg ring-grade-calm-badge/30" },
+  긴장: { text: "text-grade-tension", badge: "bg-grade-tension-badge/15 text-grade-tension-fg ring-grade-tension-badge/30" },
+  고위험: { text: "text-grade-high", badge: "bg-grade-high-badge/15 text-grade-high-fg ring-grade-high-badge/30" },
+  "전쟁 중": { text: "text-grade-war", badge: "bg-grade-war-badge/20 text-grade-war-fg ring-grade-war-badge/40" },
 };

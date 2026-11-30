@@ -6,10 +6,12 @@ import { expect, test, type Page } from "@playwright/test";
 // 같은 요소의 글자 대비 이하(밑줄이 글자보다 튀지 않게). 포인터를 치운 기본 상태만 잰다(hover·focus 색은 재지 않음).
 // 재지 않는 것(plan.md 7절 한계): background-image(그라데이션)·조상 opacity·가상 요소 글자·input 값과 placeholder·option,
 // aria-hidden·비활성 컨트롤 안쪽. 지도 hover 툴팁은 SVG hover 가 불안정해 앱 브라우저에서 수동 확인(이슈 할 일 5).
+// 이슈 #90(4-4): 시스템 설정(prefers-color-scheme)을 따르므로 라이트·다크 두 테마에서 모두 잰다(THEMES × WIDTHS × STATES).
 // 상태는 홈 기준이고, path 가 있는 상태는 그 경로를 잰다(이슈 #74 /emergency, 정적 페이지라 데이터를 기다리지 않음).
 // /emergency 동작 상태(이슈 #75 가방 체크·계산 결과·잘못된 입력 안내)는 하이드레이션 뒤에 동작하고, 동작 뒤에도 홈 데이터를 기다리지 않는다.
 // 소스 쪽 계약은 tests/test_m8_contrast.py
 const WIDTHS = [360, 768, 1080, 1440];
+const THEMES = ["light", "dark"] as const;
 const HEIGHT = 900;
 const TEST_TIMEOUT_MS = 60_000; // 데이터 대기(최대 30초) 뒤에 다른 대상을 골라 다시 기다리는 상태가 있어 기본(30초)보다 길게
 const DATA_TIMEOUT_MS = 30_000; // 데이터가 들어와 위젯이 그려지기를 기다리는 시간
@@ -17,6 +19,7 @@ const SEOUL = { latitude: 37.5665, longitude: 126.978 }; // 위치로 대피소 
 const OTHER_TAB = 1; // 고를 국가 쌍 탭(순서). 첫 화면 기본 대상(한국)은 쌍이 아니라 선택된 탭이 없음
 const HOME_COUNTRY = "대한민국"; // 첫 화면 기본 대상. 재외공관은 이 나라가 아닐 때만 나옴
 const GUIDE_NAME = "가이드 · 여행경보 단계";
+const THEME_LABELS = ["시스템", "라이트", "다크"]; // 머리말 테마 전환 버튼 글자(#91)
 const CHART_NAME = "전쟁 가능성 지수 추이";
 const KIT_PEOPLE = "4"; // 비상 대비 계산 결과 상태의 가구원 수. 합계 무게(약 36kg)와 가방 1인분 무게(약 9kg)가 달라 둘 다 보인다
 // 체크리스트 항목 글자: 체크한 것·체크 안 한 것
@@ -405,8 +408,83 @@ test("측정 코드 자체 확인: 대비 7.71·4.20 재현, text-neutral-400 �
   expect(Math.max(...diff), `text-neutral-400(${color}) → canvas ${probe!.fg}, 기대 ${NEUTRAL_400}`).toBeLessThanOrEqual(CHANNEL_TOLERANCE);
 });
 
-for (const width of WIDTHS) {
-  test.describe(`${width}px`, () => {
+// 이슈 #89(4-3): 대비 계약을 토큰 단위로도 지킨다. 페이지 배경(bg-page) 위 보조 글자 토큰 4.5:1, 밑줄 토큰 3:1 이상(#90 부터 두 테마)
+const TOKEN_PROBE_ID = "contrast-token-probe";
+const MUTED_MIN = 4.5;
+for (const theme of THEMES) test.describe(`토큰 대비(${theme})`, () => {
+  test.use({ colorScheme: theme });
+  test("text-fg-muted / bg-page 4.5:1 이상, decoration-link-line / bg-page 3:1 이상", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("main").waitFor();
+    await page.evaluate((id) => {
+      const s = document.body.appendChild(document.createElement("span"));
+      s.id = id;
+      s.className = "bg-page text-fg-muted underline decoration-link-line";
+      s.textContent = "probe";
+    }, TOKEN_PROBE_ID);
+    const probe = (await audit(page, `#${TOKEN_PROBE_ID}`, [`#${TOKEN_PROBE_ID}`])).picked[0];
+    expect(probe, "임시 요소").not.toBeNull();
+    expect(probe!.ratio, `text-fg-muted ${probe!.fg} / bg-page ${probe!.bg}`).toBeGreaterThanOrEqual(MUTED_MIN);
+    expect(probe!.underlineRatio, `decoration-link-line ${probe!.underline} / bg-page ${probe!.bg}`).toBeGreaterThanOrEqual(UNDERLINE_MIN);
+  });
+});
+
+// 이슈 #90(4-4): 라이트에서 그래픽 색이 바탕과 3:1 이상(WCAG 1.4.11). 지도 상태 점 5개·등급 글자 4개·차트 선 4개(일별 7일·종합·24시간·100 기준선).
+// 토큰 색 자체를 잰다(SVG 속성 투명도는 빼고: 24시간 선 0.25·100 기준선 0.6 은 일부러 옅게 그린 보조 선).
+// 바탕: 페이지, 패널 면(페이지 위 bg-surface), 대화상자(가이드 모달 범례), 지도 바탕(지도 위 점의 테두리·이름표 바탕)
+const GRAPHIC_MIN = 3;
+const GRAPHIC_PROBE_ID = "graphic-probes";
+const GRAPHICS = [
+  "text-status-war", "text-status-civil-war", "text-status-armed-clash", "text-status-ceasefire", "text-status-defense-issue",
+  "text-grade-calm", "text-grade-tension", "text-grade-high", "text-grade-war",
+  "text-chart-weekly", "text-chart-blended", "text-chart-daily", "text-chart-high",
+];
+const GRAPHIC_BACKGROUNDS = [["bg-page"], ["bg-page", "bg-surface"], ["bg-overlay"], ["bg-map-bg"]];
+test.describe("그래픽 색 대비(light)", () => {
+  test.use({ colorScheme: "light" });
+  test("지도 상태 색·등급 색·차트 선 색 / 페이지·패널·대화상자·지도 바탕 3:1 이상", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("main").waitFor();
+    // 바탕 묶음마다 겹친 div 안에 토큰 글자 색 탐침을 하나씩 둔다. 측정은 글자 대비와 같은 함수(조상 배경 합성)
+    const { picked, unapplied } = await page.evaluate(({ id, graphics, backgrounds }) => {
+      const root = document.body.appendChild(document.createElement("div"));
+      root.id = id;
+      const inherited = getComputedStyle(root).color; // 토큰이 안 붙은 탐침의 글자 색(body 글자 색)
+      const spans = backgrounds.flatMap((layers, b) => {
+        const box = layers.reduce<HTMLElement>((parent, cls) => {
+          const d = parent.appendChild(document.createElement("div"));
+          d.className = cls;
+          return d;
+        }, root);
+        return graphics.map((cls, g) => {
+          const s = box.appendChild(document.createElement("span"));
+          s.id = `${id}-${b}-${g}`;
+          s.className = cls;
+          s.textContent = "probe";
+          return s;
+        });
+      });
+      return {
+        picked: spans.map((s) => `#${s.id}`),
+        unapplied: [...new Set(spans.filter((s) => getComputedStyle(s).color === inherited).map((s) => s.className))],
+      };
+    }, { id: GRAPHIC_PROBE_ID, graphics: GRAPHICS, backgrounds: GRAPHIC_BACKGROUNDS });
+    // 칠해지지 않은 탐침(CSS 에 없는 클래스)은 body 글자 색이 되어 헛통과한다
+    expect(unapplied, "적용되지 않은 토큰 클래스").toEqual([]);
+    const r = await audit(page, `#${GRAPHIC_PROBE_ID}`, picked);
+    expect(r.picked.every(Boolean), "탐침 요소").toBe(true);
+    const rows = r.picked.map((m, i) => ({
+      name: `${GRAPHICS[i % GRAPHICS.length]} / ${GRAPHIC_BACKGROUNDS[Math.floor(i / GRAPHICS.length)].join(">")}`, m: m!,
+    }));
+    test.info().annotations.push({ type: "최저 대비", description: Math.min(...rows.map((x) => x.m.ratio)).toFixed(2) });
+    const failures = rows.filter(({ m }) => m.ratio < GRAPHIC_MIN).map(({ name, m }) => `${name} · ${m.fg} / ${m.bg} · ${m.ratio.toFixed(2)}`);
+    expect.soft(failures, "3:1 미달 그래픽 색(토큰 / 바탕 · 색 / 합성한 바탕 · 대비)").toEqual([]);
+  });
+});
+
+for (const theme of THEMES) for (const width of WIDTHS) {
+  test.describe(`${theme} ${width}px`, () => {
+    test.use({ colorScheme: theme });
     for (const state of STATES) {
       test(`${state.name}: 보이는 글자 대비 4.5:1(큰 글자 3:1)·밑줄 3:1 이상`, async ({ page }) => {
         // 동작 줄이기: fade-up·pulse 등 애니메이션이 끝난 상태에서 잰다
@@ -435,6 +513,8 @@ for (const width of WIDTHS) {
         );
         expect(r.items.length, "측정한 글자 요소 수(수집이 깨져 0건으로 통과하는 것을 막음)").toBeGreaterThan(0);
         if (state === HOME) expect(r.underlines.length, "기본 홈에서 잰 밑줄 요소 수(푸터 링크는 늘 보임)").toBeGreaterThan(0);
+        // #91: 머리말 테마 전환(선택된 "시스템"·안 고른 두 버튼)도 잰다
+        if (state === HOME) expect(r.items.map((m) => m.text), "테마 전환 버튼").toEqual(expect.arrayContaining(THEME_LABELS));
         expect.soft(failures, "기준 미달 글자(글자 · 글자 색 / 합성한 배경색 · 대비 < 기준)").toEqual([]);
         expect.soft(underlineFailures, "3:1 미달 밑줄(글자 · 밑줄 색 / 합성한 배경색 · 대비 < 3)").toEqual([]);
         // 위계: 밑줄은 같은 요소의 글자보다 옅다
