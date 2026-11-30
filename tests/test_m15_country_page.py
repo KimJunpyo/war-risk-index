@@ -5,6 +5,7 @@
 - 서버 컴포넌트·캐시 함수: 위 소스(주석 제외)에 "use client" 없음. 현재 시각(Date.now·인자 없는 new Date()·useNow)과
   cookies()·headers() 를 읽지 않는다(재생성마다 출력이 바뀌면 ISR 쓰기가 생김, plan.md 8절).
 - 색은 #71(1-1) 의미 색 토큰만 쓴다: 팔레트 색 클래스·hex 색·색 함수 0건(tests/test_m13_emergency.py 와 같은 패턴).
+  예외: opengraph-image.tsx(#85, ImageResponse 는 CSS 변수를 못 써 루트 OG 이미지처럼 색 값을 직접 씀).
 - 캐시 함수(views/country/api/*.ts)는 "use cache" 와 사용자 정의 cacheLife(COUNTRY_PAGE_LIFE: stale 5분·revalidate 6시간·expire 2일, Q9)를 쓴다.
 
 화면 실측: frontend/e2e/country-page.spec.ts(자바스크립트 실행 전 HTML·404·메타데이터·영역 숨김·넘침·콘솔 오류),
@@ -50,9 +51,10 @@ def _sources() -> list[Path]:
     return files
 
 
-def _offenders(pattern: re.Pattern[str]) -> list[str]:
-    """위반 위치: '파일: 일치한 글자'."""
-    return [f"{p.relative_to(FRONTEND).as_posix()}: {m.group(0)}" for p in _sources() for m in pattern.finditer(_code(p))]
+def _offenders(pattern: re.Pattern[str], skip: tuple[str, ...] = ()) -> list[str]:
+    """위반 위치: '파일: 일치한 글자'. skip 은 빼고 볼 파일 이름."""
+    return [f"{p.relative_to(FRONTEND).as_posix()}: {m.group(0)}"
+            for p in _sources() if p.name not in skip for m in pattern.finditer(_code(p))]
 
 
 def test_server_only_without_current_time() -> None:
@@ -65,10 +67,14 @@ def test_now_pattern_self_check() -> None:
     assert not NOW.search('new Date("2026-11-10")')
 
 
+# 나라별 OG 이미지(#85)는 CSS 변수를 못 쓰는 ImageResponse 라 루트 opengraph-image 처럼 색 값을 직접 쓴다(색 검사 예외)
+OG_IMAGE = ("opengraph-image.tsx",)
+
+
 def test_token_colors_only() -> None:
-    assert _offenders(PALETTE) == []
-    assert _offenders(HEX) == []
-    assert _offenders(COLOR_FN) == []
+    assert _offenders(PALETTE, OG_IMAGE) == []
+    assert _offenders(HEX, OG_IMAGE) == []
+    assert _offenders(COLOR_FN, OG_IMAGE) == []
 
 
 def test_cache_functions_use_custom_life() -> None:
