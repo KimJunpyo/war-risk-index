@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CountryLive, MOFA_PARTIAL, Opponents, StatusBadge, type Advisory, type Country } from "@/entities/country";
 import { GradeBadge } from "@/entities/pair";
+import { ThemeSwitch } from "@/features/switch-theme";
 import { countryName, formatScore, GRADE_STYLE, newsKeywords } from "@/shared/lib";
 import { EMBASSY_SOURCE, telHref } from "@/widgets/embassy-contacts";
 import { NewsFeed } from "@/widgets/news-feed";
@@ -64,6 +65,8 @@ export async function CountryPage({ country: c }: { country: Country }) {
         <Link href={BACK_HREF} className="text-sm text-fg-muted hover:text-fg">
           <span aria-hidden="true">←</span> 전체 지도
         </Link>
+        {/* 테마 전환(#91): 뒤로 링크 줄 오른쪽 */}
+        <ThemeSwitch className="float-right ml-3" />
         {/* plan.md 7-4: md 미만은 이름 블록 아래 점수 줄, md 이상은 이름 왼쪽·점수 오른쪽(홈 요약과 같음) */}
         <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-6">
           <div className="min-w-0">

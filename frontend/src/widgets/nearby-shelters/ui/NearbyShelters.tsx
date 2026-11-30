@@ -11,11 +11,11 @@ import { saveShelters } from "../model/saved";
 
 const LOCATION_TIMEOUT_MS = 10_000; // 위치 요청 시간 초과
 const LOCATION_GIVEUP_MS = 15_000; // 권한 팝업에 응답이 없으면 브라우저 timeout 이 돌지 않아 자체로 포기
-const LINK = "underline decoration-neutral-500 hover:text-neutral-200";
-const BUTTON = "rounded-full border border-white/15 px-3 py-1 text-neutral-200 transition hover:bg-white/10 disabled:opacity-50";
-const SELECT = "rounded-md border border-white/15 bg-neutral-900 px-2 py-1 text-neutral-200";
+const LINK = "underline decoration-link-line hover:text-fg";
+const BUTTON = "rounded-full border border-line-strong px-3 py-1 text-fg transition hover:bg-surface-hover disabled:opacity-50";
+const SELECT = "rounded-md border border-line-strong bg-field px-2 py-1 text-fg";
 // max-md:text-base: 16px 보다 작은 입력창은 iOS Safari 가 포커스 때 화면을 확대함. placeholder 는 4.5:1 대비
-const SEARCH = "w-full rounded-md border border-white/15 bg-neutral-900 px-2 py-1 text-neutral-200 placeholder:text-neutral-400 max-md:text-base";
+const SEARCH = "w-full rounded-md border border-line-strong bg-field px-2 py-1 text-fg placeholder:text-fg-muted max-md:text-base";
 // 끝 쪽 버튼은 disabled 대신 aria-disabled: disabled 가 되면 브라우저가 그 버튼의 포커스를 버려 키보드 위치를 잃음
 const PAGER_BUTTON = `${BUTTON} aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent`;
 // 카드 열 수는 화면 폭이 아니라 위젯 안쪽 폭(@container) 기준: 전체 폭(768px 화면에서 686px)은 2열,
@@ -140,8 +140,8 @@ export function NearbyShelters() {
 
   // scroll-mt-4: 부모 animate-fade-up 이 8px 아래에서 올라와, 그리자마자 맨 위에 맞추면 끝난 뒤 윗변이 화면 위로 8px 나감
   return (
-    <section ref={sectionRef} id={ANCHOR_ID} aria-labelledby="nearby-shelters-title" className="@container w-full scroll-mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs text-neutral-400">
-      <h3 id="nearby-shelters-title" className="mb-2 text-sm font-semibold text-neutral-200">내 주변 대피소</h3>
+    <section ref={sectionRef} id={ANCHOR_ID} aria-labelledby="nearby-shelters-title" className="@container w-full scroll-mt-4 rounded-xl border border-line bg-surface px-4 py-3 text-xs text-fg-muted">
+      <h3 id="nearby-shelters-title" className="mb-2 text-sm font-semibold text-fg">내 주변 대피소</h3>
       <div className="flex flex-wrap gap-2">
         <button ref={findRef} type="button" onClick={findNearby} disabled={locating} className={BUTTON}>
           {locating ? "위치 확인 중…" : "내 주변 대피소 찾기"}
@@ -149,8 +149,8 @@ export function NearbyShelters() {
         <button type="button" onClick={() => setRegionOpen(true)} className={BUTTON}>지역으로 찾기</button>
       </div>
       <div aria-live="polite">
-        {locFailed && <p className="mt-2 text-amber-300">위치를 쓸 수 없습니다. 지역으로 찾아 주세요.</p>}
-        {nearbyEmpty && <p className="mt-2 text-amber-300">주변 5km 안에 등록된 대피소가 없습니다. 지역으로 찾아 주세요.</p>}
+        {locFailed && <p className="mt-2 text-warning">위치를 쓸 수 없습니다. 지역으로 찾아 주세요.</p>}
+        {nearbyEmpty && <p className="mt-2 text-warning">주변 5km 안에 등록된 대피소가 없습니다. 지역으로 찾아 주세요.</p>}
       </div>
 
       {(regionOpen || nearbyEmpty) && !regions.data && (
@@ -200,12 +200,12 @@ export function NearbyShelters() {
         {hasResults && (view.items.length > 0 ? (
             <ul ref={listRef} className={CARD_GRID}>
               {view.items.map((s, i) => (
-                <li key={`${s.name}-${i}`} className="flex flex-col rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
+                <li key={`${s.name}-${i}`} className="flex flex-col rounded-lg border border-line bg-surface-inner px-3 py-2">
                   {/* 이름·거리 배지·주소는 각각 그 글자만 담는다. 거리 배지는 오른쪽 위 */}
                   <div className="flex items-start gap-2">
-                    <p className="min-w-0 flex-1 break-words text-sm font-semibold text-neutral-200">{s.name}</p>
+                    <p className="min-w-0 flex-1 break-words text-sm font-semibold text-fg">{s.name}</p>
                     {s.distance_m != null && (
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-white/10 px-2 py-0.5 tabular-nums text-neutral-200">
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-chip-strong px-2 py-0.5 tabular-nums text-fg">
                         약 {formatNumber(Math.round(s.distance_m))} m
                       </span>
                     )}
@@ -214,7 +214,7 @@ export function NearbyShelters() {
                   {/* 2열에서 옆 카드보다 짧아도 아래 줄(수용 인원·지도 링크)은 카드 바닥에 맞춘다 */}
                   <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1.5">
                     {s.kind && s.kind !== PUBLIC_KIND && (
-                      <span className="rounded border border-white/15 px-1.5 text-[11px] text-neutral-300">{s.kind}</span>
+                      <span className="rounded border border-line-strong px-1.5 text-[11px] text-fg-soft">{s.kind}</span>
                     )}
                     {s.capacity != null && <span>수용 {formatNumber(s.capacity)}명</span>}
                     {/* 링크 이름에 시설 이름을 붙여 링크 목록에서도 카드마다 구분되게(보이는 글자는 그대로) */}
@@ -232,7 +232,7 @@ export function NearbyShelters() {
         {hasResults && view.pageCount > 1 && (
           <div className="flex items-center justify-center gap-3">
             <button type="button" onClick={() => goPage(view.page - 1)} aria-disabled={view.page === 1} className={PAGER_BUTTON}>이전</button>
-            <span className="tabular-nums text-neutral-300">{view.page} / {view.pageCount}</span>
+            <span className="tabular-nums text-fg-soft">{view.page} / {view.pageCount}</span>
             <button type="button" onClick={() => goPage(view.page + 1)} aria-disabled={view.page === view.pageCount} className={PAGER_BUTTON}>다음</button>
           </div>
         )}
@@ -241,7 +241,7 @@ export function NearbyShelters() {
             <button type="button" onClick={save} className={BUTTON}>이 기기에 저장</button>
             <p role="status">
               {saveState === "saved" && <>저장했습니다. <Link href={SAVED_PAGE} className={LINK}>비상 대비 안내</Link>에서 인터넷 없이 볼 수 있습니다.</>}
-              {saveState === "failed" && <span className="text-amber-300">이 브라우저에 저장하지 못했습니다.</span>}
+              {saveState === "failed" && <span className="text-warning">이 브라우저에 저장하지 못했습니다.</span>}
             </p>
           </div>
         )}

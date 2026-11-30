@@ -16,7 +16,7 @@ export function PastCases({ pairId, pairName, current }: { pairId: string; pairN
 
   return (
     <Panel title="과거 위기 때 점수" className="lg:col-span-2">
-      <p className="mb-3 text-xs leading-relaxed text-neutral-400">
+      <p className="mb-3 text-xs leading-relaxed text-fg-muted">
         과거 11건 중 개전 5건, 전쟁 없이 지나간 위기 6건입니다. 점수만으로는 전쟁이 날지 구분할 수 없었습니다.
       </p>
       <StatusText loading={loading} error={error} />
@@ -36,7 +36,7 @@ export function PastCases({ pairId, pairName, current }: { pairId: string; pairN
           ))}
         </ul>
       )}
-      <p className="mt-3 text-[11px] text-neutral-400">
+      <p className="mt-3 text-[11px] text-fg-muted">
         비교 기준: 일별 뉴스 집계 7일 점수. 과거 사례는 시작일(괄호 안 날짜) 전날 값입니다.
       </p>
     </Panel>
@@ -54,20 +54,20 @@ function ScoreRow({ label, score, max, isWar, highlight }: {
   isWar?: boolean;
   highlight: "now" | "same" | null;
 }) {
-  const box = highlight === "now" ? "bg-white/10 ring-1 ring-white/30" : highlight === "same" ? "bg-amber-500/10 ring-1 ring-amber-500/30" : "";
-  const bar = highlight === "now" ? "bg-white" : isWar ? "bg-rose-400/70" : "bg-sky-400/70";
+  const box = highlight === "now" ? "bg-row-selected ring-1 ring-line-selected" : highlight === "same" ? "bg-case-same/10 ring-1 ring-case-same/30" : "";
+  const bar = highlight === "now" ? "bg-case-now-bar" : isWar ? "bg-case-war-bar/70" : "bg-case-calm-bar/70";
   return (
     <li className={`rounded-lg px-2 py-1.5 ${box}`}>
       <div className="flex items-center gap-2 text-sm">
-        <span className={`min-w-0 ${highlight === "now" ? "font-semibold text-white" : "text-neutral-200"}`}>{label}</span>
+        <span className={`min-w-0 ${highlight === "now" ? "font-semibold text-fg-strong" : "text-fg"}`}>{label}</span>
         {isWar !== undefined && (
-          <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] ring-1 ${isWar ? "bg-rose-500/15 text-rose-300 ring-rose-500/30" : "bg-sky-500/15 text-sky-300 ring-sky-500/30"}`}>
+          <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10px] ring-1 ${isWar ? "bg-case-war-badge/15 text-case-war-fg ring-case-war-badge/30" : "bg-case-calm-badge/15 text-case-calm-fg ring-case-calm-badge/30"}`}>
             {isWar ? "개전" : "전쟁 없음"}
           </span>
         )}
-        <span className="ml-auto shrink-0 tabular-nums text-neutral-300">{formatScore(score)}</span>
+        <span className="ml-auto shrink-0 tabular-nums text-fg-soft">{formatScore(score)}</span>
       </div>
-      <div aria-hidden="true" className="mt-1 h-1.5 rounded-full bg-white/5">
+      <div aria-hidden="true" className="mt-1 h-1.5 rounded-full bg-track">
         <div className={`h-full rounded-full ${bar}`} style={{ width: `${(Math.max(score ?? 0, 0) / max) * 100}%` }} />
       </div>
     </li>
