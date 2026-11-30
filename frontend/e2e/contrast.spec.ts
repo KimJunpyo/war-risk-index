@@ -403,6 +403,27 @@ test("측정 코드 자체 확인: 대비 7.71·4.20 재현, text-neutral-400 �
   expect(Math.max(...diff), `text-neutral-400(${color}) → canvas ${probe!.fg}, 기대 ${NEUTRAL_400}`).toBeLessThanOrEqual(CHANNEL_TOLERANCE);
 });
 
+// 이슈 #89(4-3): 대비 계약을 토큰 단위로도 지킨다. 다크 페이지 배경(bg-page) 위 보조 글자 토큰 4.5:1, 밑줄 토큰 3:1 이상
+const TOKEN_PROBE_ID = "contrast-token-probe";
+const MUTED_MIN = 4.5;
+test.describe("토큰 대비(다크)", () => {
+  test.use({ colorScheme: "dark" });
+  test("text-fg-muted / bg-page 4.5:1 이상, decoration-link-line / bg-page 3:1 이상", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("main").waitFor();
+    await page.evaluate((id) => {
+      const s = document.body.appendChild(document.createElement("span"));
+      s.id = id;
+      s.className = "bg-page text-fg-muted underline decoration-link-line";
+      s.textContent = "probe";
+    }, TOKEN_PROBE_ID);
+    const probe = (await audit(page, `#${TOKEN_PROBE_ID}`, [`#${TOKEN_PROBE_ID}`])).picked[0];
+    expect(probe, "임시 요소").not.toBeNull();
+    expect(probe!.ratio, `text-fg-muted ${probe!.fg} / bg-page ${probe!.bg}`).toBeGreaterThanOrEqual(MUTED_MIN);
+    expect(probe!.underlineRatio, `decoration-link-line ${probe!.underline} / bg-page ${probe!.bg}`).toBeGreaterThanOrEqual(UNDERLINE_MIN);
+  });
+});
+
 for (const width of WIDTHS) {
   test.describe(`${width}px`, () => {
     for (const state of STATES) {
