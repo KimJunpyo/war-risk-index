@@ -11,6 +11,7 @@ export interface CatalystEvent {
   type: CatalystType;
   mentions: number; // 기사 언급 수
   events: number; // 사건 수
+  url: string | null; // 대표 기사 주소(언급이 가장 많은 사건의 GDELT SOURCEURL). 주소를 모으기 전 기록은 null
 }
 
 export interface CatalystData {

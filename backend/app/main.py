@@ -251,12 +251,19 @@ def _iso2(code: str) -> str | None:
 
 
 def _catalyst_response(cat: pd.DataFrame, days: int) -> dict:
-    """촉매 행(key=YYYYMMDD, src, dst, type, mentions, events) → 최근 days 일 사건 목록 + 일별 합계."""
-    cat = cat.copy()
+    """촉매 행(key=YYYYMMDD…, src, dst, type, mentions, events, url) → 최근 days 일 사건 목록 + 일별 합계.
+
+    url(대표 기사 주소)은 같은 날로 합친 행 중 주소가 있는 행에서 언급이 가장 많은 행의 주소. 없으면 null.
+    """
+    cat = cat.copy() if "url" in cat else cat.assign(url="")
     cat["date"] = pd.to_datetime(cat["key"].str[:8], format="%Y%m%d")
     since = cat["date"].max() - pd.Timedelta(days=days - 1) if len(cat) else None
     cat = cat[cat["date"] >= since] if since is not None else cat
-    cat = cat.groupby(["date", "src", "dst", "type"], as_index=False)[["mentions", "events"]].sum()
+    keys = ["date", "src", "dst", "type"]
+    has_url = cat[cat["url"].notna() & (cat["url"] != "")]
+    top = has_url.sort_values("mentions", ascending=False, kind="stable").drop_duplicates(keys)[[*keys, "url"]]
+    cat = cat.groupby(keys, as_index=False)[["mentions", "events"]].sum().merge(top, on=keys, how="left")
+    cat["url"] = cat["url"].replace("", None)
     events = (cat.sort_values(["date", "mentions"], ascending=[False, False])
               .assign(date=lambda d: d["date"].dt.strftime("%Y-%m-%d"),
                       src_name=lambda d: d["src"].map(ACTOR_NAMES),
@@ -266,7 +273,7 @@ def _catalyst_response(cat: pd.DataFrame, days: int) -> dict:
     daily = cat.groupby(cat["date"].dt.strftime("%Y-%m-%d"))["mentions"].sum()
     return {
         "events": _records(events[["date", "src", "dst", "src_name", "dst_name", "src_iso2", "dst_iso2", "type",
-                                   "mentions", "events"]]),
+                                   "mentions", "events", "url"]]),
         "daily": [{"date": d, "mentions": int(m)} for d, m in daily.items()],
     }
 
@@ -277,7 +284,7 @@ def pair_catalysts(pair_id: str, days: int = Query(90, ge=1, le=365)) -> dict:
     cat = _csv(CATALYST_FILE, dtype={"key": str}).dropna(subset=["type"])  # type 빈 행 = 수집 완료 표시
     # 월별 샘플 key(6자리) 제외
     cat = cat[cat["dyad"].isin(index_v1.PAIR_DYADS[pair_id]) & (cat["key"].str.len() == 8)]
-    return _catalyst_response(cat[["key", "src", "dst", "type", "mentions", "events"]], days)
+    return _catalyst_response(cat.drop(columns=["dyad"]), days)
 
 
 @app.get("/api/pairs/{pair_id}/news")

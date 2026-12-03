@@ -81,10 +81,10 @@ UCDP_CSV = (UCDP_FIRST
             + b"2,1,Ukraine,2026-02-03,2026-02-03,5,Government of Russia (Soviet Union),Government of Ukraine\n")
 GDELT_MEMBER = "20261110.export.CSV"  # zip 안 파일 이름(url_for 의 일별 파일 모양)
 STALE_TMP_BYTES = b"partial zip"  # 지난 실행이 받다 만 임시 zip 내용
-# load_events 가 읽는 6개 열 위치
+# load_events 가 읽는 6개 열 위치(+ 일별 파일의 기사 주소 열은 url 이름으로 붙는다)
 GDELT_COLS = [gdelt_collect.COL_A1, gdelt_collect.COL_A2, gdelt_collect.COL_CODE, gdelt_collect.COL_ROOT,
               gdelt_collect.COL_QUAD, gdelt_collect.COL_MENTIONS]
-N_COLUMNS = 40  # 읽는 열(최대 31번) 뒤에도 열이 더 있는 파일. 읽지 않는 칸은 열 번호로 채운다
+N_COLUMNS = 58  # 실제 1.0 일별 파일과 같은 열 수(마지막 57번이 SOURCEURL). 읽지 않는 칸은 열 번호로 채운다
 GDELT_ROWS = [  # GDELT_COLS 순서의 값
     ("RUS", "UKR", "190", "19", "4", "12"),
     ("KOR", "", "1381", "13", "3", "2"),  # 빈 칸은 "" 로 읽는다(fillna)
@@ -276,10 +276,11 @@ def test_ucdp_silent_server_times_out(silent_url: str, tmp_path: Path, monkeypat
 # ---------- 정상 응답: 지금과 같은 결과(지금 코드도 통과, 회귀 방지) ----------
 
 def test_gdelt_normal_response_same_table(http_serve: Serve, gdelt_tmp: Path) -> None:
-    """받은 zip 을 지금과 같은 표(열 6개 = COL_* 위치, 행 3개, 빈 칸 "")로 읽고 임시 zip 을 지운다."""
+    """받은 zip 을 지금과 같은 표(열 6개 = COL_* 위치 + 기사 주소 url, 행 3개, 빈 칸 "")로 읽고 임시 zip 을 지운다."""
     url = http_serve(f"/{GDELT_MEMBER}.zip", _gdelt_zip())
     got = gdelt_collect.load_events(url, gdelt_tmp)
-    pd.testing.assert_frame_equal(got, pd.DataFrame(GDELT_ROWS, columns=GDELT_COLS, dtype=str))
+    want = pd.DataFrame(GDELT_ROWS, columns=GDELT_COLS, dtype=str).assign(**{gdelt_collect.COL_URL: str(gdelt_collect.URL_COL_V1)})
+    pd.testing.assert_frame_equal(got, want)
     assert list(gdelt_tmp.parent.iterdir()) == []
 
 

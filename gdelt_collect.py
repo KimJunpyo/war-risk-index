@@ -45,8 +45,13 @@ WEEKLY_DAYS = 3 * 365  # 주 단위 분석용 전수 수집 기간: 기준선 10
 
 # GDELT 1.0 이벤트 컬럼 위치(0부터)
 COL_A1, COL_A2, COL_CODE, COL_ROOT, COL_QUAD, COL_MENTIONS = 7, 17, 26, 28, 29, 31
+# 기사 주소(SOURCEURL)는 파일마다 마지막 열이라 위치가 다르다: 1.0 일별 58열 중 57, 2.0 15분 61열 중 60.
+# 2013-04 이전 1.0 월별 파일에는 없다. 읽은 뒤에는 위치 대신 이 이름으로 쓴다
+URL_COL_V1, URL_COL_V2 = 57, 60
+COL_URL = "url"
+EVENT_COLS = [COL_A1, COL_A2, COL_CODE, COL_ROOT, COL_QUAD, COL_MENTIONS]
 CONFLICT_QUADS = {3, 4}  # 3=언어적 갈등, 4=물리적 갈등
-CATALYST_FIELDS = ["key", "dyad", "src", "dst", "type", "mentions", "events"]
+CATALYST_FIELDS = ["key", "dyad", "src", "dst", "type", "mentions", "events", "url"]
 
 
 def catalyst_type(code: str, root: str) -> str | None:
@@ -58,6 +63,34 @@ def catalyst_type(code: str, root: str) -> str | None:
     if root == "15":
         return "무력 시위"
     return None
+
+
+def catalyst_groups(sub: pd.DataFrame) -> pd.DataFrame:
+    """촉매 사건(type·m 열이 붙은 표) → (행위자1, 행위자2, type)별 언급 합(sum)·사건 수(count)·대표 기사 주소(url).
+
+    대표 기사 = 묶음 안에서 주소가 있는 사건 중 언급이 가장 많은 것(같으면 먼저 나온 것). 없으면 "".
+    """
+    keys = [COL_A1, COL_A2, "type"]
+    if COL_URL not in sub:
+        sub = sub.assign(**{COL_URL: ""})
+    g = sub.groupby(keys)["m"].agg(["sum", "count"])
+    has_url = sub[sub[COL_URL] != ""]
+    top = has_url.sort_values("m", ascending=False, kind="stable").drop_duplicates(keys).set_index(keys)[COL_URL]
+    return g.assign(url=top.reindex(g.index).fillna("")).reset_index()
+
+
+def ensure_columns(path: Path, fields: list[str]) -> None:
+    """이어 쓰는 CSV 의 머리줄이 fields 와 다르면(예: 열이 늘기 전 파일) 빈 칸으로 열을 맞춰 한 번 다시 쓴다."""
+    if not path.exists():
+        return
+    with open(path, encoding="utf-8", newline="") as f:
+        header = next(csv.reader(f), [])
+    if not header or header == fields:  # 빈 파일(0바이트)은 읽을 머리줄이 없어 건드리지 않는다
+        return
+    df = pd.read_csv(path, dtype=str, keep_default_na=False).reindex(columns=fields, fill_value="")
+    tmp = path.with_suffix(".tmp")
+    df.to_csv(tmp, index=False)
+    tmp.replace(path)  # 쓰다 멈춰도 원본이 남도록 교체
 
 
 def file_keys() -> list[tuple[str, str]]:
@@ -86,16 +119,27 @@ def url_for(key: str) -> str:
     return BASE_URL + (f"{key}.zip" if len(key) == 6 else f"{key}.export.CSV.zip")
 
 
+def url_column(url: str) -> int | None:
+    """받는 파일 주소 → SOURCEURL 열 위치. 1.0 월별 파일(주소에 .export 없음)은 None."""
+    if "/gdeltv2/" in url:
+        return URL_COL_V2
+    return URL_COL_V1 if url.endswith(".export.CSV.zip") else None
+
+
 def load_events(url: str, tmp: Path) -> pd.DataFrame:
-    """GDELT 사건 zip 을 받아 필요한 열만 읽고 원본은 지운다. (1.0·2.0 export 열 위치 동일)"""
+    """GDELT 사건 zip 을 받아 필요한 열만 읽고 원본은 지운다. (1.0·2.0 export 열 위치 동일, 주소 열만 다름)
+
+    주소 열은 COL_URL 이름으로 붙인다. 주소가 없는 파일이면 "".
+    """
+    url_col = url_column(url)
     try:
         # 크기 검사 생략: 잘린 응답은 zip 이 깨져 read_csv 가 BadZipFile("File is not a zip file")로 실패하고 tmp 는 finally 가 지운다
         with urllib.request.urlopen(url, timeout=DOWNLOAD_TIMEOUT_SECONDS) as r, open(tmp, "wb") as f:
             shutil.copyfileobj(r, f)
         return pd.read_csv(
             tmp, sep="\t", header=None, compression="zip", dtype=str, quoting=csv.QUOTE_NONE,
-            usecols=[COL_A1, COL_A2, COL_CODE, COL_ROOT, COL_QUAD, COL_MENTIONS],
-        ).fillna("")
+            usecols=[COL_A1, COL_A2, COL_CODE, COL_ROOT, COL_QUAD, COL_MENTIONS, *([url_col] if url_col else [])],
+        ).fillna("").rename(columns={url_col: COL_URL}).reindex(columns=[*EVENT_COLS, COL_URL], fill_value="")
     finally:
         tmp.unlink(missing_ok=True)
 
@@ -125,10 +169,10 @@ def process(key: str, month: str, dyads: dict[str, tuple[str, str]],
         sub = df[in_pair(df, a, b)]
         types = pd.Series([catalyst_type(c, r) for c, r in zip(sub[COL_CODE], sub[COL_ROOT])], index=sub.index)
         sub = sub.assign(type=types, m=mentions[sub.index]).dropna(subset=["type"])
-        g = sub.groupby([COL_A1, COL_A2, "type"])["m"].agg(["sum", "count"]).reset_index()
-        cat_rows += [{"key": key, "dyad": name, "src": s, "dst": d, "type": t, "mentions": int(m), "events": int(n)}
-                     for s, d, t, m, n in g.itertuples(index=False)]
-        cat_rows.append({"key": key, "dyad": name, "src": "", "dst": "", "type": "", "mentions": 0, "events": 0})
+        cat_rows += [{"key": key, "dyad": name, "src": s, "dst": d, "type": t, "mentions": int(m), "events": int(n),
+                      "url": u} for s, d, t, m, n, u in catalyst_groups(sub).itertuples(index=False)]
+        cat_rows.append({"key": key, "dyad": name, "src": "", "dst": "", "type": "", "mentions": 0, "events": 0,
+                         "url": ""})
     return rows, cat_rows
 
 
@@ -150,6 +194,7 @@ def self_check() -> None:
 def main() -> None:
     self_check()
     TMP_DIR.mkdir(parents=True, exist_ok=True)
+    ensure_columns(CATALYST_FILE, CATALYST_FIELDS)  # url 열이 생기기 전 파일
     done, cat_done = _done(CACHE_FILE), _done(CATALYST_FILE)
     todo = []
     for k, m in file_keys():
