@@ -12,12 +12,12 @@ import numpy as np
 import pandas as pd
 
 from gdelt_collect import (COL_A1, COL_A2, COL_CODE, COL_MENTIONS, COL_QUAD, COL_ROOT, CONFLICT_QUADS,
-                           DAILY_START, TMP_DIR, WORKERS, load_events, url_for)
+                           DAILY_START, TMP_DIR, WORKERS, catalyst_groups, ensure_columns, load_events, url_for)
 
 COUNTRY_FILE = Path("data/gdelt_country_daily.csv")
 CATALYST_ALL_FILE = Path("data/gdelt_catalyst_all.csv")
 COUNTRY_FIELDS = ["key", "country", "conflict_mentions", "mentions", "total_mentions"]
-CAT_FIELDS = ["key", "src", "dst", "type", "mentions", "events"]
+CAT_FIELDS = ["key", "src", "dst", "type", "mentions", "events", "url"]  # url = 대표 기사 주소(언급 최다 사건)
 CATALYST_TYPES = ["군사력 위협", "최후통첩", "무력 시위"]  # gdelt_collect.catalyst_type 과 같은 분류
 
 
@@ -44,9 +44,8 @@ def aggregate(df: pd.DataFrame, key: str) -> tuple[list[dict], list[dict]]:
 
     sub = df.assign(type=catalyst_types(df), m=mentions).dropna(subset=["type"])
     sub = sub[(sub[COL_A1] != "") | (sub[COL_A2] != "")]
-    cg = sub.groupby([COL_A1, COL_A2, "type"])["m"].agg(["sum", "count"]).reset_index()
-    cat_rows = [{"key": key, "src": s, "dst": d, "type": t, "mentions": int(m), "events": int(n)}
-                for s, d, t, m, n in cg.itertuples(index=False)]
+    cat_rows = [{"key": key, "src": s, "dst": d, "type": t, "mentions": int(m), "events": int(n), "url": u}
+                for s, d, t, m, n, u in catalyst_groups(sub).itertuples(index=False)]
     return rows, cat_rows
 
 
@@ -70,6 +69,7 @@ def self_check() -> None:
 def main() -> None:
     self_check()
     TMP_DIR.mkdir(parents=True, exist_ok=True)
+    ensure_columns(CATALYST_ALL_FILE, CAT_FIELDS)  # url 열이 생기기 전 파일
     done = set(pd.read_csv(COUNTRY_FILE, dtype=str, usecols=["key"])["key"]) if COUNTRY_FILE.exists() else set()
     yesterday = pd.Timestamp.today().normalize() - pd.Timedelta(days=1)
     todo = [d.strftime("%Y%m%d") for d in pd.date_range(DAILY_START, yesterday)]
