@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>홈 시안 v2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+  /* 토큰: 비상 대비 v9와 같은 민방위 표지 계열 */
+  :root {
+    --paper:#EEF0F2; --sheet:#FFFFFF; --ink:#15212B; --ink-soft:#55616B; --rule:#C9CED3; --tint:#F1F3F5;
+    --navy:#1B3A6B; --orange:#E8590C; --safe:#1E7A46; --red:#B42318;
+    --font:"IBM Plex Sans KR","Malgun Gothic",system-ui,sans-serif;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--font); font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased; }
+  button { font:inherit; color:inherit; }
+  button:focus-visible, a:focus-visible { outline:2px solid var(--navy); outline-offset:2px; }
+  .page { max-width:1180px; margin:0 auto; padding:28px 24px 80px; }
+  .note { font-size:12px; color:var(--ink-soft); border-left:3px solid var(--rule); padding:2px 0 2px 10px; margin:0 0 22px; }
+
+  header.top { display:flex; align-items:flex-end; gap:16px; border-bottom:2px solid var(--ink); padding-bottom:14px; }
+  header.top h1 { margin:0; font-size:30px; line-height:1.15; letter-spacing:-.02em; }
+  header.top p { margin:4px 0 0; color:var(--ink-soft); font-size:14px; max-width:60ch; }
+  header.top nav { margin-left:auto; display:flex; gap:8px; flex-shrink:0; }
+  .navbtn { padding:8px 14px; border:1px solid var(--ink); background:var(--sheet); text-decoration:none; color:var(--ink); font-size:14px; font-weight:600; }
+  .navbtn.em { background:var(--orange); border-color:var(--orange); color:#fff; }
+
+  /* 지도 + 옆 패널 */
+  .switch { display:inline-flex; border:1px solid var(--ink); margin:22px 0 10px; }
+  .switch button { padding:7px 16px; background:var(--sheet); border:0; cursor:pointer; font-size:14px; }
+  .switch button + button { border-left:1px solid var(--ink); }
+  .switch [aria-pressed="true"] { background:var(--ink); color:#fff; font-weight:600; }
+  .stage { display:grid; grid-template-columns:minmax(0,1fr) 380px; background:var(--sheet); border:1px solid var(--rule); }
+  .mapbox { position:relative; border-right:1px solid var(--rule); display:flex; align-items:center; }
+  .mapbox svg { display:block; width:100%; height:auto; }
+  .mapbox path.c { stroke:#fff; stroke-width:.5; cursor:pointer; }
+  .mapbox path.c:hover { stroke:var(--ink); stroke-width:1; }
+  .mapbox path.c.sel { stroke:var(--ink); stroke-width:1.8; }
+  .mapbox path.c.dim { opacity:.35; }
+  .legend { position:absolute; left:14px; bottom:12px; font-size:12px; color:var(--ink-soft); background:rgba(255,255,255,.9); padding:6px 8px; }
+  .legend .ramp { display:flex; height:8px; width:220px; margin:4px 0 2px; }
+  .legend .ramp span { flex:1; }
+  .legend .ticks { display:flex; justify-content:space-between; width:220px; }
+  .maptip { position:absolute; pointer-events:none; background:var(--ink); color:#fff; font-size:12px; padding:4px 8px; white-space:nowrap; transform:translate(-50%,-130%); display:none; }
+
+  .panel { padding:20px 22px; display:flex; flex-direction:column; gap:14px; max-height:600px; overflow:auto; }
+  .panel .grab { display:none; }
+  .pname { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .pname h2 { margin:0; font-size:24px; letter-spacing:-.01em; }
+  .tag { font-size:12px; font-weight:600; padding:1px 7px; border:1px solid currentColor; }
+  .tag.war { color:var(--red); } .tag.calm { color:var(--ink-soft); }
+  .asof { font-size:12px; color:var(--ink-soft); margin-top:-8px; }
+  .scoreline { display:flex; align-items:flex-end; gap:14px; }
+  .scoreline b { font-size:56px; line-height:.9; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.03em; }
+  .scoreline .meaning { font-size:15px; font-weight:600; }
+  .scoreline .meaning small { display:block; font-size:13px; font-weight:400; color:var(--ink-soft); }
+  .gauge { position:relative; height:10px; background:linear-gradient(90deg,#DDE2E7 0 33.3%,#F2C38E 33.3% 66.6%,#E8590C 66.6%); }
+  .gauge i { position:absolute; top:-5px; width:3px; height:20px; background:var(--ink); }
+  .gauge-t { display:flex; justify-content:space-between; font-size:11px; color:var(--ink-soft); margin-top:2px; }
+  .spark svg { display:block; width:100%; height:70px; }
+  .spark small, .kv small { font-size:12px; color:var(--ink-soft); }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:14px; margin:0; }
+  .kv dt { color:var(--ink-soft); } .kv dd { margin:0; font-weight:600; }
+  .top3 h3, .block h3 { margin:0 0 6px; font-size:14px; color:var(--ink-soft); font-weight:600; }
+  .pactions { display:flex; gap:8px; margin-top:auto; }
+  .act { padding:10px 14px; background:var(--navy); color:#fff; border:0; font-weight:600; font-size:14px; text-decoration:none; cursor:pointer; }
+  .act.alt { background:none; color:var(--navy); border:1px solid var(--navy); }
+
+  /* 위협·경고 사건 (새 형태) */
+  .events { list-style:none; margin:0; padding:0; }
+  .events li { display:grid; grid-template-columns:48px 1fr; gap:2px 12px; padding:10px 0; border-top:1px solid var(--rule); }
+  .events li:first-child { border-top:0; }
+  .events time { font-size:12px; color:var(--ink-soft); font-variant-numeric:tabular-nums; padding-top:3px; }
+  .events .who { font-weight:600; font-size:15px; }
+  .events .who .unk { font-weight:400; color:var(--ink-soft); }
+  .events .what { font-size:13px; }
+  .events .what em { font-style:normal; font-weight:600; }
+  .events .meta { font-size:12px; color:var(--ink-soft); }
+  .events .src { grid-column:2; display:flex; flex-wrap:wrap; gap:2px 8px; align-items:baseline; min-height:24px; margin-top:4px; padding:3px 0; font-size:12px; color:var(--ink-soft); text-decoration:none; }
+  .events .src .t { color:var(--ink); text-decoration:underline; text-decoration-color:var(--rule); text-underline-offset:2px; overflow-wrap:anywhere; }
+  .events .src:hover .t { text-decoration-color:currentColor; }
+  .events .src:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+  .k { display:inline-block; width:9px; height:9px; margin-right:6px; vertical-align:0; }
+  .k.ult { background:var(--red); } .k.thr { background:var(--orange); } .k.show { background:var(--navy); }
+
+  /* 지도 아래 묶음: 주목 국가 | 이번 주 변화 */
+  .under { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); border:1px solid var(--rule); border-top:0; background:var(--sheet); }
+  .under > div { padding:16px 20px 18px; }
+  .under > div + div { border-left:1px solid var(--rule); }
+  .under h3 { margin:0 0 8px; font-size:15px; }
+  .under h3 small { font-weight:400; color:var(--ink-soft); font-size:12px; margin-left:6px; }
+  .rows { list-style:none; margin:0; padding:0; }
+  .rows button { display:grid; grid-template-columns:1fr auto auto; gap:12px; align-items:center; width:100%; padding:7px 4px; background:none; border:0; border-top:1px solid var(--tint); cursor:pointer; text-align:left; font-size:14px; }
+  .rows li:first-child button { border-top:0; }
+  .rows button:hover { background:var(--tint); }
+  .rows button[aria-current="true"] { background:#E7ECF3; box-shadow:inset 3px 0 0 var(--navy); }
+  .rows .why { font-size:12px; color:var(--ink-soft); }
+  .rows .num { font-variant-numeric:tabular-nums; font-weight:600; min-width:44px; text-align:right; }
+  .movers { display:grid; grid-template-columns:1fr 1fr; gap:0 18px; }
+  .movers h4 { margin:0 0 4px; font-size:12px; font-weight:600; color:var(--ink-soft); }
+  .movers .rows button { grid-template-columns:1fr auto; }
+  .bar { display:block; height:4px; margin-top:3px; }
+  .up .bar { background:var(--orange); } .down .bar { background:#8FA3B8; }
+  .delta { font-variant-numeric:tabular-nums; font-weight:600; }
+  .up .delta { color:var(--orange); } .down .delta { color:#45627F; }
+
+  /* 자세히 */
+  .detail { margin-top:36px; display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:16px; }
+  .detail > h2 { grid-column:1 / -1; margin:0; font-size:22px; }
+  .block { background:var(--sheet); border:1px solid var(--rule); padding:18px 20px; }
+  .block .lede { margin:-2px 0 12px; font-size:13px; color:var(--ink-soft); }
+  .sum14 { display:flex; height:28px; border:1px solid var(--ink); margin-bottom:6px; }
+  .sum14 span { display:flex; align-items:center; padding:0 8px; color:#fff; font-size:12px; white-space:nowrap; overflow:hidden; }
+  .news { list-style:none; margin:0; padding:0; }
+  .news li { padding:9px 0; border-top:1px solid var(--rule); } .news li:first-child { border-top:0; }
+  .news a { color:var(--ink); text-decoration:none; font-weight:500; } .news a:hover { text-decoration:underline; }
+  .news small { display:block; font-size:12px; color:var(--ink-soft); }
+  .gloss { font-size:12px; color:var(--ink-soft); margin:10px 0 0; }
+
+  /* 움직임: 누른 결과를 보여 주는 것만(지도 날아가기, 숫자 올라가기, 패널 바뀜) */
+  .mapbox svg { touch-action:none; cursor:grab; } .mapbox svg:active { cursor:grabbing; }
+  .mapbox path.c { transition:fill .7s ease, opacity .4s ease; vector-effect:non-scaling-stroke; }
+  .zoombtns { position:absolute; right:12px; top:12px; display:flex; flex-direction:column; border:1px solid var(--ink); background:var(--sheet); }
+  .zoombtns button { width:34px; height:34px; border:0; background:none; cursor:pointer; font-size:17px; line-height:1; }
+  .zoombtns button + button { border-top:1px solid var(--rule); }
+  .zoombtns button:hover { background:var(--tint); }
+  .ping { fill:none; stroke:var(--red); stroke-width:1.5; vector-effect:non-scaling-stroke; transform-box:fill-box; transform-origin:center; animation:ping 2s cubic-bezier(0,0,.2,1) infinite; pointer-events:none; }
+  .dot { fill:var(--red); pointer-events:none; }
+  .selring { fill:none; stroke:var(--ink); stroke-width:1.8; vector-effect:non-scaling-stroke; pointer-events:none; }
+  @keyframes ping { 0% { transform:scale(.6); opacity:.9; } 80%,100% { transform:scale(2.6); opacity:0; } }
+  .swap { animation:swap .42s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes swap { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+  .gauge i { transition:left .7s cubic-bezier(.2,.7,.2,1); }
+  .spark path.line { stroke-dasharray:var(--len); stroke-dashoffset:var(--len); animation:draw .9s ease-out .1s forwards; }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  .bar { transform-origin:left; animation:grow .6s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes grow { from { transform:scaleX(0); } }
+  .rows li { animation:swap .4s cubic-bezier(.2,.7,.2,1) both; }
+  .sum14 span { transition:flex-grow .6s ease; }
+
+  @media (max-width: 860px) {
+    .page { padding:18px 14px 200px; }
+    header.top { flex-wrap:wrap; } header.top h1 { font-size:24px; } header.top p { display:none; }
+    .stage { grid-template-columns:1fr; } .mapbox { border-right:0; flex-direction:column; align-items:stretch; }
+    .zoombtns { top:8px; right:8px; } .zoombtns button { width:40px; height:40px; } /* 손가락 크기 */
+    .legend { position:static; padding:6px 12px; }
+    /* 휴대폰: 아래에서 올라오는 시트 */
+    .panel { position:fixed; left:0; right:0; bottom:0; z-index:5; background:var(--sheet); border-top:2px solid var(--ink); box-shadow:0 -6px 18px rgba(21,33,43,.12);
+             max-height:170px; overflow:hidden; transition:max-height .25s ease; padding:6px 16px 16px; }
+    .panel.open { max-height:82vh; overflow:auto; }
+    .panel .grab { display:block; width:100%; background:none; border:0; padding:6px 0 4px; cursor:pointer; }
+    .panel .grab::before { content:""; display:block; width:40px; height:4px; background:var(--rule); margin:0 auto; }
+    .scoreline b { font-size:42px; }
+    .under, .detail, .movers { grid-template-columns:1fr; }
+    .under > div + div { border-left:0; border-top:1px solid var(--rule); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel, .mapbox path.c, .gauge i, .sum14 span { transition:none; }
+    .ping, .swap, .rows li, .bar, .spark path.line { animation:none; stroke-dasharray:none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <p class="note">시안입니다. 점수·여행경보·뉴스는 운영 API의 12월 1~3일, 위협 사건은 12월 4일까지의 실제 값입니다. 자세히 자료는 주목 국가·이번 주 변화·분쟁 쌍에 나오는 나라와 쌍(35곳)만 미리 받아 두었습니다.</p>
+
+  <header class="top">
+    <div>
+      <h1>전쟁 가능성 지수</h1>
+      <p>나라마다 갈등 뉴스가 평소보다 얼마나 늘었는지 점수로 보여 줍니다. 50점이 평소, 100점은 평소보다 크게 많은 상태이며 전쟁 예측은 아닙니다.</p>
+    </div>
+    <nav><a class="navbtn em" href="#">비상 대비</a><a class="navbtn" href="#">점수 읽는 법</a></nav>
+  </header>
+
+  <div class="switch" role="group" aria-label="지도에서 볼 것">
+    <button aria-pressed="true" data-mode="country">나라</button><button aria-pressed="false" data-mode="pair">분쟁 쌍</button>
+  </div>
+
+  <div class="stage">
+    <div class="mapbox" id="mapbox">
+      <svg id="map" viewBox="0 0 960 500" role="img" aria-label="나라별 점수 지도. 나라를 누르면 오른쪽에 요약이 나옵니다"></svg>
+      <div class="maptip" id="tip"></div>
+      <div class="zoombtns" role="group" aria-label="지도 확대"><button data-z="in" aria-label="확대">+</button><button data-z="out" aria-label="축소">−</button><button data-z="reset" aria-label="처음 위치로">⟲</button></div>
+      <div class="legend"><div>종합 점수(7일)</div><div class="ramp" id="ramp"></div><div class="ticks"><span>0</span><span>50 평소</span><span>100</span><span>150</span></div></div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite">
+      <button class="grab" id="grab" aria-label="요약 펼치기"></button>
+      <div id="pbody"></div>
+    </aside>
+  </div>
+
+  <div class="under">
+    <div>
+      <h3 id="listTitle">주목 국가<small>교전·여행경보·점수 기준으로 고름</small></h3>
+      <ul class="rows" id="watch"></ul>
+    </div>
+    <div>
+      <h3>이번 주 변화<small>7일 전과 비교한 종합 점수</small></h3>
+      <div class="movers"><div class="up"><h4>오른 나라</h4><ul class="rows" id="up"></ul></div><div class="down"><h4>내린 나라</h4><ul class="rows" id="down"></ul></div></div>
+    </div>
+  </div>
+
+  <section class="detail" aria-labelledby="h-detail">
+    <h2 id="h-detail"></h2>
+    <div class="block">
+      <h3>위협·경고 사건 <small style="font-weight:400">최근 14일</small></h3>
+      <p class="lede">뉴스에 보도된 사건을 "누가 누구에게, 무엇을"으로 적었습니다. 보도가 많다고 전쟁이 난다는 뜻은 아닙니다.</p>
+      <div class="sum14" id="sum14"></div>
+      <ul class="events" id="evAll"></ul>
+      <p class="gloss">특정 안 됨: 기사에서 나라를 알아낼 수 없는 경우입니다(무장단체·시위대이거나 기사에 상대가 없음). 밑줄 친 글은 그 사건을 가장 많이 다룬 기사입니다. 제목은 기사 주소에서 뽑은 것이라 원문 제목과 조금 다를 수 있고, 12월 3일 전 사건에는 기사가 없습니다.</p>
+    </div>
+    <div class="block">
+      <h3>최근 뉴스</h3>
+      <ul class="news" id="news"></ul>
+    </div>
+  </section>
+</div>
+
+<script src="home-data.js"></script>
+<script type="module">
+// d3 묶음 하나로 받는다: d3-zoom을 따로 받으면 d3-selection이 두 벌이 되어 interrupt가 없다는 오류가 난다
+import { geoNaturalEarth1, geoPath, select, zoom, zoomIdentity } from "https://cdn.jsdelivr.net/npm/d3@7/+esm";
+import { feature } from "https://cdn.jsdelivr.net/npm/topojson-client@3/+esm";
+
+const D = window.D, $ = (id) => document.getElementById(id);
+const nm = (c) => D.NM[c.code] || c.code;
+const byCode = Object.fromEntries(D.C.map((c) => [c.code, c]));
+const byNum = Object.fromEntries(D.C.filter((c) => c.num).map((c) => [String(+c.num), c]));
+const isoName = new Intl.DisplayNames("ko", { type: "region" });
+const HIGH = 100, TENSION = 50, WATCH_N = 8, MOVER_N = 5;
+const W = 960, H = 500;
+// 지도 움직임: 운영 WorldMap과 같은 값
+const MAX_ZOOM = 12, ZOOM_STEP = 1.6, FLY_MS = 700, FLY_MAX_ZOOM = 5, FLY_FILL = 0.6;
+// 지도 단위로 이보다 작은 나라(대만·레바논 등)는 고르면 둥근 표시를 더한다
+const SMALL_SEL = 14, SEL_RING_R = 9;
+const COUNT_MS = 700; // 점수 올라가기
+const PING = new Set(["전쟁 중", "내전 중"]);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 점수 → 색(50 평소 회색, 100 주황, 150 진한 주황)
+const STOPS = [[0, [221, 226, 231]], [50, [205, 213, 221]], [75, [242, 195, 142]], [100, [232, 89, 12]], [150, [140, 40, 8]]];
+function color(s) {
+  if (s == null) return "#F4F5F6";
+  s = Math.max(0, Math.min(150, s));
+  for (let i = 1; i < STOPS.length; i++) if (s <= STOPS[i][0]) {
+    const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i], t = (s - a) / (b - a);
+    return "rgb(" + ca.map((v, k) => Math.round(v + (cb[k] - v) * t)).join(",") + ")";
+  }
+}
+$("ramp").innerHTML = [0, 25, 50, 75, 100, 125, 150].map((s) => '<span style="background:' + color(s) + '"></span>').join("");
+
+function meaning(s) {
+  if (s == null) return ["점수 없음", "갈등 뉴스가 적어 점수를 내지 않습니다"];
+  if (s >= HIGH) return ["평소보다 크게 많음", "갈등 뉴스가 평소보다 크게 늘었습니다"];
+  if (s >= TENSION) return ["평소보다 많음", "갈등 뉴스가 평소보다 조금 늘었습니다"];
+  return ["평소 수준", "갈등 뉴스가 평소와 비슷합니다"];
+}
+const fmt = (v) => v == null ? "–" : v.toFixed(1);
+const sign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
+const ease3 = (p) => p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 2;
+
+// 주목 국가: watch.ts 기준 요약(교전 상태, 점수 100+, 실시간 100+, 미 국무부 4단계)
+function reasons(c) {
+  const r = [];
+  if (c.st && c.st !== "휴전·소강") r.push(c.st);
+  if ((c.s ?? 0) >= HIGH) r.push("종합 고위험");
+  if ((c.live ?? 0) >= HIGH) r.push("실시간 급등");
+  if (c.us && c.us[0] === 4) r.push("여행 금지");
+  return r;
+}
+const watch = D.C.map((c) => ({ c, r: reasons(c) })).filter((x) => x.r.length).sort((a, b) => (b.c.s ?? 0) - (a.c.s ?? 0)).slice(0, WATCH_N);
+const movers = D.C.filter((c) => c.s != null && c.wa != null).map((c) => ({ c, d: c.s - c.wa }));
+const up = movers.filter((m) => m.d > 0).sort((a, b) => b.d - a.d).slice(0, MOVER_N);
+const down = movers.filter((m) => m.d < 0).sort((a, b) => a.d - b.d).slice(0, MOVER_N);
+
+let mode = "country", cur = { kind: "country", code: "KOR" }, shownScore = null;
+
+// ── 지도: 확대·끌기·날아가기 ──
+const topo = await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json").then((r) => r.json());
+const geo = feature(topo, topo.objects.countries).features.filter((f) => f.id !== "010");
+const proj = geoNaturalEarth1().fitExtent([[6, 6], [W - 6, H - 6]], { type: "FeatureCollection", features: geo });
+const path = geoPath(proj);
+const bounds = {};
+geo.forEach((f) => { bounds[+f.id] = path.bounds(f); });
+const svg = $("map");
+svg.innerHTML = '<g id="vp">' + geo.map((f) => {
+  const c = byNum[String(+f.id)];
+  return '<path class="c" data-n="' + (+f.id) + '" d="' + path(f) + '" fill="' + color(c ? c.s : null) + '"></path>';
+}).join("") + geo.map((f) => {
+  // 전쟁·내전 중인 나라는 가운데에 퍼지는 점(운영 지도와 같음)
+  const c = byNum[String(+f.id)];
+  if (!c || !PING.has(c.st)) return "";
+  const [x, y] = path.centroid(f);
+  return '<circle class="dot" cx="' + x + '" cy="' + y + '" r="3"></circle><circle class="ping" cx="' + x + '" cy="' + y + '" r="4"></circle>';
+}).join("") + "</g>";
+const vp = $("vp");
+vp.querySelectorAll("circle").forEach((m) => { m.dataset.r = m.getAttribute("r"); });
+let tf = { k: 1, x: 0, y: 0 }, flyRaf = 0;
+const z = zoom().scaleExtent([1, MAX_ZOOM]).translateExtent([[0, 0], [W, H]]).extent([[0, 0], [W, H]])
+  .on("start", (e) => { if (e.sourceEvent) cancelAnimationFrame(flyRaf); }) // 사용자가 잡으면 날아가기 멈춤
+  .on("zoom", (e) => {
+    tf = e.transform; vp.setAttribute("transform", e.transform.toString());
+    // 확대해도 점 크기는 그대로
+    vp.querySelectorAll("circle[data-r]").forEach((m) => m.setAttribute("r", m.dataset.r / tf.k));
+  });
+const sel = select(svg).call(z).on("dblclick.zoom", null);
+const setTf = (k, x, y) => sel.call(z.transform, zoomIdentity.translate(x, y).scale(k));
+function flyTo(t) {
+  cancelAnimationFrame(flyRaf);
+  const from = { k: tf.k, x: tf.x, y: tf.y };
+  let t0 = null;
+  const step = (now) => {
+    t0 ??= now;
+    const p = reduce ? 1 : Math.min(1, (now - t0) / FLY_MS), e = ease3(p);
+    setTf(from.k + (t.k - from.k) * e, from.x + (t.x - from.x) * e, from.y + (t.y - from.y) * e);
+    if (p < 1) flyRaf = requestAnimationFrame(step);
+  };
+  flyRaf = requestAnimationFrame(step);
+}
+// 나라(또는 쌍의 두 나라)가 화면의 60%를 차지하도록
+function flyToCodes(codes) {
+  const bs = codes.map((c) => byCode[c] && bounds[+byCode[c].num]).filter(Boolean);
+  if (!bs.length) return;
+  const x0 = Math.min(...bs.map((b) => b[0][0])), y0 = Math.min(...bs.map((b) => b[0][1]));
+  const x1 = Math.max(...bs.map((b) => b[1][0])), y1 = Math.max(...bs.map((b) => b[1][1]));
+  const k = Math.max(1, Math.min(FLY_MAX_ZOOM, FLY_FILL / Math.max((x1 - x0) / W, (y1 - y0) / H)));
+  flyTo({ k, x: W / 2 - k * (x0 + x1) / 2, y: H / 2 - k * (y0 + y1) / 2 });
+}
+document.querySelector(".zoombtns").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.z === "reset") return flyTo({ k: 1, x: 0, y: 0 });
+  z.scaleBy(sel, b.dataset.z === "in" ? ZOOM_STEP : 1 / ZOOM_STEP);
+});
+
+const tip = $("tip");
+svg.addEventListener("pointermove", (e) => {
+  const p = e.target.closest("path.c"), c = p && byNum[p.dataset.n];
+  if (!c) { tip.style.display = "none"; return; }
+  const r = $("mapbox").getBoundingClientRect();
+  tip.textContent = nm(c) + " " + fmt(c.s); tip.style.display = "block";
+  tip.style.left = (e.clientX - r.left) + "px"; tip.style.top = (e.clientY - r.top) + "px";
+});
+svg.addEventListener("pointerleave", () => { tip.style.display = "none"; });
+// 지도를 눌러도 화면은 움직이지 않고 옆 패널만 바뀐다(끌기와 구분해 5px 넘게 움직이면 누름이 아님)
+let down0 = null;
+svg.addEventListener("pointerdown", (e) => { down0 = [e.clientX, e.clientY]; });
+svg.addEventListener("click", (e) => {
+  if (down0 && Math.hypot(e.clientX - down0[0], e.clientY - down0[1]) > 5) return;
+  const p = e.target.closest("path.c"), c = p && byNum[p.dataset.n];
+  if (!c) return;
+  if (mode === "pair") { const pr = D.P.find((x) => x.id.split("-").includes(c.code)); if (pr) select2({ kind: "pair", id: pr.id }, false); return; }
+  select2({ kind: "country", code: c.code }, false);
+});
+
+function paintMap() {
+  const codes = cur.kind === "pair" ? cur.id.split("-") : [cur.code];
+  const inPairs = new Set(D.P.flatMap((p) => p.id.split("-")));
+  svg.querySelectorAll("path.c").forEach((p) => {
+    const c = byNum[p.dataset.n];
+    p.classList.toggle("sel", !!c && codes.includes(c.code));
+    p.classList.toggle("dim", mode === "pair" && !(c && inPairs.has(c.code)));
+  });
+  // 선택한 나라 테두리가 다른 나라에 가리지 않게 맨 위로
+  svg.querySelectorAll("path.c.sel").forEach((p) => vp.insertBefore(p, vp.querySelector("circle")));
+  // 작은 나라는 테두리만으로 안 보여서 고리를 그린다(확대해도 화면 크기 그대로)
+  vp.querySelectorAll(".selring").forEach((r) => r.remove());
+  svg.querySelectorAll("path.c.sel").forEach((p) => {
+    const [[x0, y0], [x1, y1]] = bounds[+p.dataset.n];
+    if (Math.max(x1 - x0, y1 - y0) >= SMALL_SEL) return;
+    const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    ring.setAttribute("class", "selring"); ring.dataset.r = SEL_RING_R;
+    ring.setAttribute("cx", (x0 + x1) / 2); ring.setAttribute("cy", (y0 + y1) / 2); ring.setAttribute("r", SEL_RING_R / tf.k);
+    vp.appendChild(ring);
+  });
+}
+
+// ── 위협·경고 사건 한 줄: 누가 → 누구에게, 무엇을 ──
+const TYPE = {
+  "최후통첩": ["ult", "요구를 들어주지 않으면 강제 조치를 하겠다고 경고"],
+  "군사력 위협": ["thr", "군사 행동을 하겠다고 위협"],
+  "무력 시위": ["show", "병력·무기를 움직여 힘을 과시"],
+};
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
+// 대표 기사(GDELT SOURCEURL): http·https 만 링크로. 제목은 주소 끝 단어(slug)에서 뽑는다(GDELT 가 제목을 안 줌)
+function article(url) {
+  let u;
+  try { u = new URL(url); } catch { return null; }
+  if (!/^https?:$/.test(u.protocol)) return null;
+  const host = u.hostname.replace(/^www\./, "");
+  const seg = u.pathname.split("/").filter(Boolean).reverse()
+    .map((p) => decodeURIComponent(p).replace(/\.\w+$/, "").replace(/\d{6,}/g, " ").replace(/[-_+]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\d{4} \d{1,2} \d{1,2} /, ""))
+    .find((p) => (p.match(/[A-Za-z가-힣]{2,}/g) || []).length >= 3);
+  return { url: u.href, host, title: seg ? seg[0].toUpperCase() + seg.slice(1) : null };
+}
+function evRow(e, withSrc) {
+  const [date, sName, sIso, dName, dIso, type, mentions, events, sCode, dCode, url] = e, [k, what] = TYPE[type];
+  const a = withSrc && url ? article(url) : null;
+  const who = (n, iso) => n || (iso && isoName.of(iso)) || null;
+  const s = who(sName, sIso), d = who(dName, dIso), unk = '<span class="unk">특정 안 됨</span>';
+  const line = sCode && sCode === dCode ? s + ' <span class="unk">안에서(정부와 국내 세력 사이)</span>' : (s || unk) + " → " + (d || unk);
+  return '<li><time>' + date.slice(5).replace("-", ".") + "</time><div>" +
+    '<div class="who">' + line + "</div>" +
+    '<div class="what"><span class="k ' + k + '"></span><em>' + type + "</em>: " + what + "</div>" +
+    '<div class="meta">기사 ' + mentions.toLocaleString() + "건이 다룸 · 사건 " + events + "건</div></div>" +
+    (a ? '<a class="src" href="' + esc(a.url) + '" target="_blank" rel="noopener noreferrer" aria-label="대표 기사 열기: ' + esc(a.host) + ' (새 창)">' +
+      (a.title ? '<span class="t">' + esc(a.title) + '</span><span class="h">' : '<span class="t">') + esc(a.host) + "</span></a>" : "") + "</li>";
+}
+
+function spark(points) {
+  const SW = 340, SH = 70, vals = points.map((p) => p[1] ?? 0), max = Math.max(110, ...vals);
+  const x = (i) => i / (points.length - 1) * SW, y = (v) => SH - v / max * (SH - 6) - 2;
+  const d = points.map((p, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(p[1] ?? 0).toFixed(1)).join(" ");
+  return '<svg viewBox="0 0 ' + SW + " " + SH + '" preserveAspectRatio="none" aria-hidden="true">' +
+    '<line x1="0" x2="' + SW + '" y1="' + y(50) + '" y2="' + y(50) + '" stroke="#C9CED3" stroke-dasharray="3 3"/>' +
+    '<line x1="0" x2="' + SW + '" y1="' + y(100) + '" y2="' + y(100) + '" stroke="#E8590C" stroke-dasharray="3 3" opacity=".6"/>' +
+    '<path class="line" d="' + d + '" fill="none" stroke="#15212B" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>';
+}
+// 선 길이를 재서 그려지는 움직임에 쓴다
+function primeSpark(root) {
+  root.querySelectorAll(".spark path.line").forEach((p) => p.style.setProperty("--len", Math.ceil(p.getTotalLength())));
+}
+
+// 점수: 이전 값에서 새 값까지 올라가기(운영 AnimatedNumber와 같은 700ms)
+let countRaf = 0;
+function countTo(el, to) {
+  cancelAnimationFrame(countRaf);
+  if (to == null) { el.textContent = "–"; shownScore = null; return; }
+  const from = shownScore ?? to, t0 = performance.now();
+  const step = (now) => {
+    const p = reduce ? 1 : Math.min(1, (now - t0) / COUNT_MS), v = from + (to - from) * (1 - (1 - p) ** 3);
+    el.textContent = Math.round(v); shownScore = v;
+    if (p < 1) countRaf = requestAnimationFrame(step);
+  };
+  countRaf = requestAnimationFrame(step);
+}
+
+function target() {
+  if (cur.kind === "country") {
+    const c = byCode[cur.code];
+    return { key: c.code, title: nm(c), s: c.s, wa: c.wa, st: c.st, sr: c.sr, date: c.date, mofa: c.mofa, det: D.DET[c.code] };
+  }
+  const p = D.P.find((x) => x.id === cur.id);
+  return { key: p.id, title: p.name, s: p.s, wa: p.wa, st: p.g === "전쟁 중" ? "전쟁 중" : null, date: "2026-12-01", det: D.DET[p.id], pair: true };
+}
+
+function panel(t) {
+  const [m1, m2] = meaning(t.s), pos = Math.max(0, Math.min(150, t.s ?? 0)) / 150 * 100;
+  const d = t.s != null && t.wa != null ? t.s - t.wa : null, det = t.det;
+  let h = '<div class="swap"><div class="pname"><h2>' + t.title + "</h2>" + (t.st ? '<span class="tag war">' + t.st + "</span>" : "") + "</div>";
+  h += '<div class="asof">' + (+t.date.slice(5, 7)) + "월 " + (+t.date.slice(8)) + "일 기준" + (t.sr ? " · " + t.sr : "") + "</div></div>";
+  h += '<div class="scoreline"><b id="score"></b><div class="meaning swap">' + m1 + "<small>" + m2 + (d != null ? ", 지난주보다 " + sign(d) : "") + "</small></div></div>";
+  h += '<div><div class="gauge"><i id="needle"></i></div><div class="gauge-t"><span>0</span><span>50 평소</span><span>100</span><span>150</span></div></div>';
+  if (det && det.idx.length > 1) h += '<div class="spark">' + spark(det.idx) + "<small>최근 90일. 점선은 50(평소)과 100</small></div>";
+  if (!t.pair) h += '<dl class="kv swap"><dt>외교부 여행경보</dt><dd>' + (t.mofa ? t.mofa[0] + "단계 " + t.mofa[1] : "없음") + "</dd></dl>"; // 쌍에는 여행경보가 없다
+  if (det && det.ev.length) h += '<div class="top3 swap"><h3>최근 14일 많이 보도된 위협·경고 사건</h3><ul class="events">' + [...det.ev].sort((a, b) => b[6] - a[6]).slice(0, 3).map((e) => evRow(e, false)).join("") + "</ul></div>";
+  h += '<div class="pactions"><a class="act" href="#h-detail">' + t.title + " 자세히</a></div>";
+  const old = $("needle") ? $("needle").style.left : null;
+  $("pbody").innerHTML = h;
+  primeSpark($("pbody"));
+  countTo($("score"), t.s);
+  // 바늘은 이전 자리에서 새 자리로 미끄러진다
+  const nd = $("needle"); nd.style.left = old ?? "calc(" + pos.toFixed(1) + "% - 1px)";
+  requestAnimationFrame(() => requestAnimationFrame(() => { nd.style.left = "calc(" + pos.toFixed(1) + "% - 1px)"; }));
+}
+
+function lists(stagger) {
+  const curKey = cur.kind === "country" ? cur.code : cur.id;
+  let i = 0;
+  const row = (key, label, sub, num) => '<li style="animation-delay:' + (stagger ? Math.min(i++, 10) * 30 : 0) + 'ms' + (stagger ? "" : ";animation:none") + '"><button data-k="' + key + '"' + (key === curKey ? ' aria-current="true"' : "") + "><span>" + label + (sub ? ' <span class="why">' + sub + "</span>" : "") + "</span>" + num + "</button></li>";
+  if (mode === "country") {
+    $("listTitle").innerHTML = '주목 국가<small>교전·여행경보·점수 기준으로 고름</small>';
+    $("watch").innerHTML = watch.map(({ c, r }) => row(c.code, nm(c), r.join(" · "), '<span></span><span class="num">' + fmt(c.s) + "</span>")).join("");
+  } else {
+    $("listTitle").innerHTML = '분쟁 쌍<small>두 나라 사이 갈등 뉴스 점수</small>';
+    $("watch").innerHTML = D.P.map((p) => row(p.id, p.name, p.g, '<span></span><span class="num">' + fmt(p.s) + "</span>")).join("");
+  }
+  i = 0;
+  const mv = (m) => row(m.c.code, nm(m.c) + '<span class="bar" style="width:' + Math.min(100, Math.abs(m.d) * 1.4) + '%' + (stagger ? "" : ";animation:none") + '"></span>', "", '<span class="delta">' + sign(m.d) + "</span>");
+  $("up").innerHTML = up.map(mv).join("");
+  $("down").innerHTML = down.map(mv).join("");
+}
+
+function detail(t) {
+  $("h-detail").textContent = t.title + " 자세히";
+  const det = t.det, ev = det ? det.ev : [], n = { "최후통첩": 0, "군사력 위협": 0, "무력 시위": 0 };
+  ev.forEach((e) => n[e[5]]++);
+  const COL = { ult: "var(--red)", thr: "var(--orange)", show: "var(--navy)" };
+  $("sum14").innerHTML = Object.keys(n).map((k) => '<span style="flex-grow:' + n[k] + ";flex-basis:0;background:" + COL[TYPE[k][0]] + (n[k] ? "" : ";padding:0") + '">' + (n[k] ? k + " " + n[k] : "") + "</span>").join("");
+  $("sum14").style.display = ev.length ? "" : "none";
+  $("evAll").innerHTML = ev.length ? ev.map((e) => evRow(e, true)).join("") : '<li style="display:block">최근 14일 동안 보도된 사건이 없습니다.</li>';
+  const news = det ? det.news : [];
+  $("news").innerHTML = news.length ? news.map((x) => '<li><a href="' + x[3] + '" target="_blank" rel="noreferrer">' + x[2] + "</a><small>" + x[1] + " · " + x[0].slice(5).replace("-", ".") + "</small></li>").join("")
+    : '<li>이 시안에는 이 나라의 뉴스를 받아 두지 않았습니다.</li>';
+  document.querySelectorAll(".detail .block").forEach((b) => { b.classList.remove("swap"); void b.offsetWidth; b.classList.add("swap"); });
+}
+
+// fly: 목록에서 고르면 지도가 그 나라로 날아가고, 지도에서 누르면 그 자리 그대로(운영과 같음)
+function select2(t, fly) {
+  cur = t;
+  const tg = target();
+  panel(tg); lists(false); paintMap(); detail(tg);
+  if (fly) flyToCodes(cur.kind === "pair" ? cur.id.split("-") : [cur.code]);
+}
+document.querySelector(".under").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-k]"); if (!b) return;
+  const k = b.dataset.k;
+  select2(k.includes("-") ? { kind: "pair", id: k } : { kind: "country", code: k }, true);
+});
+document.querySelectorAll(".switch button").forEach((b) => b.addEventListener("click", () => {
+  if (mode === b.dataset.mode) return;
+  mode = b.dataset.mode;
+  document.querySelectorAll(".switch button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  select2(mode === "pair" ? { kind: "pair", id: "KOR-PRK" } : { kind: "country", code: "KOR" }, mode === "pair");
+  if (mode === "country") flyTo({ k: 1, x: 0, y: 0 });
+  lists(true);
+}));
+$("grab").addEventListener("click", () => {
+  const open = $("panel").classList.toggle("open");
+  $("grab").setAttribute("aria-label", open ? "요약 접기" : "요약 펼치기");
+});
+select2(cur, false); lists(true);
+</script>
+</body>
+</html>
