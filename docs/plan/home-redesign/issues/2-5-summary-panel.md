@@ -4,7 +4,7 @@
 
 ## 목표
 
-고른 나라(또는 분쟁 쌍)의 요약을 한 패널에 모은다. 이름·상태, 점수와 뜻, 0~150 눈금과 바늘, 최근 90일 추이, 여행경보, 많이 보도된 사건 3줄, [○○ 자세히]·[나라 페이지] 버튼. 2-8이 이 패널을 지도 옆(휴대폰은 아래 시트)으로 옮긴다.
+고른 나라(또는 분쟁 쌍)의 요약을 한 패널에 모은다. 이름·상태, 점수와 뜻, 0~150 눈금과 바늘, 최근 90일 추이, 여행경보, 많이 보도된 사건 3줄, [○○ 자세히]·[나라 페이지] 버튼. #150이 이 패널을 지도 옆(휴대폰은 아래 시트)으로 옮긴다.
 
 ## 배경
 
@@ -28,17 +28,17 @@
     - "지난주보다 ±N": 나라는 `week_ago.blended`, 분쟁 쌍은 `useRiskIndex` 응답의 7일 전 종합 값. 없으면 이 부분을 뺀다
     - 바늘 위치는 점수를 0~150으로 잘라 비율로
     - 90일 선: `useRiskIndex(basePath)`의 마지막 90일 종합(`blended ?? weekly`) 값. 점선 50·100. 장식 그림이라 `aria-hidden`이고 아래 "최근 90일. 점선은 50(평소)과 100" 글자
-    - 사건 3줄: `useCatalysts(basePath, 90)`의 최근 14일 사건을 언급 내림차순 3개, 2-2의 `CatalystItem`을 기사 링크 없이
+    - 사건 3줄: `useCatalysts(basePath, 90)`의 최근 14일 사건을 언급 내림차순 3개, #144의 `CatalystItem`을 기사 링크 없이
     - 여행경보: 외교부 줄이 먼저, 그다음 다른 기관 줄. 없으면 "없음". 쌍에는 칸이 없다
     - [○○ 자세히]: 고른 대상 이름을 넣은 버튼. 누르면 "자세히" 대상(이 이슈에서는 지금의 추이·뉴스·사건 그리드, `id` 부여)으로 스크롤. 동작 줄이기면 바로 이동
     - [나라 페이지]: `low_mentions === false`인 나라만 `/countries/<코드>` 링크
   - `HomePage.tsx`: 지금 요약 블록(제목~여행경보)을 이 위젯으로 바꾼다. 위치는 지금 자리(국가 쌍 탭 아래) 그대로. 제목 링크(`DetailLink`)는 없앤다. `ActionGuide`·대피소·재외공관은 위젯 바로 아래에 지금처럼 둔다.
-  - 대상이 바뀌면 `key`로 다시 그려 지금처럼 `animate-fade-up`. 점수는 `AnimatedNumber`. 나머지 움직임은 2-11
+  - 대상이 바뀌면 `key`로 다시 그려 지금처럼 `animate-fade-up`. 점수는 `AnimatedNumber`. 나머지 움직임은 #153
 - **하지 않을 것:**
-  - 지도 옆 배치·380px·최대 높이 600px·휴대폰 시트(2-8)
-  - 분쟁 쌍 모드 전환 UI(2-9). 쌍은 지금의 국가 쌍 탭으로 고를 수 있으니 쌍 변형도 이 이슈에서 그린다
-  - `RiskHistory` 제거(2-10)
-  - 바늘 미끄러짐·선 그려짐 움직임(2-11)
+  - 지도 옆 배치·380px·최대 높이 600px·휴대폰 시트(#150)
+  - 분쟁 쌍 모드 전환 UI(#151). 쌍은 지금의 국가 쌍 탭으로 고를 수 있으니 쌍 변형도 이 이슈에서 그린다
+  - `RiskHistory` 제거(#152)
+  - 바늘 미끄러짐·선 그려짐 움직임(#153)
 
 ## 인수 조건
 
@@ -61,7 +61,7 @@
 
 - `frontend/src/widgets/summary-panel/`(신규: `index.ts`, `ui/SummaryPanel.tsx`, 뜻·바늘 계산을 순수 함수로 두면 `model/*.ts`와 `*.test.ts`)
 - `frontend/src/views/home/ui/HomePage.tsx`(요약 블록 교체, `DetailLink`·`AdvisoryItem` 이동 또는 삭제)
-- `frontend/app/globals.css`(눈금 세 칸 색 토큰이 필요하면. 1-1 토큰으로 되면 없음)
+- `frontend/app/globals.css`(눈금 세 칸 색 토큰이 필요하면. #141 토큰으로 되면 없음)
 - `frontend/e2e/body-sections.spec.ts`(요약 테스트), `frontend/e2e/country-page.spec.ts`(홈 요약 제목 링크 테스트), `frontend/e2e/contrast.spec.ts`
 - `tests/test_m6_body_sections.py`(`test_advisory_list_below_md`가 보는 위치)
 
@@ -83,8 +83,8 @@
 
 ## 선행 이슈
 
-- 1-1(토큰), 2-2(`CatalystItem` 링크 끄기)
-- 2-3·2-7과 병렬 가능(`HomePage.tsx` 다른 영역)
+- #141(토큰), #144(`CatalystItem` 링크 끄기)
+- #145·#149과 병렬 가능(`HomePage.tsx` 다른 영역)
 
 ## 설계 근거
 
