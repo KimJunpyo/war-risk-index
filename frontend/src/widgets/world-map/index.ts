@@ -1,1 +1,1 @@
-export { WorldMap } from "./ui/WorldMap";
+export { WorldMap, type WorldMapHandle } from "./ui/WorldMap";

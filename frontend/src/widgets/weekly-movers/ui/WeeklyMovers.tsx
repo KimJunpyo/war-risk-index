@@ -1,46 +1,63 @@
 "use client";
 
-import { StatusBadge, type Country } from "@/entities/country";
+import { type Country } from "@/entities/country";
 import { countryName } from "@/shared/lib";
-import { Panel } from "@/shared/ui";
 import { weeklyMovers, type Mover } from "../model/movers";
 
+// 주목 국가 줄과 같은 모양(고른 줄: 왼쪽 남색 선 + 옅은 배경)
+const ROW = "flex w-full items-center gap-3 border-l-2 border-transparent px-2 py-1.5 text-left text-sm transition hover:bg-row-hover aria-[current=true]:border-accent aria-[current=true]:bg-row-selected";
+// 오른 나라 주황·내린 나라 회청(설계 5-4). 주황 채움(signal)은 막대만, 글자는 대비를 맞춘 토큰
+const TONE = {
+  up: { bar: "bg-signal", text: "text-mover-up" },
+  down: { bar: "bg-mover-down", text: "text-mover-down" },
+};
+
 /** 7일 전 대비 종합 점수가 많이 오른·내린 나라 (기존 /api/countries 응답만 사용) */
-export function WeeklyMovers({ countries, onSelect }: { countries: Country[]; onSelect: (c: Country) => void }) {
+export function WeeklyMovers({ countries, selected, onSelect }: {
+  countries: Country[];
+  selected: string | null; // 선택된 국가 code
+  onSelect: (c: Country) => void;
+}) {
   const { up, down } = weeklyMovers(countries);
   if (up.length === 0 && down.length === 0) return null;
+  // 막대 100% = 열 줄 가운데 가장 큰 |변화량|
+  const max = Math.max(...[...up, ...down].map((m) => Math.abs(m.delta)));
 
   return (
-    <Panel title="이번 주 변화" className="mt-8">
-      <div className="grid gap-6 md:grid-cols-2">
-        {up.length > 0 && <MoverList title="오른 나라" items={up} onSelect={onSelect} />}
-        {down.length > 0 && <MoverList title="내린 나라" items={down} onSelect={onSelect} />}
+    <div className="p-5">
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-1.5">
+        <h3 className="text-sm font-semibold text-fg-strong">이번 주 변화</h3>
+        <small className="text-xs text-fg-muted">7일 전과 비교한 종합 점수</small>
       </div>
-    </Panel>
+      {/* 휴대폰 경계(shared/config/layout.ts PHONE_MAX_PX) 이상에서 오른 나라 | 내린 나라 두 열 */}
+      <div className="grid gap-x-5 gap-y-4 min-[860px]:grid-cols-2">
+        {up.length > 0 && <MoverList title="오른 나라" items={up} max={max} tone={TONE.up} selected={selected} onSelect={onSelect} />}
+        {down.length > 0 && <MoverList title="내린 나라" items={down} max={max} tone={TONE.down} selected={selected} onSelect={onSelect} />}
+      </div>
+    </div>
   );
 }
 
-function MoverList({ title, items, onSelect }: {
+function MoverList({ title, items, max, tone, selected, onSelect }: {
   title: string;
   items: Mover<Country>[];
+  max: number;
+  tone: (typeof TONE)["up"];
+  selected: string | null;
   onSelect: (c: Country) => void;
 }) {
   return (
     <div>
-      <h3 className="mb-2 text-xs text-fg-muted">{title} (7일 전 대비)</h3>
-      <ul className="-mx-2">
+      <h4 className="mb-1 text-xs font-semibold text-fg-muted">{title}</h4>
+      <ul className="divide-y divide-line-soft">
         {items.map(({ country: c, delta }) => (
           <li key={c.code}>
-            <button
-              onClick={() => onSelect(c)}
-              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm transition hover:bg-row-hover"
-            >
-              <span className="min-w-0 truncate text-fg">{countryName(c.iso2, c.code)}</span>
-              <StatusBadge status={c.status} />
-              <span className="ml-auto tabular-nums text-fg-muted">{c.latest.blended?.toFixed(1)}</span>
-              <span className={`w-14 text-right tabular-nums ${delta > 0 ? "text-delta-up" : "text-delta-down"}`}>
-                {formatDelta(delta)}
+            <button onClick={() => onSelect(c)} aria-current={c.code === selected ? "true" : undefined} className={ROW}>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-fg">{countryName(c.iso2, c.code)}</span>
+                <span className={`mt-1 block h-1 ${tone.bar}`} style={{ width: `${(Math.abs(delta) / max) * 100}%` }} />
               </span>
+              <span className={`shrink-0 font-semibold tabular-nums ${tone.text}`}>{formatDelta(delta)}</span>
             </button>
           </li>
         ))}
