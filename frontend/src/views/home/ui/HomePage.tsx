@@ -1,16 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
-import { MOFA_PARTIAL, Opponents, StatusBadge, useCountries, type Advisory, type Country } from "@/entities/country";
+import { useState } from "react";
+import { useCountries, type Advisory, type Country } from "@/entities/country";
 import { ActionGuide, FAQ } from "@/entities/guide";
 import { LiveBadge } from "@/entities/live";
-import { GradeBadge, usePairs, type Pair } from "@/entities/pair";
-import { useBlendWeights } from "@/entities/risk-index";
+import { usePairs, type Pair } from "@/entities/pair";
 import { PairTabs } from "@/features/select-pair";
 import { ThemeSwitch } from "@/features/switch-theme";
-import { countryName, formatScore, GRADE_STYLE, newsKeywords, type Grade, type LiveScore } from "@/shared/lib";
-import { AnimatedNumber, StatusText } from "@/shared/ui";
+import { countryName, newsKeywords, type Grade, type LiveScore } from "@/shared/lib";
+import { StatusText } from "@/shared/ui";
 import { CatalystPanel } from "@/widgets/catalyst-panel";
 import { EmbassyContacts } from "@/widgets/embassy-contacts";
 import { GuideModal } from "@/widgets/guide-modal";
@@ -19,12 +18,14 @@ import { NewsFeed } from "@/widgets/news-feed";
 import { PastCases } from "@/widgets/past-cases";
 import { RiskHistory } from "@/widgets/risk-history";
 import { SiteFooter } from "@/widgets/site-footer";
+import { SummaryPanel } from "@/widgets/summary-panel";
 import { WeeklyMovers } from "@/widgets/weekly-movers";
 import { WorldMap } from "@/widgets/world-map";
 
 // 첫 접속 시 기본으로 보여줄 나라 (GDELT/CAMEO 코드)
 const DEFAULT_COUNTRY = "KOR";
 const PANEL_GRID = "lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]"; // 오른쪽(뉴스) 열 폭 lg 360px, xl 400px
+const DETAIL_ID = "detail"; // 요약 패널 [○○ 자세히]가 스크롤해 가는 "자세히"(추이·뉴스·사건 그리드)
 
 // 국가는 code 로 들고 있다가 매번 최신 목록에서 찾음 (5분마다 실시간 점수 갱신)
 type Target = { kind: "pair"; id: string } | { kind: "country"; code: string };
@@ -53,7 +54,6 @@ export function HomePage() {
   const [guideOpen, setGuideOpen] = useState(false);
   const target = picked ?? defaultTarget(countries.data, pairs.data);
   const summary = target && summarize(target, pairs.data ?? [], countries.data ?? []);
-  const weights = useBlendWeights().data;
   // 한국 또는 한국이 낀 국가 쌍 (국내 대피소 표시 조건)
   const korea = target?.kind === "country" ? target.code === DEFAULT_COUNTRY : !!target?.id.split("-").includes(DEFAULT_COUNTRY);
   // 재외공관은 해외 나라만 (한국·국가 쌍에서는 없음)
@@ -118,62 +118,10 @@ export function HomePage() {
       {summary && (
         // key: 대상이 바뀌면 패널 애니메이션을 다시 재생
         <section key={summary.basePath} className="mt-8">
-          <div className="mb-4 space-y-2 animate-fade-up">
-            {/* 제목·점수: md 미만은 이름 블록 아래 점수 줄, md 이상은 이름 블록 왼쪽·점수 오른쪽 같은 줄 */}
-            <div className="flex flex-col gap-2 md:flex-row md:items-start md:gap-6">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  {/* 제목 줄은 그대로 두고 링크로 감싼다(나라 상세가 있는 나라만) */}
-                  <DetailLink country={summary.country}>
-                  <h2 className="text-xl font-semibold text-fg-strong">{summary.title}</h2>
-                  </DetailLink>
-                  {summary.status ? <StatusBadge status={summary.status} /> : <GradeBadge grade={summary.grade ?? null} />}
-                </div>
-                <p className="text-xs text-fg-muted">
-                  기준일 {summary.date ?? "–"}{summary.reason && <> · {summary.reason}</>}
-                </p>
-                {summary.country && <Opponents country={summary.country} className="text-xs text-fg-muted" />}
-              </div>
-              <div className="flex shrink-0 flex-wrap items-baseline gap-x-6 gap-y-1">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-xs text-fg-muted">종합 7일</span>
-                  <AnimatedNumber
-                    value={summary.blended ?? summary.daily7}
-                    className={`text-4xl font-semibold tabular-nums ${summary.grade ? GRADE_STYLE[summary.grade].text : "text-fg-soft"}`}
-                  />
-                </div>
-                {summary.live && (
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-xs text-fg-muted">실시간 24시간</span>
-                    <AnimatedNumber value={summary.live.score} className="text-2xl font-semibold tabular-nums text-fg" />
-                  </div>
-                )}
-              </div>
-            </div>
-            <p className="text-[11px] text-fg-muted">
-              종합 점수 구성: 일별 뉴스 집계 {formatScore(summary.daily7)} · 15분 뉴스 집계 {formatScore(summary.min15)}
-              {weights && (
-                <> (결합 비율 {Math.round(weights.w1 * 100)} : {Math.round(weights.w2 * 100)}
-                  {weights.estimated
-                    ? ` · 두 집계의 흔들림 크기로 추정, ${weights.entities}개국·상관 ${weights.median_corr})`
-                    : " · 임시값)"}</>
-              )}
-            </p>
-            {summary.advisory.length > 0 && (
-              <div className="text-[11px] text-fg-muted">
-                {/* md 이상은 기관까지 한 문단으로 이어 쓰고, md 미만은 기관마다 한 줄(아래 목록) */}
-                <p>
-                  여행경보(점수 미반영)
-                  <span className="hidden md:inline">
-                    {summary.advisory.map((a) => <span key={a.source}> · <AdvisoryItem advisory={a} /></span>)}
-                  </span>
-                  {" "}<button onClick={() => setGuideOpen(true)} className="underline decoration-link-line hover:text-fg-soft">단계 설명</button>
-                </p>
-                <ul className="md:hidden">
-                  {summary.advisory.map((a) => <li key={a.source}><AdvisoryItem advisory={a} /></li>)}
-                </ul>
-              </div>
-            )}
+          {/* 등장 움직임(animate-fade-up)은 요약 패널에만 준다. 대피소의 조상에 두면 Firefox 가 스크롤 고정(scroll anchoring)을 끄고,
+              패널의 90일 선·사건이 늦게 들어오며 /#shelters 로 맞춘 대피소 영역이 화면 아래로 밀린다(emergency-detail.spec) */}
+          <div className="mb-4 space-y-2">
+            <SummaryPanel summary={summary} detailId={DETAIL_ID} onGuide={() => setGuideOpen(true)} />
             {/* 체크리스트 + 옆 영역(대피소 또는 재외공관): lg 미만은 위아래 전체 폭, lg 이상은 1:1로 나란히(옆 영역이 없으면 체크리스트 전체 폭).
                 카드는 각자 내용 높이(items-start): 공관이 많을 때 체크리스트 카드 안이 크게 비지 않게 */}
             <div className="grid gap-x-4 gap-y-2 lg:auto-cols-fr lg:grid-flow-col lg:items-start">
@@ -189,7 +137,7 @@ export function HomePage() {
               {embassyCode && <EmbassyContacts code={embassyCode} />}
             </div>
           </div>
-          <div className={`grid gap-6 ${PANEL_GRID}`}>
+          <div id={DETAIL_ID} className={`grid gap-6 ${PANEL_GRID}`}>
             <RiskHistory basePath={summary.basePath} />
             <NewsFeed newsPath={summary.newsPath} keywords={summary.newsKeywords} />
             {/* lg 이상 왼쪽 열 둘째 행 (뉴스가 오른쪽 열 두 행을 차지) */}
@@ -252,27 +200,4 @@ function summarize(target: Target, pairs: Pair[], countries: Country[]): Summary
     blended: p.latest?.blended, daily7: p.latest?.weekly, min15: p.latest?.v2_weekly, reason: null,
     grade: p.latest?.grade, live: p.live, status: null, date: p.latest?.date, advisory: [], country: null,
   };
-}
-
-/** 나라 상세(/countries/<코드>)가 있는 나라(low_mentions === false)면 링크로 감싸고, 국가 쌍·그 밖의 나라는 그대로(#84) */
-function DetailLink({ country, children }: { country: Country | null; children: ReactNode }) {
-  if (country?.low_mentions !== false) return children;
-  return (
-    <Link href={`/countries/${country.code}`} className="underline decoration-link-line underline-offset-4 hover:decoration-current">
-      {children}
-    </Link>
-  );
-}
-
-/** 여행경보 기관 하나: 기관(링크) N/M단계 (단계 이름, 발표일) */
-function AdvisoryItem({ advisory: a }: { advisory: Advisory }) {
-  return (
-    <>
-      {a.url ? <a href={a.url} target="_blank" rel="noreferrer" className="underline decoration-link-line hover:text-fg-soft">{a.name}</a> : a.name}{" "}
-      <b className={a.level >= a.max_level ? "text-danger" : "text-fg-soft"}>{a.level}/{a.max_level}단계</b>
-      {" "}({a.label}{a.source === "kr_mofa" && a.summary?.startsWith(MOFA_PARTIAL) && ` · ${MOFA_PARTIAL}`}
-      {/* 외교부는 발표일이 오지 않아 빈 날짜를 표시하지 않음 */}
-      {a.date ? `, ${a.date}` : a.source === "kr_mofa" ? "" : ", 날짜 없음"})
-    </>
-  );
 }

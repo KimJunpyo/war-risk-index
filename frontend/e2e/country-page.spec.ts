@@ -22,7 +22,8 @@ import { CALL_CENTER, type EmbassyBundle } from "../src/widgets/embassy-contacts
 //   머리말 점수 줄의 "실시간 24시간" 숫자(나라 목록 응답의 live 가 있을 때만)
 // - 브라우저가 API 로 보내 끝난 요청은 4건 이하: 추이(/index)·뉴스 24시간·뉴스 7일·나라 목록(/api/countries).
 //   개발 서버는 React Strict Mode 가 effect 를 두 번 돌려 첫 요청이 취소(requestfailed)되므로 끝난 요청(requestfinished)만 센다
-// - 홈 요약 제목(h2)은 low_mentions === false 인 나라일 때만 /countries/<코드> 링크(a) 안에 있다. 국가 쌍·true 인 나라는 링크가 아니다
+// - 홈 요약 패널의 [나라 페이지] 링크는 low_mentions === false 인 나라일 때만 있고 /countries/<코드>로 간다. 국가 쌍·true 인 나라는 DOM 에 없다.
+//   요약 제목(h2)은 링크로 감싸지 않는다(#147, 설계 6절: 제목 링크 → [나라 페이지] 버튼)
 // - "← 전체 지도"를 누르면 / 로 간다
 const WIDTHS = [360, 768, 1080, 1440];
 const HEIGHT = 900;
@@ -246,17 +247,21 @@ test("← 전체 지도를 누르면 / 로 간다", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "전쟁 가능성 지수", exact: true })).toBeVisible();
 });
 
-test("홈 요약 제목: 대상 나라만 /countries/<코드> 링크, 국가 쌍·low_mentions true 는 링크 아님", async ({ page }) => {
+test("홈 요약 [나라 페이지]: 대상 나라만 /countries/<코드>, 국가 쌍·low_mentions true 는 없음, 제목은 링크 아님", async ({ page }) => {
   const title = (name: string) => page.locator("main").getByRole("heading", { level: 2, name, exact: true });
   const linkAround = (name: string) => title(name).locator("xpath=ancestor::a[1]");
+  // 요약 패널 = 제목에서 가장 가까운 section
+  const pageLink = (name: string) => title(name).locator("xpath=ancestor::section[1]").getByRole("link", { name: "나라 페이지", exact: true });
   expect((await countries()).find((c) => c.code === HOME)?.low_mentions, "대한민국은 대상 나라").toBe(false);
 
   await page.goto("/");
   await expect(title(HOME_TITLE)).toBeVisible({ timeout: DATA_TIMEOUT_MS });
-  await expect(linkAround(HOME_TITLE)).toHaveAttribute("href", `${PATH}/${HOME}`);
+  await expect(pageLink(HOME_TITLE)).toHaveAttribute("href", `${PATH}/${HOME}`);
+  await expect(linkAround(HOME_TITLE)).toHaveCount(0);
 
   await page.getByRole("tablist", { name: "국가 쌍 선택" }).getByRole("tab", { name: PAIR_TAB }).click();
   await expect(title(PAIR_TAB)).toBeVisible({ timeout: DATA_TIMEOUT_MS });
+  await expect(pageLink(PAIR_TAB)).toHaveCount(0);
   await expect(linkAround(PAIR_TAB)).toHaveCount(0);
 
   // 첫 화면 기본 대상(대한민국)을 low_mentions true 로 바꾼 응답
@@ -265,5 +270,5 @@ test("홈 요약 제목: 대상 나라만 /countries/<코드> 링크, 국가 쌍
   }));
   await page.reload();
   await expect(title(HOME_TITLE)).toBeVisible({ timeout: DATA_TIMEOUT_MS });
-  await expect(linkAround(HOME_TITLE)).toHaveCount(0);
+  await expect(pageLink(HOME_TITLE)).toHaveCount(0);
 });
