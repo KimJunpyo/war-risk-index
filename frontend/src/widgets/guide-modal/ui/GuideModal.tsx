@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { STATUS_STYLE, WATCH_CRITERIA } from "@/entities/country";
+import { MAP_PING_STATUSES, MAP_SCORE_RAMP, MAP_SCORE_TICKS, STATUS_STYLE, WATCH_CRITERIA } from "@/entities/country";
 import { ADVISORY_LEVELS, CHECKLIST_SOURCE, SCORE_BANDS, type AdvisoryName } from "@/entities/guide";
 import { ScrollArea } from "@/shared/ui";
 
@@ -132,10 +132,18 @@ export function GuideModal({ open, onClose }: { open: boolean; onClose: () => vo
 
           <section>
             <h3 className="mb-2 font-semibold text-fg-strong">지도 상태</h3>
+            {/* 세계 지도 범례와 같은 색 띠·점(#148). 점은 전쟁 중·내전 중에만 */}
+            <div className="mb-2 text-xs text-fg-muted">
+              <div>나라 색 = 종합 점수(7일)</div>
+              <div className="mb-0.5 mt-1 h-2 w-48" style={{ background: MAP_SCORE_RAMP }} />
+              <div className="flex w-48 justify-between text-[10px]">
+                {MAP_SCORE_TICKS.map((v) => <span key={v}>{v}</span>)}
+              </div>
+            </div>
             <ul className="space-y-1 text-xs">
               {STATUS_KEYS.map((s) => (
                 <li key={s} className="flex gap-2">
-                  <i className="mt-1 inline-block h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_STYLE[s].color }} />
+                  <i className={`mt-1 inline-block h-2 w-2 shrink-0 rounded-full ${MAP_PING_STATUSES.includes(s) ? "bg-alarm" : ""}`} />
                   <span><b className="text-fg">{s}</b> · <span className="text-fg-muted">{WATCH_CRITERIA[s]}</span></span>
                 </li>
               ))}

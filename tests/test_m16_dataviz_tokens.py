@@ -46,7 +46,7 @@ DATAVIZ_TOKENS = (
     + [f"status-{t}{s}" for s in ("", "-fg", "-badge") for t in STATUSES]
     + [f"map-{n}" for n in (
         "bg", "ocean-center", "ocean-edge", "sphere", "graticule", "highlight", "border", "no-data",
-        "score-n25", "score-25", "score-50", "score-100", "score-150", "label", "label-muted",
+        "score-0", "score-50", "score-75", "score-100", "score-150", "label", "label-muted",
         "tooltip", "control", "control-hover")]
     + [f"chart-{n}" for n in (
         "war", "high", "grid", "daily", "weekly", "blended", "cursor",

@@ -43,7 +43,7 @@ export interface Country {
   low_mentions: boolean | null; // 최근 1년 하루 평균 언급이 기준 미만(판정은 build_country_index). 열이 생기기 전 데이터면 null
 }
 
-// color: 지도 점·빗금·범례 점(SVG fill·style 에 쓰는 CSS 변수), badge: 상태 배지 클래스. 색은 globals.css 의 --status-* 토큰
+// color: 상태 색(CSS 변수). #148 부터 지도·가이드 범례는 이 색 대신 빨간 점(--alarm, map-color.ts)을 쓴다, badge: 상태 배지 클래스. 색은 globals.css 의 --status-* 토큰
 export const STATUS_STYLE: Record<CountryStatus, { color: string; badge: string }> = {
   "전쟁 중": { color: "var(--status-war)", badge: "bg-status-war-badge/20 text-status-war-fg ring-status-war-badge/40" },
   "내전 중": { color: "var(--status-civil-war)", badge: "bg-status-civil-war-badge/20 text-status-civil-war-fg ring-status-civil-war-badge/40" },
