@@ -23,7 +23,7 @@ const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
 const CHART_NAME = "전쟁 가능성 지수 추이";
 const HISTORY = "지수 추이";
 const NEWS = "국방 뉴스";
-const THREATS = "⚡ 위협·경고 사건";
+const THREATS = "위협·경고 사건";
 const PAST = "과거 위기 때 점수";
 const ADVISORY_LABEL = "여행경보";
 const ADVISORY_LEVEL = /\d+\/\d+단계/; // 기관별 경보 항목의 "3/4단계"
@@ -134,7 +134,7 @@ async function open(page: Page, width: number, t: Target = KOREA) {
 async function waitPanels(page: Page) {
   await expect(panel(page, HISTORY).getByRole("img", { name: CHART_NAME, exact: true })).toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(panel(page, NEWS).getByRole("listitem").first()).toBeVisible({ timeout: DATA_TIMEOUT_MS });
-  await expect(panel(page, THREATS).getByText("최근 90일 하루별 보도량")).toBeVisible({ timeout: DATA_TIMEOUT_MS });
+  await expect(panel(page, THREATS).getByText("원문 제목과 다를 수 있습니다")).toBeVisible({ timeout: DATA_TIMEOUT_MS });
 }
 
 /** 대상별 위젯(대피소·공관 목록·과거 사례)까지 그려질 때까지 */

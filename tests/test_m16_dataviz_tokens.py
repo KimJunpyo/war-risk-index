@@ -23,7 +23,6 @@ CONVERTED = [
     SRC / "entities" / "risk-index" / "ui" / "RiskChart.tsx",
     SRC / "shared" / "lib" / "grade.ts",
     SRC / "entities" / "country" / "model" / "types.ts",
-    SRC / "entities" / "catalyst" / "ui" / "CatalystBars.tsx",
     SRC / "entities" / "catalyst" / "ui" / "CatalystItem.tsx",
     SRC / "entities" / "guide" / "model" / "guide.ts",
 ]
