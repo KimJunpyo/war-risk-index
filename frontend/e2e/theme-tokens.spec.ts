@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import world from "world-atlas/countries-50m.json";
 import { STATUS_STYLE, type Country, type CountryStatus } from "../src/entities/country/model/types";
 import { API_BASE_URL } from "../src/shared/config/env";
@@ -127,12 +127,13 @@ const DATAVIZ_TOKENS: [token: string, original: string][] = [
   ["text-map-graticule bg-map-graticule border-map-graticule decoration-map-graticule", "text-[#ffffff] bg-[#ffffff] border-[#ffffff] decoration-[#ffffff]"],
   ["text-map-highlight bg-map-highlight border-map-highlight decoration-map-highlight", "text-[#ffffff] bg-[#ffffff] border-[#ffffff] decoration-[#ffffff]"],
   ["text-map-border bg-map-border border-map-border decoration-map-border", "text-[#0a0f18] bg-[#0a0f18] border-[#0a0f18] decoration-[#0a0f18]"],
-  ["text-map-no-data bg-map-no-data border-map-no-data decoration-map-no-data", "text-[#1b2433] bg-[#1b2433] border-[#1b2433] decoration-[#1b2433]"],
-  ["text-map-score-n25 bg-map-score-n25 border-map-score-n25 decoration-map-score-n25", "text-[#10403c] bg-[#10403c] border-[#10403c] decoration-[#10403c]"],
-  ["text-map-score-25 bg-map-score-25 border-map-score-25 decoration-map-score-25", "text-[#1f6e58] bg-[#1f6e58] border-[#1f6e58] decoration-[#1f6e58]"],
-  ["text-map-score-50 bg-map-score-50 border-map-score-50 decoration-map-score-50", "text-[#b08c2e] bg-[#b08c2e] border-[#b08c2e] decoration-[#b08c2e]"],
-  ["text-map-score-100 bg-map-score-100 border-map-score-100 decoration-map-score-100", "text-[#e2543d] bg-[#e2543d] border-[#e2543d] decoration-[#e2543d]"],
-  ["text-map-score-150 bg-map-score-150 border-map-score-150 decoration-map-score-150", "text-[#ff2d55] bg-[#ff2d55] border-[#ff2d55] decoration-[#ff2d55]"],
+  // #148(명세 변경): 점수 없음·점수 기준점(0·50·75·100·150)은 시안 계열 다크 값
+  ["text-map-no-data bg-map-no-data border-map-no-data decoration-map-no-data", "text-[#141b26] bg-[#141b26] border-[#141b26] decoration-[#141b26]"],
+  ["text-map-score-0 bg-map-score-0 border-map-score-0 decoration-map-score-0", "text-[#2a3440] bg-[#2a3440] border-[#2a3440] decoration-[#2a3440]"],
+  ["text-map-score-50 bg-map-score-50 border-map-score-50 decoration-map-score-50", "text-[#3d4a57] bg-[#3d4a57] border-[#3d4a57] decoration-[#3d4a57]"],
+  ["text-map-score-75 bg-map-score-75 border-map-score-75 decoration-map-score-75", "text-[#a3683a] bg-[#a3683a] border-[#a3683a] decoration-[#a3683a]"],
+  ["text-map-score-100 bg-map-score-100 border-map-score-100 decoration-map-score-100", "text-[#e8590c] bg-[#e8590c] border-[#e8590c] decoration-[#e8590c]"],
+  ["text-map-score-150 bg-map-score-150 border-map-score-150 decoration-map-score-150", "text-[#ff9a5c] bg-[#ff9a5c] border-[#ff9a5c] decoration-[#ff9a5c]"],
   ["text-map-label bg-map-label border-map-label decoration-map-label", "text-[#e5e7eb] bg-[#e5e7eb] border-[#e5e7eb] decoration-[#e5e7eb]"],
   ["text-map-label-muted bg-map-label-muted border-map-label-muted decoration-map-label-muted", "text-[#9ca3af] bg-[#9ca3af] border-[#9ca3af] decoration-[#9ca3af]"],
   ["text-map-tooltip bg-map-tooltip border-map-tooltip decoration-map-tooltip", "text-neutral-900 bg-neutral-900 border-neutral-900 decoration-neutral-900"],
@@ -303,15 +304,14 @@ const STATUS_BADGE_BEFORE: Record<CountryStatus, string> = {
   "휴전·소강": "bg-sky-500/15 text-sky-300 ring-sky-500/30",
   "잦은 국방 이슈": "bg-orange-500/15 text-orange-300 ring-orange-500/30",
 };
-// 바꾸기 전 상태 점 hex(STATUS_STYLE.hex)
-const STATUS_HEX_BEFORE: Record<CountryStatus, string> = {
-  "전쟁 중": "#e879f9", "내전 중": "#a78bfa", "무력 충돌": "#fb7185", "휴전·소강": "#38bdf8", "잦은 국방 이슈": "#fb923c",
-};
-// 바꾸기 전 지도 점수 색(WorldMap COLOR_STOPS, NO_DATA)과 그 보간식
-const MAP_STOPS_BEFORE: [number, number[]][] = [
-  [-25, [16, 64, 60]], [25, [31, 110, 88]], [50, [176, 140, 46]], [100, [226, 84, 61]], [150, [255, 45, 85]],
+// #148(명세 변경, 설계 5-2): 지도 색은 종합 점수 0·50·75·100·150 기준점(globals.css 다크 --map-score-*)이고,
+// 상태 표식은 전쟁 중·내전 중의 빨간 점(다크 --alarm)뿐이다(빗금·다른 상태 점 없음)
+const MAP_STOPS: [number, number[]][] = [
+  [0, [42, 52, 64]], [50, [61, 74, 87]], [75, [163, 104, 58]], [100, [232, 89, 12]], [150, [255, 154, 92]],
 ];
-const MAP_NO_DATA_BEFORE = "#1b2433";
+const MAP_NO_DATA = "#141b26";
+const MAP_DOT = "#f47a6a";
+const PING_STATUSES = ["전쟁 중", "내전 중"];
 // 바꾸기 전 차트 선 hex(RiskChart): 24시간·일별 7일·종합, 100 기준선
 const CHART_BEFORE = { daily: "#94a3b8", weekly: "#60a5fa", blended: "#fbbf24", high: "#f87171" };
 const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
@@ -319,7 +319,7 @@ const CHART_NAME = "전쟁 가능성 지수 추이";
 const GUIDE_BUTTON = "점수 읽는 법";
 const KOREA_NUMERIC = "410"; // 첫 화면 기본 선택 나라(점수가 있음)
 const DATA_TIMEOUT_MS = 30_000;
-// 지도 채움 허용 차: 바꾸기 전은 채널을 정수로 반올림했고 지금은 color-mix 가 반올림하지 않는다(최대 0.5)
+// 지도 채움 허용 차: 기대값은 채널을 정수로 반올림하고 color-mix 는 반올림하지 않는다(최대 0.5)
 const MIX_TOLERANCE = 0.5 + 1e-6;
 // 차트 선은 굵기(stroke-width)로 가린다
 const WIDTH_BLENDED = 1.8;
@@ -329,12 +329,12 @@ const RING = "ring-1"; // ring 색은 굵기가 있어야 box-shadow 에 나온�
 
 const hexRgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
 
-/** 바꾸기 전 scoreColor(점수 → [r,g,b] 정수) */
-function scoreColorBefore(score: number): number[] {
-  const v = Math.max(MAP_STOPS_BEFORE[0][0], Math.min(MAP_STOPS_BEFORE.at(-1)![0], score));
-  const i = Math.max(0, MAP_STOPS_BEFORE.findIndex(([s]) => s >= v) - 1);
-  const [s0, c0] = MAP_STOPS_BEFORE[i];
-  const [s1, c1] = MAP_STOPS_BEFORE[Math.min(i + 1, MAP_STOPS_BEFORE.length - 1)];
+/** 지도 점수 색 기대값(점수 → [r,g,b] 정수, 기준점 사이 sRGB 선형 보간) */
+function scoreColorExpected(score: number): number[] {
+  const v = Math.max(MAP_STOPS[0][0], Math.min(MAP_STOPS.at(-1)![0], score));
+  const i = Math.max(0, MAP_STOPS.findIndex(([s]) => s >= v) - 1);
+  const [s0, c0] = MAP_STOPS[i];
+  const [s1, c1] = MAP_STOPS[Math.min(i + 1, MAP_STOPS.length - 1)];
   const t = s1 === s0 ? 0 : (v - s0) / (s1 - s0);
   return c0.map((c, k) => Math.round(c + (c1[k] - c) * t));
 }
@@ -353,7 +353,7 @@ async function openHome(page: Page) {
   await expect(page.getByText("불러오는 중")).toHaveCount(0, { timeout: DATA_TIMEOUT_MS });
 }
 
-/** 지도 위 상태 점(테두리 있는 쪽 원) [상태, 계산된 fill] */
+/** 지도 위 상태 점(퍼지는 고리 뒤의 채운 원) [상태, 계산된 fill] */
 const pointerFills = (page: Page) => page.getByRole("img", { name: MAP_NAME }).locator("g[data-status] circle:last-child")
   .evaluateAll((els) => els.map((e) => [e.parentElement!.dataset.status!, getComputedStyle(e).fill] as [string, string]));
 
@@ -373,7 +373,7 @@ test("등급·상태 배지 계산값 = 바꾸기 전 클래스(글자·바탕·
   expect(diffs, "계산값이 다른 배지(지금 / 바꾸기 전 · 속성)").toEqual([]);
 });
 
-test("지도 나라 채움·상태 점·차트 선 계산값 = 바꾸기 전 hex(#88)", async ({ page }) => {
+test("지도 나라 채움·전쟁·내전 점(#148)·차트 선 계산값(#88)", async ({ page }) => {
   const countries: Country[] = await (await page.request.get(`${API_BASE_URL}/api/countries`)).json();
   const korea = countries.find((c) => c.numeric === KOREA_NUMERIC);
   const score = korea?.latest.blended ?? korea?.latest.weekly;
@@ -384,26 +384,26 @@ test("지도 나라 채움·상태 점·차트 선 계산값 = 바꾸기 전 hex
   const index = (world.objects.countries.geometries as { id?: string }[]).findIndex((g) => g.id === KOREA_NUMERIC);
   const map = page.getByRole("img", { name: MAP_NAME });
   const lands = map.locator(":scope > g > g > path:first-child");
-  const expected = scoreColorBefore(score!);
+  const expected = scoreColorExpected(score!);
   await expect.poll(async () => {
     const got = channels(await lands.nth(index).evaluate((el) => getComputedStyle(el).fill));
     return got ? Math.max(...got.map((v, i) => Math.abs(v - expected[i]))) : Infinity;
   }, { message: `대한민국(점수 ${score}) 채움 ≈ rgb(${expected.join(", ")})` }).toBeLessThanOrEqual(MIX_TOLERANCE);
-  // 점수 없는 나라 면: 바꾸기 전 NO_DATA 와 정확히 같다
+  // 점수 없는 나라 면: --map-no-data 와 정확히 같다
   const noData = await lands.evaluateAll((els, want) =>
-    els.filter((e) => getComputedStyle(e).fill === want).length, hexRgb(MAP_NO_DATA_BEFORE));
-  expect(noData, `점수 없는 나라 채움 = ${hexRgb(MAP_NO_DATA_BEFORE)}`).toBeGreaterThan(0);
+    els.filter((e) => getComputedStyle(e).fill === want).length, hexRgb(MAP_NO_DATA));
+  expect(noData, `점수 없는 나라 채움 = ${hexRgb(MAP_NO_DATA)}`).toBeGreaterThan(0);
 
-  // 상태 점 5종: 지도 범례 점 = 바꾸기 전 hex, 지도 위 점(그 상태 나라가 있을 때) = 같은 값
-  const legend: Record<string, string> = await map.locator("xpath=ancestor::section[1]").evaluate((sec) =>
-    Object.fromEntries([...sec.querySelectorAll("span.inline-flex")].filter((s) => s.querySelector("i.rounded-full"))
-      .map((s) => [s.textContent!.replace("(빗금+점)", ""), getComputedStyle(s.querySelector("i.rounded-full")!).backgroundColor])));
-  for (const s of Object.keys(STATUS_HEX_BEFORE) as CountryStatus[]) {
-    expect.soft(legend[s], `지도 범례 점 ${s}`).toBe(hexRgb(STATUS_HEX_BEFORE[s]));
-  }
+  // 표식: 전쟁 중·내전 중 나라에만 점이 있고, 지도 범례 점과 지도 위 점이 모두 --alarm
+  const legendDot = await map.locator("xpath=..").locator("[data-legend] i.rounded-full")
+    .evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect.soft(legendDot, "지도 범례 점").toBe(hexRgb(MAP_DOT));
   const pointers = await pointerFills(page);
   expect(pointers.length, "지도 위 상태 점").toBeGreaterThan(0);
-  for (const [s, fill] of pointers) expect.soft(fill, `지도 위 점 ${s}`).toBe(hexRgb(STATUS_HEX_BEFORE[s as CountryStatus]));
+  for (const [s, fill] of pointers) {
+    expect.soft(PING_STATUSES, `점이 있는 상태 ${s}`).toContain(s);
+    expect.soft(fill, `지도 위 점 ${s}`).toBe(hexRgb(MAP_DOT));
+  }
 
   // 차트 선(종합은 v2 기간이 있을 때만 그려짐)과 100 기준선(점선)
   const chart = page.getByRole("img", { name: CHART_NAME });
@@ -417,18 +417,24 @@ test("지도 나라 채움·상태 점·차트 선 계산값 = 바꾸기 전 hex
   expect.soft(high, "100 기준선").toBe(hexRgb(CHART_BEFORE.high));
 });
 
-test("가이드 모달 '지도 상태' 범례 점 = 같은 상태의 지도 점 색(#88)", async ({ page }) => {
+// #148(명세 변경): 가이드 범례도 새 지도 표식(점수 색 띠, 전쟁·내전 빨간 점)을 쓴다
+test("가이드 모달 '지도 상태' 범례 = 지도 범례 색 띠·지도 위 점 색(#148)", async ({ page }) => {
   await openHome(page);
-  const pointers = Object.fromEntries(await pointerFills(page));
-  expect(Object.keys(pointers).length, "지도 위 상태 점").toBeGreaterThan(0);
+  const pointer = (await pointerFills(page))[0]?.[1];
+  expect(pointer, "지도 위 상태 점").toBeTruthy();
+  const ramp = (root: Locator) => root.locator("div[style]").first().evaluate((e) => getComputedStyle(e).backgroundImage);
+  const mapRamp = await ramp(page.getByRole("img", { name: MAP_NAME }).locator("xpath=..").locator("[data-legend]"));
+  expect(mapRamp, "지도 범례 색 띠").toMatch(/^linear-gradient/);
   await page.getByRole("button", { name: GUIDE_BUTTON, exact: true }).click();
   const section = page.getByRole("dialog").locator("section", { has: page.getByRole("heading", { name: "지도 상태" }) });
+  expect.soft(await ramp(section), "가이드 색 띠 = 지도 범례 색 띠").toBe(mapRamp);
   const dots: Record<string, string> = Object.fromEntries(await section.locator("li").evaluateAll((els) =>
     els.map((li) => [li.querySelector("b")!.textContent!, getComputedStyle(li.querySelector("i")!).backgroundColor])));
-  for (const s of Object.keys(STATUS_HEX_BEFORE) as CountryStatus[]) {
-    expect.soft(dots[s], `가이드 범례 점 ${s} = 바꾸기 전 hex`).toBe(hexRgb(STATUS_HEX_BEFORE[s]));
-    if (pointers[s]) expect.soft(dots[s], `가이드 범례 점 ${s} = 지도 위 점`).toBe(pointers[s]);
+  for (const s of Object.keys(dots)) {
+    if (PING_STATUSES.includes(s)) expect.soft(dots[s], `가이드 범례 점 ${s} = 지도 위 점`).toBe(pointer);
+    else expect.soft(dots[s], `가이드 범례 ${s}: 점 없음`).toMatch(/^(transparent|rgba\(0, 0, 0, 0\))$/);
   }
+  expect(Object.keys(dots), "가이드 상태 목록").toEqual(expect.arrayContaining(PING_STATUSES));
 });
 
 // #87(4-1): body 배경 빛을 --page-glow 토큰으로 옮겼다. #141(명세 변경): 시안 바탕은 단색이라 빛을 투명으로 바꿨다.

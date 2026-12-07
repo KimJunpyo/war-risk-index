@@ -148,12 +148,12 @@
   --map-graticule: #ffffff; /* 경위선(투명도 0.05 는 SVG 속성) */
   --map-highlight: #ffffff; /* 호버·선택한 나라 윤곽선 */
   --map-border: #0a0f18; /* 나라 경계선 */
-  --map-no-data: #1b2433; /* 점수 없는 나라 */
-  --map-score-n25: #10403c; /* 점수 -25 이하 */
-  --map-score-25: #1f6e58; /* 점수 25 */
-  --map-score-50: #b08c2e; /* 점수 50(평시) */
-  --map-score-100: #e2543d; /* 점수 100(+2σ) */
-  --map-score-150: #ff2d55; /* 점수 150 이상 */
+  --map-no-data: #141b26; /* 점수 없는 나라(#148: 바탕에 가장 가깝게) */
+  --map-score-0: #2a3440; /* 점수 0 이하(#148 시안 계열: 회색 → 회청 → 연주황 → 주황 → 진한 주황, 다크는 높을수록 밝게) */
+  --map-score-50: #3d4a57; /* 점수 50(평소) */
+  --map-score-75: #a3683a; /* 점수 75 */
+  --map-score-100: #e8590c; /* 점수 100(+2σ) */
+  --map-score-150: #ff9a5c; /* 점수 150 이상 */
   --map-label: #e5e7eb; /* 나라 이름(데이터 있음) */
   --map-label-muted: #9ca3af; /* 나라 이름(데이터 없음) */
   --map-tooltip: var(--color-neutral-900); /* bg-neutral-900/95 · 호버 툴팁 */
@@ -293,18 +293,18 @@
     --status-defense-issue-badge: var(--color-orange-500);
     /* 지도: 점수가 낮을수록 바탕에 묻히고 높을수록 짙게(다크의 "어두움 → 밝음"을 "옅음 → 짙음"으로 뒤집음) */
     --map-bg: var(--color-white);
-    --map-ocean-center: var(--color-sky-50);
-    --map-ocean-edge: var(--color-sky-100);
-    --map-sphere: var(--color-sky-200);
+    --map-ocean-center: #ffffff;
+    --map-ocean-edge: #ffffff;
+    --map-sphere: #c9ced3;
     --map-graticule: var(--color-black);
-    --map-highlight: var(--color-neutral-900);
+    --map-highlight: #15212b;
     --map-border: var(--color-white);
-    --map-no-data: var(--color-neutral-200);
-    --map-score-n25: var(--color-emerald-100);
-    --map-score-25: var(--color-emerald-300);
-    --map-score-50: var(--color-amber-400);
-    --map-score-100: var(--color-red-500);
-    --map-score-150: var(--color-rose-700);
+    --map-no-data: #f4f5f6;
+    --map-score-0: #dde2e7;
+    --map-score-50: #cdd5dd;
+    --map-score-75: #f2c38e;
+    --map-score-100: #e8590c;
+    --map-score-150: #8c2808;
     --map-label: var(--color-neutral-800);
     --map-label-muted: var(--color-neutral-600);
     --map-tooltip: var(--color-white);
@@ -430,18 +430,18 @@
   --status-defense-issue-badge: var(--color-orange-500);
   /* 지도: 점수가 낮을수록 바탕에 묻히고 높을수록 짙게(다크의 "어두움 → 밝음"을 "옅음 → 짙음"으로 뒤집음) */
   --map-bg: var(--color-white);
-  --map-ocean-center: var(--color-sky-50);
-  --map-ocean-edge: var(--color-sky-100);
-  --map-sphere: var(--color-sky-200);
+  --map-ocean-center: #ffffff;
+  --map-ocean-edge: #ffffff;
+  --map-sphere: #c9ced3;
   --map-graticule: var(--color-black);
-  --map-highlight: var(--color-neutral-900);
+  --map-highlight: #15212b;
   --map-border: var(--color-white);
-  --map-no-data: var(--color-neutral-200);
-  --map-score-n25: var(--color-emerald-100);
-  --map-score-25: var(--color-emerald-300);
-  --map-score-50: var(--color-amber-400);
-  --map-score-100: var(--color-red-500);
-  --map-score-150: var(--color-rose-700);
+  --map-no-data: #f4f5f6;
+  --map-score-0: #dde2e7;
+  --map-score-50: #cdd5dd;
+  --map-score-75: #f2c38e;
+  --map-score-100: #e8590c;
+  --map-score-150: #8c2808;
   --map-label: var(--color-neutral-800);
   --map-label-muted: var(--color-neutral-600);
   --map-tooltip: var(--color-white);
@@ -587,9 +587,9 @@
   --color-map-highlight: var(--map-highlight);
   --color-map-border: var(--map-border);
   --color-map-no-data: var(--map-no-data);
-  --color-map-score-n25: var(--map-score-n25);
-  --color-map-score-25: var(--map-score-25);
+  --color-map-score-0: var(--map-score-0);
   --color-map-score-50: var(--map-score-50);
+  --color-map-score-75: var(--map-score-75);
   --color-map-score-100: var(--map-score-100);
   --color-map-score-150: var(--map-score-150);
   --color-map-label: var(--map-label);

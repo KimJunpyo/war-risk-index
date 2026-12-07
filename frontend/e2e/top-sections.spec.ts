@@ -116,18 +116,10 @@ for (const width of WIDTHS) {
       });
     }
 
-    test("세계 지도: 토글 위치·주목 국가 배치", async ({ page }) => {
+    // #148(명세 변경, 설계 6절): "지도 색 기준" 토글을 뺐다. 토글이 없다는 검사는 world-map.spec.ts
+    test("세계 지도: 주목 국가 배치", async ({ page }) => {
       await open(page, width);
       const panel = mapPanel(page);
-      const heading = await box(panel.getByRole("heading", { name: "세계 지도", exact: true }));
-      const toggle = await box(panel.getByRole("radiogroup", { name: "지도 색 기준" }));
-      if (width >= MD) {
-        // 같은 줄: 세로 범위가 겹친다
-        expect(toggle.y).toBeLessThan(heading.bottom);
-        expect(heading.y).toBeLessThan(toggle.bottom);
-      } else {
-        expect(toggle.y, "토글이 제목 아래 줄").toBeGreaterThanOrEqual(heading.bottom);
-      }
 
       const svg = panel.getByRole("img", { name: MAP_NAME });
       const aside = panel.locator("aside");

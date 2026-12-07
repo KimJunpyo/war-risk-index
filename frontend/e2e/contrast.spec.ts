@@ -18,6 +18,7 @@ const DATA_TIMEOUT_MS = 30_000; // 데이터가 들어와 위젯이 그려지기
 const SEOUL = { latitude: 37.5665, longitude: 126.978 }; // 위치로 대피소 찾기용 좌표(서울시청)
 const OTHER_TAB = 1; // 고를 국가 쌍 탭(순서). 첫 화면 기본 대상(한국)은 쌍이 아니라 선택된 탭이 없음
 const HOME_COUNTRY = "대한민국"; // 첫 화면 기본 대상. 재외공관은 이 나라가 아닐 때만 나옴
+const TAIWAN_NUMERIC = "158"; // 작은 나라 고리 상태(#148)에서 지도로 고를 나라(ISO 숫자 코드)
 const GUIDE_NAME = "점수 읽는 법";
 const THEME_LABELS = ["시스템", "라이트", "다크"]; // 머리말 테마 전환 버튼 글자(#91)
 const CHART_NAME = "전쟁 가능성 지수 추이";
@@ -230,6 +231,14 @@ const STATES: State[] = [
         .locator("xpath=ancestor::*[.//a[starts-with(@href,'tel:')]][1]");
       await expect(embassy.locator("li").first(), "공관 목록이 있는 나라여야 재외공관 글자를 잴 수 있음")
         .toBeVisible({ timeout: DATA_TIMEOUT_MS });
+    },
+  },
+  {
+    // #148: 작은 나라를 지도에서 고르면 고리를 더 그린다. 고른 뒤 바뀐 글자(요약·이름표)를 잰다(고리 색은 아래 그래픽 대비)
+    name: "작은 나라 고리(대만)",
+    act: async (page) => {
+      await page.locator(`path[data-n="${TAIWAN_NUMERIC}"]`).first().dispatchEvent("click");
+      await expect(page.locator("circle[data-ring]"), "작은 나라 고리").toHaveCount(1);
     },
   },
   // 경보 상세(이슈 #104 /emergency/[alert]): 정적 페이지라 데이터를 기다리지 않는다. 사이렌 표시·대피소 링크가 있는 공습경보를 기본으로 잰다.
@@ -489,27 +498,31 @@ for (const theme of THEMES) test.describe(`강조색 토큰 대비(${theme}, #14
   });
 });
 
-// 이슈 #90(4-4): 라이트에서 그래픽 색이 바탕과 3:1 이상(WCAG 1.4.11). 지도 상태 점 5개·등급 글자 4개·차트 선 4개(일별 7일·종합·24시간·100 기준선).
+// 이슈 #90(4-4): 라이트에서 그래픽 색이 바탕과 3:1 이상(WCAG 1.4.11). 지도 표식·등급 글자 4개·차트 선 4개(일별 7일·종합·24시간·100 기준선).
+// #148(명세 변경): 지도 표식은 전쟁·내전 빨간 점과 퍼지는 고리(alarm), 고른 나라 테두리·작은 나라 고리(map-highlight),
+// 점수 색 띠의 높은 쪽(100·150). 띠의 0·50(평소)은 일부러 바탕에 묻히는 색이라 재지 않는다.
 // 토큰 색 자체를 잰다(SVG 속성 투명도는 빼고: 24시간 선 0.25·100 기준선 0.6 은 일부러 옅게 그린 보조 선).
 // 바탕: 페이지, 패널 면(페이지 위 bg-surface), 대화상자(가이드 모달 범례), 지도 바탕(지도 위 점의 테두리·이름표 바탕)
 const GRAPHIC_MIN = 3;
 const GRAPHIC_PROBE_ID = "graphic-probes";
 const GRAPHICS = [
-  "text-status-war", "text-status-civil-war", "text-status-armed-clash", "text-status-ceasefire", "text-status-defense-issue",
+  "text-alarm", "text-map-highlight", "text-map-score-100", "text-map-score-150",
   "text-grade-calm", "text-grade-tension", "text-grade-high", "text-grade-war",
   "text-chart-weekly", "text-chart-blended", "text-chart-daily", "text-chart-high",
 ];
 const GRAPHIC_BACKGROUNDS = [["bg-page"], ["bg-page", "bg-surface"], ["bg-overlay"], ["bg-map-bg"]];
 test.describe("그래픽 색 대비(light)", () => {
   test.use({ colorScheme: "light" });
-  test("지도 상태 색·등급 색·차트 선 색 / 페이지·패널·대화상자·지도 바탕 3:1 이상", async ({ page }) => {
+  test("지도 표식 색·등급 색·차트 선 색 / 페이지·패널·대화상자·지도 바탕 3:1 이상", async ({ page }) => {
     await page.goto("/");
     await page.locator("main").waitFor();
     // 바탕 묶음마다 겹친 div 안에 토큰 글자 색 탐침을 하나씩 둔다. 측정은 글자 대비와 같은 함수(조상 배경 합성)
     const { picked, unapplied } = await page.evaluate(({ id, graphics, backgrounds }) => {
       const root = document.body.appendChild(document.createElement("div"));
       root.id = id;
-      const inherited = getComputedStyle(root).color; // 토큰이 안 붙은 탐침의 글자 색(body 글자 색)
+      // 토큰이 안 붙은 탐침의 글자 색. map-highlight(라이트)가 body 글자 색과 같아 헛판정하지 않게 어떤 토큰과도 다른 색을 준다(#148)
+      root.style.color = "rgb(1, 2, 3)";
+      const inherited = getComputedStyle(root).color;
       const spans = backgrounds.flatMap((layers, b) => {
         const box = layers.reduce<HTMLElement>((parent, cls) => {
           const d = parent.appendChild(document.createElement("div"));
