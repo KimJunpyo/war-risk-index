@@ -438,6 +438,57 @@ for (const theme of THEMES) test.describe(`토큰 대비(${theme})`, () => {
   });
 });
 
+// 이슈 #141: 시안 강조색 토큰 대비(두 테마). 진한 주황(signal-strong)은 흰 글씨 버튼 바탕이자 흰 바탕 위 글씨라 흰색과 4.5:1,
+// 남색·안전 녹색·빨강 글자는 페이지·패널 면 위 4.5:1, 주황 채움(signal)은 그래픽이라 3:1.
+// 다크에서 signal-strong 글씨를 어두운 면에 얹는 것은 재지 않는다(흰색과 4.5:1 인 주황은 어두운 면과 4.5:1 이 될 수 없음, PR 표)
+const ACCENT_PROBE_ID = "accent-probes";
+const ACCENT_GRAPHIC_MIN = 3; // 그래픽(채움) 대비 기준(WCAG 1.4.11)
+const ACCENT_PROBES: { layers: string[]; cls: string; min: number }[] = [
+  { layers: ["bg-signal-strong"], cls: "text-white", min: MUTED_MIN },
+  { layers: ["bg-white"], cls: "text-signal-strong", min: MUTED_MIN },
+  ...["text-accent", "text-safe", "text-alarm"].flatMap((cls) => [
+    { layers: ["bg-page"], cls, min: MUTED_MIN }, { layers: ["bg-page", "bg-surface"], cls, min: MUTED_MIN }]),
+  { layers: ["bg-page"], cls: "text-signal", min: ACCENT_GRAPHIC_MIN },
+  { layers: ["bg-page", "bg-surface"], cls: "text-signal", min: ACCENT_GRAPHIC_MIN },
+];
+for (const theme of THEMES) test.describe(`강조색 토큰 대비(${theme}, #141)`, () => {
+  test.use({ colorScheme: theme });
+  test("signal-strong 과 흰색 4.5:1, accent·safe·alarm 글자 4.5:1, signal 채움 3:1", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("main").waitFor();
+    const { picked, unapplied } = await page.evaluate(({ id, probes }) => {
+      const root = document.body.appendChild(document.createElement("div"));
+      root.id = id;
+      const inherited = getComputedStyle(root).color;
+      const unapplied: string[] = [];
+      const picked = probes.map(({ layers, cls }, i) => {
+        const box = layers.reduce<HTMLElement>((parent, c) => {
+          const d = parent.appendChild(document.createElement("div"));
+          d.className = c;
+          if (getComputedStyle(d).backgroundColor === "rgba(0, 0, 0, 0)") unapplied.push(c);
+          return d;
+        }, root);
+        const s = box.appendChild(document.createElement("span"));
+        s.id = `${id}-${i}`;
+        s.className = cls;
+        s.textContent = "probe";
+        if (getComputedStyle(s).color === inherited) unapplied.push(cls);
+        return `#${s.id}`;
+      });
+      return { picked, unapplied: [...new Set(unapplied)] };
+    }, { id: ACCENT_PROBE_ID, probes: ACCENT_PROBES });
+    // 칠해지지 않은 탐침(CSS 에 없는 클래스)은 body 색이 되어 헛통과한다
+    expect(unapplied, "적용되지 않은 토큰 클래스").toEqual([]);
+    const r = await audit(page, `#${ACCENT_PROBE_ID}`, picked);
+    expect(r.picked.every(Boolean), "탐침 요소").toBe(true);
+    const failures = r.picked.flatMap((m, i) => {
+      const p = ACCENT_PROBES[i];
+      return m!.ratio >= p.min ? [] : [`${p.cls} / ${p.layers.join(">")} · ${m!.fg} / ${m!.bg} · ${m!.ratio.toFixed(2)} < ${p.min}`];
+    });
+    expect(failures, "기준 미달(토큰 / 바탕 · 색 / 합성한 바탕 · 대비 < 기준)").toEqual([]);
+  });
+});
+
 // 이슈 #90(4-4): 라이트에서 그래픽 색이 바탕과 3:1 이상(WCAG 1.4.11). 지도 상태 점 5개·등급 글자 4개·차트 선 4개(일별 7일·종합·24시간·100 기준선).
 // 토큰 색 자체를 잰다(SVG 속성 투명도는 빼고: 24시간 선 0.25·100 기준선 0.6 은 일부러 옅게 그린 보조 선).
 // 바탕: 페이지, 패널 면(페이지 위 bg-surface), 대화상자(가이드 모달 범례), 지도 바탕(지도 위 점의 테두리·이름표 바탕)

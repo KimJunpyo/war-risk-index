@@ -11,6 +11,9 @@ import { GRADE_STYLE, type Grade } from "../src/shared/lib/grade";
 // Tailwind v4 는 소스에 글자 그대로 있는 클래스만 만들어서 클래스 이름을 조립하지 않고 전체를 적는다.
 // 이 파일도 스캔 대상이라(기준 폴더 frontend, .gitignore 경로 제외) 여기 적은 클래스는 개발·배포 CSS 에 함께 들어간다.
 // 소스 쪽 계약(토큰 정의·Panel·SegmentedControl 팔레트 색 0건)은 tests/test_m13_tokens.py
+// #141(홈 개편 Q1 가, 명세 변경): 바탕·면·글자·선 토큰은 시안 값으로 바꿔 "원래 클래스와 같다" 계약이 끝났다.
+// 그 토큰들의 짝은 원래 팔레트 클래스 대신 새 값표(globals.css 다크 :root 의 hex)를 임의 값 클래스로 적는다. 나머지 짝은 그대로다.
+// 라이트 값표·모서리(radius 0)도 아래에서 잰다.
 
 // [토큰 클래스, 원래 클래스]. 두 목록은 같은 순서(글자·배경·테두리·밑줄)로 쓴다.
 // 이슈 표 24개 + track(SegmentedControl 바탕)·selected(선택된 버튼 바탕)·error(StatusText 오류 문구)
@@ -19,20 +22,20 @@ import { GRADE_STYLE, type Grade } from "../src/shared/lib/grade";
 // tests/test_m13_tokens.py TOKENS 와 같은 목록
 const TOKENS: [token: string, original: string][] = [
   ["text-page bg-page border-page decoration-page", "text-background bg-background border-background decoration-background"],
-  ["text-fg-strong bg-fg-strong border-fg-strong decoration-fg-strong", "text-white bg-white border-white decoration-white"],
-  ["text-fg-bright bg-fg-bright border-fg-bright decoration-fg-bright", "text-neutral-100 bg-neutral-100 border-neutral-100 decoration-neutral-100"],
-  ["text-fg bg-fg border-fg decoration-fg", "text-neutral-200 bg-neutral-200 border-neutral-200 decoration-neutral-200"],
-  ["text-fg-soft bg-fg-soft border-fg-soft decoration-fg-soft", "text-neutral-300 bg-neutral-300 border-neutral-300 decoration-neutral-300"],
-  ["text-fg-muted bg-fg-muted border-fg-muted decoration-fg-muted", "text-neutral-400 bg-neutral-400 border-neutral-400 decoration-neutral-400"],
-  ["text-link-line bg-link-line border-link-line decoration-link-line", "text-neutral-500 bg-neutral-500 border-neutral-500 decoration-neutral-500"],
-  ["text-surface bg-surface border-surface decoration-surface", "text-white/[0.03] bg-white/[0.03] border-white/[0.03] decoration-white/[0.03]"],
-  ["text-surface-inner bg-surface-inner border-surface-inner decoration-surface-inner", "text-white/[0.02] bg-white/[0.02] border-white/[0.02] decoration-white/[0.02]"],
+  ["text-fg-strong bg-fg-strong border-fg-strong decoration-fg-strong", "text-[#f5f7f9] bg-[#f5f7f9] border-[#f5f7f9] decoration-[#f5f7f9]"],
+  ["text-fg-bright bg-fg-bright border-fg-bright decoration-fg-bright", "text-[#edf1f4] bg-[#edf1f4] border-[#edf1f4] decoration-[#edf1f4]"],
+  ["text-fg bg-fg border-fg decoration-fg", "text-[#e5e7eb] bg-[#e5e7eb] border-[#e5e7eb] decoration-[#e5e7eb]"],
+  ["text-fg-soft bg-fg-soft border-fg-soft decoration-fg-soft", "text-[#c3cbd3] bg-[#c3cbd3] border-[#c3cbd3] decoration-[#c3cbd3]"],
+  ["text-fg-muted bg-fg-muted border-fg-muted decoration-fg-muted", "text-[#a8b3bd] bg-[#a8b3bd] border-[#a8b3bd] decoration-[#a8b3bd]"],
+  ["text-link-line bg-link-line border-link-line decoration-link-line", "text-[#6b7783] bg-[#6b7783] border-[#6b7783] decoration-[#6b7783]"],
+  ["text-surface bg-surface border-surface decoration-surface", "text-[#161e26] bg-[#161e26] border-[#161e26] decoration-[#161e26]"],
+  ["text-surface-inner bg-surface-inner border-surface-inner decoration-surface-inner", "text-[#1b242d] bg-[#1b242d] border-[#1b242d] decoration-[#1b242d]"],
   ["text-surface-hover bg-surface-hover border-surface-hover decoration-surface-hover", "text-white/10 bg-white/10 border-white/10 decoration-white/10"],
-  ["text-field bg-field border-field decoration-field", "text-neutral-900 bg-neutral-900 border-neutral-900 decoration-neutral-900"],
-  ["text-overlay bg-overlay border-overlay decoration-overlay", "text-neutral-950 bg-neutral-950 border-neutral-950 decoration-neutral-950"],
-  ["text-line bg-line border-line decoration-line", "text-white/10 bg-white/10 border-white/10 decoration-white/10"],
-  ["text-line-strong bg-line-strong border-line-strong decoration-line-strong", "text-white/15 bg-white/15 border-white/15 decoration-white/15"],
-  ["text-line-soft bg-line-soft border-line-soft decoration-line-soft", "text-white/5 bg-white/5 border-white/5 decoration-white/5"],
+  ["text-field bg-field border-field decoration-field", "text-[#111820] bg-[#111820] border-[#111820] decoration-[#111820]"],
+  ["text-overlay bg-overlay border-overlay decoration-overlay", "text-[#161e26] bg-[#161e26] border-[#161e26] decoration-[#161e26]"],
+  ["text-line bg-line border-line decoration-line", "text-[#2f3a45] bg-[#2f3a45] border-[#2f3a45] decoration-[#2f3a45]"],
+  ["text-line-strong bg-line-strong border-line-strong decoration-line-strong", "text-[#46535f] bg-[#46535f] border-[#46535f] decoration-[#46535f]"],
+  ["text-line-soft bg-line-soft border-line-soft decoration-line-soft", "text-[#232c35] bg-[#232c35] border-[#232c35] decoration-[#232c35]"],
   ["text-danger bg-danger border-danger decoration-danger", "text-rose-300 bg-rose-300 border-rose-300 decoration-rose-300"],
   ["text-warning bg-warning border-warning decoration-warning", "text-amber-300 bg-amber-300 border-amber-300 decoration-amber-300"],
   ["text-success bg-success border-success decoration-success", "text-emerald-300 bg-emerald-300 border-emerald-300 decoration-emerald-300"],
@@ -45,7 +48,7 @@ const TOKENS: [token: string, original: string][] = [
   ["text-track bg-track border-track decoration-track", "text-white/5 bg-white/5 border-white/5 decoration-white/5"],
   ["text-selected bg-selected border-selected decoration-selected", "text-white/15 bg-white/15 border-white/15 decoration-white/15"],
   ["text-error bg-error border-error decoration-error", "text-red-400 bg-red-400 border-red-400 decoration-red-400"],
-  ["text-page-glow bg-page-glow border-page-glow decoration-page-glow", "text-[rgba(59,130,246,0.08)] bg-[rgba(59,130,246,0.08)] border-[rgba(59,130,246,0.08)] decoration-[rgba(59,130,246,0.08)]"],
+  // page-glow 는 #141 부터 투명이라 바탕 탐침이 클래스 없는 탐침과 같아 "적용 안 됨"으로 보인다. 아래 "body 배경 그라데이션 빛" 테스트가 잰다
   ["text-pill bg-pill border-pill decoration-pill", "text-white/[0.04] bg-white/[0.04] border-white/[0.04] decoration-white/[0.04]"],
   ["text-live-on bg-live-on border-live-on decoration-live-on", "text-red-500 bg-red-500 border-red-500 decoration-red-500"],
   ["text-live-stale bg-live-stale border-live-stale decoration-live-stale", "text-amber-400 bg-amber-400 border-amber-400 decoration-amber-400"],
@@ -65,6 +68,27 @@ const TOKENS: [token: string, original: string][] = [
   ["text-case-calm-badge bg-case-calm-badge border-case-calm-badge decoration-case-calm-badge", "text-sky-500 bg-sky-500 border-sky-500 decoration-sky-500"],
   ["text-case-calm-fg bg-case-calm-fg border-case-calm-fg decoration-case-calm-fg", "text-sky-300 bg-sky-300 border-sky-300 decoration-sky-300"],
   ["text-case-same bg-case-same border-case-same decoration-case-same", "text-amber-500 bg-amber-500 border-amber-500 decoration-amber-500"],
+  // #141 새 토큰(시안 강조색)
+  ["text-accent bg-accent border-accent decoration-accent", "text-[#8eb2e8] bg-[#8eb2e8] border-[#8eb2e8] decoration-[#8eb2e8]"],
+  ["text-signal bg-signal border-signal decoration-signal", "text-[#e8590c] bg-[#e8590c] border-[#e8590c] decoration-[#e8590c]"],
+  ["text-signal-strong bg-signal-strong border-signal-strong decoration-signal-strong", "text-[#c2410c] bg-[#c2410c] border-[#c2410c] decoration-[#c2410c]"],
+  ["text-safe bg-safe border-safe decoration-safe", "text-[#4cc38a] bg-[#4cc38a] border-[#4cc38a] decoration-[#4cc38a]"],
+  ["text-alarm bg-alarm border-alarm decoration-alarm", "text-[#f47a6a] bg-[#f47a6a] border-[#f47a6a] decoration-[#f47a6a]"],
+];
+// #141 라이트 값표(시안 hex, 설계 7절). 바탕·종이·글자·흐린 글자·선·옅은 칸과 새 토큰
+const LIGHT_TOKENS: [token: string, original: string][] = [
+  ["text-page bg-page border-page decoration-page", "text-[#eef0f2] bg-[#eef0f2] border-[#eef0f2] decoration-[#eef0f2]"],
+  ["text-surface bg-surface border-surface decoration-surface", "text-[#ffffff] bg-[#ffffff] border-[#ffffff] decoration-[#ffffff]"],
+  ["text-fg bg-fg border-fg decoration-fg", "text-[#15212b] bg-[#15212b] border-[#15212b] decoration-[#15212b]"],
+  ["text-fg-strong bg-fg-strong border-fg-strong decoration-fg-strong", "text-[#15212b] bg-[#15212b] border-[#15212b] decoration-[#15212b]"],
+  ["text-fg-muted bg-fg-muted border-fg-muted decoration-fg-muted", "text-[#55616b] bg-[#55616b] border-[#55616b] decoration-[#55616b]"],
+  ["text-line bg-line border-line decoration-line", "text-[#c9ced3] bg-[#c9ced3] border-[#c9ced3] decoration-[#c9ced3]"],
+  ["text-surface-inner bg-surface-inner border-surface-inner decoration-surface-inner", "text-[#f1f3f5] bg-[#f1f3f5] border-[#f1f3f5] decoration-[#f1f3f5]"],
+  ["text-accent bg-accent border-accent decoration-accent", "text-[#1b3a6b] bg-[#1b3a6b] border-[#1b3a6b] decoration-[#1b3a6b]"],
+  ["text-signal bg-signal border-signal decoration-signal", "text-[#e8590c] bg-[#e8590c] border-[#e8590c] decoration-[#e8590c]"],
+  ["text-signal-strong bg-signal-strong border-signal-strong decoration-signal-strong", "text-[#c2410c] bg-[#c2410c] border-[#c2410c] decoration-[#c2410c]"],
+  ["text-safe bg-safe border-safe decoration-safe", "text-[#1e7a46] bg-[#1e7a46] border-[#1e7a46] decoration-[#1e7a46]"],
+  ["text-alarm bg-alarm border-alarm decoration-alarm", "text-[#b42318] bg-[#b42318] border-[#b42318] decoration-[#b42318]"],
 ];
 // 이슈 #88(4-2) 데이터 시각화 토큰. 원래 값이 TS hex 였던 토큰은 임의 값 클래스(text-[#e879f9])와 비교한다.
 // tests/test_m16_dataviz_tokens.py DATAVIZ_TOKENS 와 같은 목록(globals.css "데이터 시각화 색 토큰" 블록 순서)
@@ -149,10 +173,12 @@ const DATAVIZ_MODIFIED: [token: string, original: string][] = [
   ["bg-chart-daily-key/40 bg-chart-war-key/30 bg-map-tooltip/95 bg-map-control/80",
     "bg-slate-400/40 bg-fuchsia-400/30 bg-neutral-900/95 bg-neutral-900/80"],
 ];
-// 4-3(#89) 투명도 수식어를 붙여 쓰는 곳(바꾸기 전 클래스와 짝)
+// 4-3(#89) 투명도 수식어를 붙여 쓰는 곳(바꾸기 전 클래스와 짝).
+// #141: bg-overlay/95 짝은 뺐다. overlay 값이 hex 가 되어 짝을 hex 임의 값으로 적으면 Tailwind 가 빌드 때 lab() 으로 바꿔
+// 계산값 문자열(토큰 쪽은 oklab())이 달라진다. overlay 값은 TOKENS 가, 투명도 수식어 동작은 나머지 짝이 잰다
 const WIDGET_MODIFIED: [token: string, original: string][] = [
-  ["bg-overlay/95 bg-catalyst-ultimatum-badge/10 bg-case-war-bar/70 bg-case-calm-bar/70",
-    "bg-neutral-950/95 bg-red-500/10 bg-rose-400/70 bg-sky-400/70"],
+  ["bg-catalyst-ultimatum-badge/10 bg-case-war-bar/70 bg-case-calm-bar/70",
+    "bg-red-500/10 bg-rose-400/70 bg-sky-400/70"],
   ["bg-case-same/10 border-case-same/30 bg-case-war-badge/15 border-case-war-badge/30 bg-case-calm-badge/15 border-case-calm-badge/30",
     "bg-amber-500/10 border-amber-500/30 bg-rose-500/15 border-rose-500/30 bg-sky-500/15 border-sky-500/30"],
 ];
@@ -197,11 +223,62 @@ async function expectSameAsOriginal(page: Page, rows: [token: string, original: 
   expect.soft(diffs, "계산값이 다른 쌍(토큰 / 원래 · 속성: 토큰 값 ≠ 원래 값)").toEqual([]);
 }
 
-test("토큰 클래스의 다크 계산값 = 원래 팔레트 클래스(글자·배경·테두리·밑줄 색)", async ({ page }) => {
+test("토큰 클래스의 다크 계산값 = 원래 팔레트 클래스·#141 값표(글자·배경·테두리·밑줄 색)", async ({ page }) => {
   await page.goto("/");
   await page.locator("main").waitFor();
   await expectSameAsOriginal(page, [...TOKENS, ...WIDGET_MODIFIED]);
 });
+
+test.describe("라이트 값표(#141)", () => {
+  test.use({ colorScheme: "light" });
+  test("토큰 클래스의 라이트 계산값 = 시안 hex, body 바탕·글자와 Panel 면", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("main").waitFor();
+    await expectSameAsOriginal(page, LIGHT_TOKENS);
+    // 공용 Panel(shared/ui Panel.tsx)은 section.bg-surface. 데이터를 받은 뒤 그려진다
+    const panel = page.locator("main section.bg-surface").first();
+    await panel.waitFor({ timeout: DATA_TIMEOUT_MS });
+    const look = await page.evaluate(() => ({
+      bg: getComputedStyle(document.body).backgroundColor,
+      color: getComputedStyle(document.body).color,
+    }));
+    expect(look).toEqual({ bg: "rgb(238, 240, 242)", color: "rgb(21, 33, 43)" });
+    expect(await panel.evaluate((e) => getComputedStyle(e).backgroundColor), "Panel 면").toBe("rgb(255, 255, 255)");
+  });
+});
+
+// #141 모서리: rounded-xs~4xl·rounded 를 0 으로 덮어써 Panel·버튼·입력 칸·배지가 각지다. rounded-full(점·고리)만 둥글다.
+// 화면의 모든 요소를 보고, 계산된 모서리가 0 이 아닌 요소는 rounded-full 을 단 것뿐이어야 한다
+const RADIUS_PATHS = ["/", "/countries/UKR", "/emergency"];
+for (const path of RADIUS_PATHS) {
+  test(`모서리 0(rounded-full 만 둥긂): ${path}`, async ({ page }) => {
+    await page.goto(path);
+    await page.locator("main").waitFor();
+    await expect(page.getByText("불러오는 중")).toHaveCount(0, { timeout: DATA_TIMEOUT_MS });
+    const r = await page.evaluate(() => {
+      const els = [...document.querySelectorAll("body *")].filter((e) => !(e instanceof SVGElement));
+      const round = (e: Element) => {
+        const cs = getComputedStyle(e);
+        return [cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius]
+          .some((v) => parseFloat(v) > 0);
+      };
+      const full = (e: Element) => e.classList.contains("rounded-full");
+      // rounded-full 이 아닌 rounded 계열 클래스(rounded, rounded-lg, rounded-t-sm …)
+      const themed = (e: Element) => [...e.classList].some((c) => /^(?:[\w-]+:)*rounded(?:-|$)/.test(c) && !/rounded-(?:full|none)$/.test(c));
+      const name = (e: Element) => `${e.tagName.toLowerCase()}.${[...e.classList].join(".")}`.slice(0, 120);
+      return {
+        rounded: els.filter((e) => round(e) && !full(e)).map(name),
+        themed: els.filter(themed).length,
+        flatFull: els.filter((e) => full(e) && !round(e) && e.getBoundingClientRect().width > 0).map(name),
+        full: els.filter(full).length,
+      };
+    });
+    expect(r.themed, "rounded 계열 클래스를 단 요소(0건이면 헛통과)").toBeGreaterThan(0);
+    expect.soft(r.rounded, "모서리가 0 이 아닌 요소(rounded-full 제외)").toEqual([]);
+    if (path === "/") expect(r.full, "rounded-full 요소(LIVE 점 등)").toBeGreaterThan(0);
+    expect.soft(r.flatFull, "모서리가 0 인 rounded-full 요소").toEqual([]);
+  });
+}
 
 test("데이터 시각화 토큰의 다크 계산값 = 바꾸기 전 hex·팔레트 값(#88)", async ({ page }) => {
   await page.goto("/");
@@ -353,19 +430,23 @@ test("가이드 모달 '지도 상태' 범례 점 = 같은 상태의 지도 점 
   }
 });
 
-// #87(4-1): body 배경 빛을 --page-glow 토큰으로 옮겼다. 바꾸기 전 값 rgba(59, 130, 246, 0.08) 그대로 계산돼야 한다
-const PAGE_GLOW_BEFORE = "rgba(59, 130, 246, 0.08)";
+// #87(4-1): body 배경 빛을 --page-glow 토큰으로 옮겼다. #141(명세 변경): 시안 바탕은 단색이라 빛을 투명으로 바꿨다.
+// 그라데이션의 색 멈춤이 모두 알파 0 이어야 한다(투명은 브라우저에 따라 transparent 또는 rgba(…, 0)로 나온다)
+const COLOR_STOP = /rgba?\([^)]*\)|transparent/g;
+const transparentStop = (c: string) => c === "transparent" || /,\s*0\)$/.test(c);
 
-test("body 배경 그라데이션 빛 = 바꾸기 전 값(#87)", async ({ page }) => {
+test("body 배경 그라데이션 빛 = 투명(#141)", async ({ page }) => {
   await page.goto("/");
   await page.locator("main").waitFor();
   const image = await page.evaluate(() => getComputedStyle(document.body).backgroundImage);
-  expect(image, "body background-image").toContain(PAGE_GLOW_BEFORE);
+  const stops = image.match(COLOR_STOP) ?? [];
+  expect(stops.length, `body background-image 색 멈춤: ${image}`).toBeGreaterThan(0);
+  expect(stops.filter((c) => !transparentStop(c)), `body background-image: ${image}`).toEqual([]);
 });
 
 // --- #90(4-4) 라이트 쪽 탐침: 시스템 설정을 따르고, data-theme 이 그것을 이긴다 ---
 const DARK_PAGE = "rgb(7, 9, 13)"; // 다크 페이지 바탕 #07090d(바꾸기 전 값 그대로)
-const LIGHT_PAGE_CLASS = "bg-neutral-100"; // 라이트 페이지 바탕(globals.css 라이트 블록 --background)
+const LIGHT_PAGE_CLASS = "bg-[#eef0f2]"; // 라이트 페이지 바탕(globals.css 라이트 블록 --background, #141 값표)
 
 /** body 바탕색·html color-scheme 계산값과, 라이트 페이지 바탕 클래스를 붙인 탐침의 바탕색 */
 const themeLook = (page: Page) => page.evaluate((cls) => {
@@ -403,8 +484,9 @@ for (const [system, forced, expected] of [
   });
 }
 
-test("theme-color 메타가 라이트·다크 media 로 둘(#90)", async ({ page }) => {
+test("theme-color 메타가 라이트·다크 media 로 둘(#90), 값은 페이지 바탕(#141)", async ({ page }) => {
   await page.goto("/");
-  const metas = await page.locator('meta[name="theme-color"]').evaluateAll((els) => els.map((e) => e.getAttribute("media")));
-  expect(metas.sort()).toEqual(["(prefers-color-scheme: dark)", "(prefers-color-scheme: light)"]);
+  const metas = await page.locator('meta[name="theme-color"]').evaluateAll((els) =>
+    els.map((e) => [e.getAttribute("media"), e.getAttribute("content")?.toLowerCase()]));
+  expect(metas.sort()).toEqual([["(prefers-color-scheme: dark)", "#07090d"], ["(prefers-color-scheme: light)", "#eef0f2"]]);
 });
