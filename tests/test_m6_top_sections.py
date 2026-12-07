@@ -1,8 +1,8 @@
 """M6 이슈 #21(2-1 상단 영역 반응형) 프론트 소스 인수 테스트.
 
 계약 (구현은 이 계약을 따른다, plan.md 5-2 헤더~국가 쌍 탭 행)
-- HomePage.tsx 헤더: 제목 text-xl md:text-2xl, 한 줄(flex-nowrap). 가이드 버튼 aria-label 은 "가이드 · 여행경보 단계",
-  " · 여행경보 단계" 부분은 hidden md:inline 으로 md 이상에서만 보인다.
+- HomePage.tsx 헤더: 제목 text-2xl md:text-3xl(#146 시안 24·30px). 가이드 버튼은 모든 폭에서 글자 그대로 "점수 읽는 법"
+  (#146 에서 "가이드 · 여행경보 단계"·md 미만 "가이드"만 보이던 계약을 바꿈).
 - Panel.tsx: header 가 기본 flex-col(action 이 제목 아래 줄), md:flex-row 로 같은 줄.
 - WorldMap.tsx: 그리드 lg:grid-cols-[minmax(0,1fr)_260px] / xl:grid-cols-[minmax(0,1fr)_300px],
   주목 국가 목록 max-h-[320px](lg 미만), md:grid-cols-2(md~lg 2열), 예전 max-h-[380px] 제거, ScrollArea 유지.
@@ -22,7 +22,7 @@ PANEL = SRC / "shared" / "ui" / "Panel.tsx"
 WORLD_MAP = SRC / "widgets" / "world-map" / "ui" / "WorldMap.tsx"
 WEEKLY = SRC / "widgets" / "weekly-movers" / "ui" / "WeeklyMovers.tsx"
 PAIR_TABS = SRC / "features" / "select-pair" / "ui" / "PairTabs.tsx"
-GUIDE_NAME = "가이드 · 여행경보 단계"
+GUIDE_NAME = "점수 읽는 법"
 BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 LINE_COMMENT = re.compile(r"(?<![:\"'`])//.*")
 TOKEN = re.compile(r"[\w:\[\]().,/-]+")
@@ -52,14 +52,14 @@ def _header(code: str) -> str:
 def test_header_title_size() -> None:
     h1 = re.search(r"<h1\b[^>]*>", _header(_code(HOME)))
     assert h1, "헤더에 h1 없음"
-    assert {"text-xl", "md:text-2xl"} <= set(TOKEN.findall(h1.group(0)))
+    assert {"text-2xl", "md:text-3xl"} <= set(TOKEN.findall(h1.group(0)))
 
 
 def test_header_guide_button_accessible_name() -> None:
     header = _header(_code(HOME))
-    assert f'aria-label="{GUIDE_NAME}"' in header
-    # 좁은 폭에서는 "가이드"만, md 이상에서 뒷부분 표시
-    assert re.search(r'className="hidden md:inline"[^>]*>\s*·\s*여행경보 단계', header)
+    # 글자가 곧 접근 이름(모든 폭에서 보임, aria-label 로 덮지 않음)
+    assert re.search(r">\s*" + GUIDE_NAME + r"\s*</button>", header)
+    assert "aria-label" not in header
 
 
 def test_panel_action_wraps_below_title() -> None:

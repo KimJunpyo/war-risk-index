@@ -61,36 +61,35 @@ export function HomePage() {
 
   return (
     <main className="mx-auto w-full max-w-page px-4 py-6 md:px-6 md:py-8 lg:px-8">
-      <header className="mb-6 animate-fade-up">
-        <div className="flex items-center gap-2 md:gap-3">
-          <h1 className="shrink-0 text-xl font-bold tracking-tight text-fg-strong md:text-2xl">전쟁 가능성 지수</h1>
-          <LiveBadge />
-          {/* 좁은 폭(md 미만)에서는 아이콘만 보이고 글자는 스크린리더에 남겨, 접근 가능한 이름은 모든 폭에서 "비상 대비" */}
+      {/* 머리말(#146, 시안 header.top): lg 미만은 제목·설명 아래 버튼 줄, lg 이상은 버튼 줄을 오른쪽 아래에 맞춤. 아래 2px 글자색 선 */}
+      <header className="mb-6 flex animate-fade-up flex-col gap-3 border-b-2 border-fg pb-3.5 lg:flex-row lg:items-end lg:gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 md:gap-3">
+            <h1 className="shrink-0 text-2xl font-bold tracking-tight text-fg-strong md:text-3xl">전쟁 가능성 지수</h1>
+            <LiveBadge />
+          </div>
+          {/* 시안은 좁은 폭에서 숨기지만 "전쟁 예측이 아님"을 남기려고 모든 폭에서 보인다(설계 3절 반목표) */}
+          <p className="mt-1 max-w-prose text-sm text-fg-muted">
+            나라마다 갈등 뉴스가 평소보다 얼마나 늘었는지 점수로 보여 줍니다. 50점이 평소, 100점은 평소보다 크게 많은 상태이며
+            전쟁 예측은 아닙니다.
+          </p>
+        </div>
+        {/* 버튼은 모든 폭에서 높이 40px(손가락 크기). 테마 전환(#91)은 버튼 옆, 좁은 폭에서 자리가 모자라면 다음 줄로 */}
+        <div className="flex shrink-0 flex-wrap items-center gap-2 lg:ml-auto">
           <Link
             href="/emergency"
-            className="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full border border-line-strong p-1 text-xs text-fg-soft transition hover:bg-surface-hover md:px-3"
+            className="inline-flex h-10 items-center border border-signal-strong bg-signal-strong px-3.5 text-sm font-semibold text-on-signal transition hover:opacity-90"
           >
-            {/* 경광등 아이콘 */}
-            <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4.5 12.5v-3a3.5 3.5 0 0 1 7 0v3M2.5 12.5h11M8 2v1.5M3.4 4.4l1 1M12.6 4.4l-1 1" />
-            </svg>
-            <span className="max-md:sr-only">비상 대비</span>
+            비상 대비
           </Link>
-          {/* 좁은 폭에서는 "가이드"만 보이고, 접근 가능한 이름은 모든 폭에서 같음 */}
           <button
             onClick={() => setGuideOpen(true)}
-            aria-label="가이드 · 여행경보 단계"
-            className="shrink-0 rounded-full border border-line-strong px-3 py-1 text-xs text-fg-soft transition hover:bg-surface-hover"
+            className="inline-flex h-10 items-center border border-fg bg-surface px-3.5 text-sm font-semibold text-fg transition hover:bg-surface-hover"
           >
-            가이드<span className="hidden md:inline"> · 여행경보 단계</span>
+            점수 읽는 법
           </button>
+          <ThemeSwitch />
         </div>
-        {/* 테마 전환(#91): 첫 줄은 좁은 폭에서 자리가 없어 설명 오른쪽에 띄운다(설명이 옆으로 감싸 흐름) */}
-        <ThemeSwitch className="float-right ml-3" />
-        <p className="mt-1 text-sm text-fg-muted">
-          나라·국가 쌍의 갈등 뉴스가 평소 대비 얼마나 튀었는지를 점수화합니다. 100점 = 평시 대비 +2σ.
-          높은 점수는 위험이 크다는 뜻이며 개전 예측이 아닙니다.
-        </p>
       </header>
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
 

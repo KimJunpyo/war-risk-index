@@ -315,7 +315,7 @@ const MAP_NO_DATA_BEFORE = "#1b2433";
 const CHART_BEFORE = { daily: "#94a3b8", weekly: "#60a5fa", blended: "#fbbf24", high: "#f87171" };
 const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
 const CHART_NAME = "전쟁 가능성 지수 추이";
-const GUIDE_BUTTON = "가이드 · 여행경보 단계";
+const GUIDE_BUTTON = "점수 읽는 법";
 const KOREA_NUMERIC = "410"; // 첫 화면 기본 선택 나라(점수가 있음)
 const DATA_TIMEOUT_MS = 30_000;
 // 지도 채움 허용 차: 바꾸기 전은 채널을 정수로 반올림했고 지금은 color-mix 가 반올림하지 않는다(최대 0.5)
