@@ -3,19 +3,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { articleHost, articleLink } from "./article-link.ts";
+import { articleLink } from "./article-link.ts";
 
 test("http·https 주소는 언론사 도메인(www. 뺌)을 돌려준다", () => {
-  assert.equal(articleHost("https://www.aol.com/articles/house-votes"), "aol.com");
-  assert.equal(articleHost("http://whbl.com/2026/12/03/osce"), "whbl.com");
-});
-
-test("주소가 없거나 http·https 가 아니면 링크를 만들지 않는다", () => {
-  assert.equal(articleHost(null), null);
-  assert.equal(articleHost(""), null);
-  assert.equal(articleHost("javascript:alert(1)"), null); // 외부 입력이라 스킴을 거른다
-  assert.equal(articleHost("data:text/html,hi"), null);
-  assert.equal(articleHost("not a url"), null);
+  assert.equal(articleLink("https://www.aol.com/articles/house-votes")?.host, "aol.com");
+  assert.equal(articleLink("http://whbl.com/2026/12/03/osce")?.host, "whbl.com");
 });
 
 test("주소 경로(slug)에서 기사 제목을 뽑는다", () => {
@@ -57,7 +49,7 @@ test("쿼리 문자열의 단어는 제목에 넣지 않는다", () => {
   assert.equal(articleLink("https://example.com/x?title=big-army-news-today")?.title, null);
 });
 
-test("주소가 없거나 http·https 가 아니면 null", () => {
+test("주소가 없거나 http·https 가 아니면 null(외부 입력이라 스킴을 거른다)", () => {
   for (const url of [null, "", "javascript:alert(1)", "data:text/html,hi", "not a url"]) {
     assert.equal(articleLink(url), null);
   }
