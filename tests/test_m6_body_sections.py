@@ -9,7 +9,8 @@
 - HomePage.tsx 패널 그리드: 오른쪽 열 lg 360px, xl 400px (lg:grid-cols-[…_360px], xl:grid-cols-[…_400px]).
 - CatalystPanel 은 두 열을 차지하지 않는다(감싸는 요소·prop 포함 col-span-2 없음).
 - ActionGuide 항목 열 수를 부모 배치로 바꿀 수단: 새 prop(HomePage 가 넘김) 또는 컨테이너 쿼리(@container + @…:grid-cols-2).
-- 여행경보 줄(kr_mofa 정렬이 있는 .tsx): md 미만에서만 보이는 기관별 목록 ul > li, 외교부 맨 앞 정렬 유지.
+- 여행경보 줄(kr_mofa 정렬이 있는 .tsx): 기관별 목록 ul > li, 외교부 맨 앞 정렬 유지.
+  #147(설계 6절, 명세 변경): 요약 패널(SummaryPanel.tsx)은 모든 폭에서 기관마다 한 줄(md 미만에서만 목록 → 모든 폭 목록).
 """
 
 import re
@@ -21,6 +22,7 @@ HOME = SRC / "views" / "home" / "ui" / "HomePage.tsx"
 NEWS_FEED = SRC / "widgets" / "news-feed" / "ui" / "NewsFeed.tsx"
 CATALYST = SRC / "widgets" / "catalyst-panel" / "ui" / "CatalystPanel.tsx"
 ACTION_GUIDE = SRC / "entities" / "guide" / "ui" / "ActionGuide.tsx"
+SUMMARY_PANEL = SRC / "widgets" / "summary-panel" / "ui" / "SummaryPanel.tsx"
 NEWS_MAX_H = [480, 560, 720]  # 기본·md·lg 이상
 RIGHT_COL_W = {"lg": 360, "xl": 400}
 ACTION_GUIDE_PROPS = {"score", "status", "onMore"}  # 이슈 전부터 있던 prop
@@ -81,8 +83,10 @@ def test_action_guide_columns_adjustable() -> None:
     assert by_prop or by_container, "화면 폭(md:)만으로 열 수를 정하면 대피소·재외공관 옆(lg 이상)에서도 2열이 됨"
 
 
-def test_advisory_list_below_md() -> None:
+def test_advisory_list_all_widths() -> None:
     code = _advisory_code()
     assert re.search(r"sort\([^;]*kr_mofa", code), "외교부 맨 앞 정렬 유지"
     assert re.search(r"<ul\b", code) and re.search(r"<li\b", code), "기관별 목록 ul > li"
-    assert re.search(r"\bmd:hidden\b|\bmax-md:", code), "기관별 목록은 md 미만에서만"
+    panel = _code(SUMMARY_PANEL)
+    assert "kr_mofa" in panel, "요약 패널이 여행경보 줄을 그림"
+    assert not re.search(r"\bmd:hidden\b|\bmax-md:hidden\b|\bhidden\s+md:", panel), "기관별 목록은 모든 폭에서 보임"

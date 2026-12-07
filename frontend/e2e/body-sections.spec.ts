@@ -7,7 +7,6 @@ const HEIGHT = 900;
 const MD = 768;
 const LG = 1080;
 const XL = 1440;
-const SAME_LINE_PX = 8; // 한 줄로 보는 top 차이
 const TOLERANCE_PX = 1;
 const TEST_TIMEOUT_MS = 90_000; // 대상 셋을 차례로 고르는 테스트가 있어 기본(30초)보다 길게
 const DATA_TIMEOUT_MS = 30_000; // 데이터가 들어와 위젯이 그려지기를 기다리는 시간
@@ -23,9 +22,8 @@ const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
 const CHART_NAME = "전쟁 가능성 지수 추이";
 const HISTORY = "지수 추이";
 const NEWS = "국방 뉴스";
-const THREATS = "⚡ 위협·경고 사건";
+const THREATS = "위협·경고 사건";
 const PAST = "과거 위기 때 점수";
-const ADVISORY_LABEL = "여행경보";
 const ADVISORY_LEVEL = /\d+\/\d+단계/; // 기관별 경보 항목의 "3/4단계"
 // 일본 여행경보 기관(지금 데이터에 셋 다 있음). 외교부가 맨 앞
 const AGENCIES = ["외교부", "미 국무부", "영국 FCDO"];
@@ -98,6 +96,8 @@ const emptyBelow = (l: Locator) => l.evaluate((el) => {
 const heading = (page: Page, t: Target) => page.getByRole("heading", { level: 2, name: t.title, exact: true });
 /** 요약 영역: 대상 이름(h2)을 품은 가장 바깥 section */
 const summaryOf = (page: Page, t: Target) => page.locator("section", { has: heading(page, t) }).first();
+/** 요약 패널(#147): 대상 이름(h2)에서 가장 가까운 section */
+const summaryPanelOf = (page: Page, t: Target) => heading(page, t).locator("xpath=ancestor::section[1]");
 /** 패널·카드: 제목(heading)에서 가장 가까운 section.
  *  getByRole("region") 아래 요소에 evaluateAll 을 쓰면 Firefox 페이지가 죽어서(Playwright 1.65) 제목으로 찾는다 */
 const panel = (page: Page, title: string) =>
@@ -134,7 +134,7 @@ async function open(page: Page, width: number, t: Target = KOREA) {
 async function waitPanels(page: Page) {
   await expect(panel(page, HISTORY).getByRole("img", { name: CHART_NAME, exact: true })).toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(panel(page, NEWS).getByRole("listitem").first()).toBeVisible({ timeout: DATA_TIMEOUT_MS });
-  await expect(panel(page, THREATS).getByText("최근 90일 하루별 보도량")).toBeVisible({ timeout: DATA_TIMEOUT_MS });
+  await expect(panel(page, THREATS).getByText("원문 제목과 다를 수 있습니다")).toBeVisible({ timeout: DATA_TIMEOUT_MS });
 }
 
 /** 대상별 위젯(대피소·공관 목록·과거 사례)까지 그려질 때까지 */
@@ -172,65 +172,44 @@ test.describe.configure({ timeout: TEST_TIMEOUT_MS });
 
 for (const width of WIDTHS) {
   test.describe(`${width}px`, () => {
-    test("요약: 이름·배지 한 줄, 종합·실시간 점수 위치", async ({ page }) => {
+    // #147(명세 변경): 요약은 SummaryPanel. 이름(h2)은 링크로 감싸지 않고 이름 → 눈금 → [○○ 자세히] 순서로 위에서 아래.
+    // 점수·뜻·실시간 줄 내용은 summary-panel.spec.ts
+    test("요약: 이름·꼬리표 한 줄, 눈금·자세히 버튼 아래, 이름은 링크 아님", async ({ page }) => {
       await open(page, width);
       for (const t of TARGETS) {
         if (t !== KOREA) await select(page, t);
-        const s = summaryOf(page, t);
         const name = heading(page, t);
-        // 이슈 #84: 나라 상세가 있는 나라는 이름(h2)이 상세 링크(a) 안에 있어 배지는 링크 다음 형제
-        const badge = name.locator("xpath=following-sibling::*[1] | parent::a/following-sibling::*[1]");
-        const total = s.getByText("종합 7일", { exact: true }).locator("..");
-        const live = s.getByText("실시간 24시간", { exact: true }).locator("..");
-        await expect(live, `${t.title} 실시간 점수`).toBeVisible({ timeout: DATA_TIMEOUT_MS });
+        const p = summaryPanelOf(page, t);
+        // 꼬리표(상태)는 이름 다음 형제. 상태가 없는 대상은 꼬리표가 없다
+        const tag = name.locator("xpath=following-sibling::*[1]");
+        const more = p.getByRole("button", { name: `${t.title} 자세히`, exact: true });
+        await expect(more, `${t.title} 자세히 버튼`).toBeVisible({ timeout: DATA_TIMEOUT_MS });
         await settle(page);
-        const [n, b, tot, lv] = await Promise.all([name, badge, total, live].map((l) => box(l)));
+        const [n, g, m] = await Promise.all([name, p.locator("[data-gauge]"), more].map((l) => box(l)));
 
         expect.soft(await lines(name), `${t.title} 이름 줄 수`).toBe(1);
-        expect.soft(sameLine(n, b), `${t.title} 이름·배지 같은 줄`).toBe(true);
-        expect.soft(sameLine(tot, lv), `${t.title} 종합·실시간 점수 같은 줄`).toBe(true);
-        if (width >= MD) {
-          expect.soft(Math.abs(tot.y - n.y), `${t.title} 종합 점수 top - 이름 top`).toBeLessThanOrEqual(SAME_LINE_PX);
-          expect.soft(tot.x, `${t.title} 점수가 이름 블록 오른쪽`).toBeGreaterThanOrEqual(Math.max(n.right, b.right));
-        } else {
-          const nameBottom = Math.max(n.bottom, b.bottom);
-          expect.soft(tot.y, `${t.title} 종합 점수가 이름 줄 아래`).toBeGreaterThanOrEqual(nameBottom - TOLERANCE_PX);
-          expect.soft(lv.y, `${t.title} 실시간 점수가 이름 줄 아래`).toBeGreaterThanOrEqual(nameBottom - TOLERANCE_PX);
-          // 점수 구성 문장은 전체 폭
-          const formula = await box(s.getByText(/^종합 점수 구성/));
-          const main = await content(page);
-          expect.soft(Math.abs(formula.x - main.x), `${t.title} 구성 문장 왼쪽 끝`).toBeLessThanOrEqual(TOLERANCE_PX);
-          expect.soft(Math.abs(formula.right - main.right), `${t.title} 구성 문장 오른쪽 끝`).toBeLessThanOrEqual(TOLERANCE_PX);
-        }
+        if (await tag.count()) expect.soft(sameLine(n, await box(tag)), `${t.title} 이름·꼬리표 같은 줄`).toBe(true);
+        expect.soft(g.y, `${t.title} 눈금이 이름 아래`).toBeGreaterThanOrEqual(n.bottom);
+        expect.soft(m.y, `${t.title} 자세히 버튼이 눈금 아래`).toBeGreaterThanOrEqual(g.bottom);
+        expect.soft(await name.locator("xpath=ancestor::a").count(), `${t.title} 이름은 링크 아님`).toBe(0);
       }
     });
 
-    test("여행경보 줄(일본): md 미만 기관별 목록·외교부 첫 줄, md 이상 한 문단", async ({ page }) => {
-      const s = await open(page, width, JAPAN);
+    // #147(명세 변경, 설계 6절): md 이상 한 문단 → 모든 폭에서 외교부 줄, 그 아래 다른 기관 줄
+    test("여행경보 줄(일본): 모든 폭 기관마다 한 줄·외교부 첫 줄", async ({ page }) => {
+      await open(page, width, JAPAN);
+      const s = summaryPanelOf(page, JAPAN);
       // 기관별 항목: 보이는 li 중 "N/M단계"가 있는 것
       const items = s.locator("li").filter({ hasText: ADVISORY_LEVEL }).filter({ visible: true });
       await expect.soft(s.getByRole("button", { name: "단계 설명", exact: true }), "단계 설명 버튼 유지").toBeVisible();
-
-      if (width < MD) {
-        await expect(items, "기관마다 li 하나").toHaveCount(AGENCIES.length);
-        const texts = await items.allInnerTexts();
-        expect.soft(texts[0], "외교부가 첫 줄").toContain(AGENCIES[0]);
-        for (const a of AGENCIES) expect.soft(texts.filter((x) => x.includes(a)), `${a} 항목 수`).toHaveLength(1);
-        await settle(page);
-        const boxes = await Promise.all((await items.all()).map((l) => box(l)));
-        for (let i = 1; i < boxes.length; i++) {
-          expect.soft(boxes[i].y, `${i + 1}번째 기관이 앞 기관 아래 줄`).toBeGreaterThanOrEqual(boxes[i - 1].bottom - TOLERANCE_PX);
-        }
-      } else {
-        await expect.soft(items, "md 이상은 기관별 목록 없음").toHaveCount(0);
-        // 뉴스 제목 등과 헷갈리지 않게 세 기관 이름을 모두 담은 문단만 센다
-        let paragraph = s.locator("p").filter({ visible: true }).filter({ hasText: ADVISORY_LABEL });
-        for (const a of AGENCIES) paragraph = paragraph.filter({ hasText: a });
-        await expect(paragraph, "세 기관이 한 문단").toHaveCount(1);
-        const text = await paragraph.innerText();
-        for (const a of AGENCIES.slice(1)) {
-          expect.soft(text.indexOf(AGENCIES[0]), `외교부가 ${a}보다 앞`).toBeLessThan(text.indexOf(a));
-        }
+      await expect(items, "기관마다 li 하나").toHaveCount(AGENCIES.length);
+      const texts = await items.allInnerTexts();
+      expect.soft(texts[0], "외교부가 첫 줄").toContain(AGENCIES[0]);
+      for (const a of AGENCIES) expect.soft(texts.filter((x) => x.includes(a)), `${a} 항목 수`).toHaveLength(1);
+      await settle(page);
+      const boxes = await Promise.all((await items.all()).map((l) => box(l)));
+      for (let i = 1; i < boxes.length; i++) {
+        expect.soft(boxes[i].y, `${i + 1}번째 기관이 앞 기관 아래 줄`).toBeGreaterThanOrEqual(boxes[i - 1].bottom - TOLERANCE_PX);
       }
       for (const a of AGENCIES) {
         await expect.soft(s.getByRole("link", { name: a, exact: true }), `${a} 링크 새 탭`).toHaveAttribute("target", "_blank");
