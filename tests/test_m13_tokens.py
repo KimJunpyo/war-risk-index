@@ -5,7 +5,8 @@
   (text-fg-muted·bg-surface 같은 토큰 유틸리티가 생기는 매핑). 다크 값을 어디에 어떻게 두는지는 정하지 않는다.
 - 토큰은 이슈 표 24개 + track(SegmentedControl 바탕 white/5)·selected(선택된 버튼 바탕 white/15)·error(StatusText 오류 문구 red-400)
   + #87(4-1)에서 더한 page-glow·pill·live-on·live-stale·card-hover·card-selected·line-selected·delta-up·delta-down
-  + #89(4-3)에서 더한 checkbox·backdrop·chip-strong·case-*(과거 사례).
+  + #89(4-3)에서 더한 checkbox·backdrop·chip-strong·case-*(과거 사례)
+  + #141 에서 더한 시안 강조색 accent·signal·signal-strong·safe·alarm.
 - 같은 파일의 기존 정의는 그대로다: :root 의 --background·--foreground·스크롤바 변수 5개,
   @theme inline 의 --color-background·--color-foreground 매핑(e2e 의 page 원래 클래스 bg-background 등이 여기서 생김),
   forced-colors 블록의 스크롤바 시스템 색.
@@ -42,6 +43,7 @@ TOKENS = [
     "track", "selected", "error",
     "page-glow", "pill", "live-on", "live-stale", "card-hover", "card-selected", "line-selected", "delta-up", "delta-down",
     "checkbox", "backdrop", "chip-strong", "case-now-bar", "case-war-bar", "case-calm-bar", "case-war-badge", "case-war-fg", "case-calm-badge", "case-calm-fg", "case-same",
+    "accent", "signal", "signal-strong", "safe", "alarm",
 ]
 # 이슈 #71 착수 전(5acdd59) globals.css 값
 ROOT_VARS = {

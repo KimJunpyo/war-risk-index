@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-/* 기본은 다크. 라이트 값은 아래 라이트 블록(시스템 설정·data-theme)이 덮어쓴다 */
+/* 기본은 다크. 라이트 값은 아래 라이트 블록(시스템 설정·data-theme)이 덮어쓴다.
+   #141: 다크 바탕·body 글자는 그대로 둔다(e2e/theme.spec.ts 가 다크 바탕 값을 고정). 면·선·글자 토큰은 아래 대응표 */
 :root {
   --background: #07090d;
   --foreground: #e5e7eb;
@@ -17,28 +18,51 @@
 /* 의미 색 토큰(다크 값)과 지금 클래스의 대응표. 줄마다 "변수: 다크 값; 원래 클래스 · 용도".
    - M1~M3 새 화면은 팔레트 클래스(text-neutral-400 등) 대신 이 표의 토큰만 쓴다.
    - 유틸리티는 @theme inline 의 --color-<토큰> 매핑에서 생긴다(--fg-muted → text-fg-muted·bg-fg-muted·border-fg-muted …).
-   - 값은 원래 클래스가 만드는 식 그대로 둔다. 계산값이 같아야 화면이 안 바뀐다(hex 로 적으면 달라짐, e2e/theme-tokens.spec.ts).
    - page(bg-page · 페이지 배경)는 body 배경과 같은 --background(bg-background)를 그대로 가리킨다.
-   - 라이트 값(M4)은 이 변수들과 --background·--foreground(body 글자)·--scrollbar-thumb(-hover)(위 :root, 그대로 둠)만 덮어쓴다. */
-:root {
-  --fg-strong: var(--color-white); /* text-white · 제목 */
-  --fg-bright: var(--color-neutral-100); /* text-neutral-100 · 강조 본문 */
-  --fg: var(--color-neutral-200); /* text-neutral-200 · 본문 */
-  --fg-soft: var(--color-neutral-300); /* text-neutral-300 · 보조 본문 */
-  --fg-muted: var(--color-neutral-400); /* text-neutral-400 · 보조 글자(4.5:1 계약 대상) */
-  --link-line: var(--color-neutral-500); /* decoration-neutral-500 · 링크 밑줄(3:1 계약 대상) */
+   - 라이트 값(M4)은 이 변수들과 --background·--foreground(body 글자)·--scrollbar-thumb(-hover)(위 :root, 그대로 둠)만 덮어쓴다.
+   - #141(홈 개편 Q1 가): 바탕·면·글자·선은 시안 값으로 바꿨다(원래 클래스는 주석에 남김). "원래 클래스와 계산값이 같다" 계약은
+     이 토큰들에서 끝났고, e2e/theme-tokens.spec.ts 가 새 값표와 비교한다. 나머지(의미 강조·경보·hover 등)는 원래 값 그대로다.
 
-  --surface: color-mix(in oklab, var(--color-white) 3%, transparent); /* bg-white/[0.03] · 카드 면 */
-  --surface-inner: color-mix(in oklab, var(--color-white) 2%, transparent); /* bg-white/[0.02] · 카드 안 카드 */
+   시안 색(docs/plan/home-redesign/mockup/home-v2.html :root) → 토큰. "라이트 / 다크" 값
+     바탕 paper     #EEF0F2 / #07090D → --background(--page), body 바탕
+     종이 sheet     #FFFFFF / #161E26 → --surface(Panel 면), --field(입력 칸), --overlay(대화상자, 다크는 --surface 와 같음)
+     글자 ink       #15212B / #E5E7EB → --foreground·--fg·--fg-bright·--fg-strong(다크는 위계대로 조금씩 밝게)
+     흐린 글자      #55616B / #A8B3BD → --fg-muted(--fg-soft 는 글자와 흐린 글자 사이)
+     선 rule        #C9CED3 / #2F3A45 → --line(--line-soft 는 옅게, --line-strong 은 짙게)
+     옅은 칸 tint   #F1F3F5 / #1B242D → --surface-inner
+     남색 navy      #1B3A6B / #8EB2E8 → --accent(새)
+     주황 orange    #E8590C / #E8590C → --signal(새, 채움·막대·점만. 글씨 금지)
+     진한 주황      #C2410C / #C2410C → --signal-strong(새, 글씨와 흰 글씨 버튼 바탕. 흰색과 5.18:1)
+     안전 녹색 safe #1E7A46 / #4CC38A → --safe(새)
+     빨강 red       #B42318 / #F47A6A → --alarm(새)
+   - 새 토큰 이름에 orange·red 를 쓰지 않는다: text-orange-strong 같은 클래스가 팔레트 색 금지 검사(tests/test_m8_contrast.py)에 걸린다.
+   - 시안 바탕은 단색이라 --page-glow(body 위쪽 빛)는 두 테마 모두 투명으로 둔다. */
+:root {
+  --fg-strong: #f5f7f9; /* 원래 text-white · 제목 */
+  --fg-bright: #edf1f4; /* 원래 text-neutral-100 · 강조 본문 */
+  --fg: #e5e7eb; /* 원래 text-neutral-200 · 본문 */
+  --fg-soft: #c3cbd3; /* 원래 text-neutral-300 · 보조 본문 */
+  --fg-muted: #a8b3bd; /* 원래 text-neutral-400 · 보조 글자(4.5:1 계약 대상) */
+  --link-line: #6b7783; /* 원래 decoration-neutral-500 · 링크 밑줄(3:1 계약 대상) */
+
+  --surface: #161e26; /* 원래 bg-white/[0.03] · 카드 면 */
+  --surface-inner: #1b242d; /* 원래 bg-white/[0.02] · 카드 안 카드 */
   --surface-hover: color-mix(in oklab, var(--color-white) 10%, transparent); /* hover:bg-white/10 · 누를 수 있는 요소의 hover */
-  --field: var(--color-neutral-900); /* bg-neutral-900 · 입력 칸·선택 상자 */
-  --overlay: var(--color-neutral-950); /* bg-neutral-950 · 대화상자 */
+  --field: #111820; /* 원래 bg-neutral-900 · 입력 칸·선택 상자 */
+  --overlay: #161e26; /* 원래 bg-neutral-950 · 대화상자 */
   --track: color-mix(in oklab, var(--color-white) 5%, transparent); /* bg-white/5 · SegmentedControl 바탕 */
   --selected: color-mix(in oklab, var(--color-white) 15%, transparent); /* bg-white/15 · 선택된 버튼 바탕 */
 
-  --line: color-mix(in oklab, var(--color-white) 10%, transparent); /* border-white/10 · 기본 선 */
-  --line-strong: color-mix(in oklab, var(--color-white) 15%, transparent); /* border-white/15 · 버튼 테두리 */
-  --line-soft: color-mix(in oklab, var(--color-white) 5%, transparent); /* divide-white/5 · 목록 구분선 */
+  --line: #2f3a45; /* 원래 border-white/10 · 기본 선 */
+  --line-strong: #46535f; /* 원래 border-white/15 · 버튼 테두리 */
+  --line-soft: #232c35; /* 원래 divide-white/5 · 목록 구분선 */
+
+  /* #141 새 토큰(시안 강조색) */
+  --accent: #8eb2e8; /* 남색 · 강조 글자·선(다크는 밝은 남색) */
+  --signal: #e8590c; /* 주황 · 채움·막대·점 */
+  --signal-strong: #c2410c; /* 진한 주황 · 흰 글씨 버튼 바탕 */
+  --safe: #4cc38a; /* 안전 녹색 */
+  --alarm: #f47a6a; /* 빨강 · 경고 */
 
   --danger: var(--color-rose-300); /* text-rose-300 · 의미 강조 글자(위험) */
   --warning: var(--color-amber-300); /* text-amber-300 · 의미 강조 글자(주의) */
@@ -54,7 +78,7 @@
   --alert-all-clear: var(--color-emerald-300); /* text-emerald-300 · 경보해제 */
 
   /* 4-1(#87)에서 더함: 홈 골격·공용 작은 컴포넌트 */
-  --page-glow: rgb(59 130 246 / 0.08); /* body 배경 radial-gradient 의 rgba(59, 130, 246, 0.08) · 페이지 위쪽 푸른 빛 */
+  --page-glow: transparent; /* 원래 rgba(59, 130, 246, 0.08) · 페이지 위쪽 빛(#141 부터 없음) */
   --pill: color-mix(in oklab, var(--color-white) 4%, transparent); /* bg-white/[0.04] · LIVE 배지 바탕 */
   --live-on: var(--color-red-500); /* bg-red-500 · LIVE 점 */
   --live-stale: var(--color-amber-400); /* bg-amber-400 · 실시간 지연 점 */
@@ -175,31 +199,37 @@
    - 같은 목록을 두 블록에 글자 그대로 적는다(CSS 는 미디어 조건을 선택자로 묶을 수 없음). 두 블록이 같은지는 tests/test_m16_light_theme.py.
    - :where() 로 우선순위를 :root 와 같게 둔다. 그래야 뒤에 오는 강제 색 블록(:root)이 스크롤바 thumb 를 이긴다.
    - 값은 Tailwind 팔레트 변수. 글자 4.5:1·밑줄과 그래픽 3:1 근거(대비비)는 PR #90 표, 실측은 e2e/contrast.spec.ts.
+     #141: 바탕·면·글자·선과 새 토큰은 시안 hex(대응표는 위 다크 :root 주석, 대비비는 #141 PR 표).
    - 흰색 투명도(white/N)였던 면·선은 검정 투명도로 뒤집는다. 다크 값(위 :root)은 그대로다. */
 @media (prefers-color-scheme: light) {
   :root:where(:not([data-theme="dark"])) {
     color-scheme: light;
-    --background: var(--color-neutral-100);
-    --foreground: var(--color-neutral-800);
+    --background: #eef0f2;
+    --foreground: #15212b;
     --scrollbar-thumb: rgb(0 0 0 / 0.22);
     --scrollbar-thumb-hover: rgb(0 0 0 / 0.4);
 
-    --fg-strong: var(--color-neutral-950);
-    --fg-bright: var(--color-neutral-900);
-    --fg: var(--color-neutral-800);
-    --fg-soft: var(--color-neutral-700);
-    --fg-muted: var(--color-neutral-600);
-    --link-line: var(--color-neutral-500);
-    --surface: var(--color-white);
-    --surface-inner: color-mix(in oklab, var(--color-black) 3%, transparent);
+    --fg-strong: #15212b;
+    --fg-bright: #15212b;
+    --fg: #15212b;
+    --fg-soft: #36424c;
+    --fg-muted: #55616b;
+    --link-line: #6f7983;
+    --surface: #ffffff;
+    --surface-inner: #f1f3f5;
     --surface-hover: color-mix(in oklab, var(--color-black) 6%, transparent);
-    --field: var(--color-white);
-    --overlay: var(--color-white);
+    --field: #ffffff;
+    --overlay: #ffffff;
     --track: color-mix(in oklab, var(--color-black) 5%, transparent);
     --selected: color-mix(in oklab, var(--color-black) 10%, transparent);
-    --line: color-mix(in oklab, var(--color-black) 10%, transparent);
-    --line-strong: color-mix(in oklab, var(--color-black) 15%, transparent);
-    --line-soft: color-mix(in oklab, var(--color-black) 6%, transparent);
+    --line: #c9ced3;
+    --line-strong: #a3abb3;
+    --line-soft: #dde1e5;
+    --accent: #1b3a6b;
+    --signal: #e8590c;
+    --signal-strong: #c2410c;
+    --safe: #1e7a46;
+    --alarm: #b42318;
     --danger: var(--color-rose-700);
     --warning: var(--color-amber-800);
     --success: var(--color-emerald-700);
@@ -210,7 +240,7 @@
     --alert-cbr: var(--color-violet-800);
     --alert-nuclear: var(--color-fuchsia-800);
     --alert-all-clear: var(--color-emerald-800);
-    --page-glow: color-mix(in oklab, var(--color-blue-500) 8%, transparent);
+    --page-glow: transparent;
     --pill: color-mix(in oklab, var(--color-black) 4%, transparent);
     --live-on: var(--color-red-600);
     --live-stale: var(--color-amber-500);
@@ -310,27 +340,32 @@
 /* 라이트 강제(data-theme="light", 전환 UI 는 4-5). 위 블록과 글자 그대로 같은 목록 */
 :root:where([data-theme="light"]) {
   color-scheme: light;
-  --background: var(--color-neutral-100);
-  --foreground: var(--color-neutral-800);
+  --background: #eef0f2;
+  --foreground: #15212b;
   --scrollbar-thumb: rgb(0 0 0 / 0.22);
   --scrollbar-thumb-hover: rgb(0 0 0 / 0.4);
 
-  --fg-strong: var(--color-neutral-950);
-  --fg-bright: var(--color-neutral-900);
-  --fg: var(--color-neutral-800);
-  --fg-soft: var(--color-neutral-700);
-  --fg-muted: var(--color-neutral-600);
-  --link-line: var(--color-neutral-500);
-  --surface: var(--color-white);
-  --surface-inner: color-mix(in oklab, var(--color-black) 3%, transparent);
+  --fg-strong: #15212b;
+  --fg-bright: #15212b;
+  --fg: #15212b;
+  --fg-soft: #36424c;
+  --fg-muted: #55616b;
+  --link-line: #6f7983;
+  --surface: #ffffff;
+  --surface-inner: #f1f3f5;
   --surface-hover: color-mix(in oklab, var(--color-black) 6%, transparent);
-  --field: var(--color-white);
-  --overlay: var(--color-white);
+  --field: #ffffff;
+  --overlay: #ffffff;
   --track: color-mix(in oklab, var(--color-black) 5%, transparent);
   --selected: color-mix(in oklab, var(--color-black) 10%, transparent);
-  --line: color-mix(in oklab, var(--color-black) 10%, transparent);
-  --line-strong: color-mix(in oklab, var(--color-black) 15%, transparent);
-  --line-soft: color-mix(in oklab, var(--color-black) 6%, transparent);
+  --line: #c9ced3;
+  --line-strong: #a3abb3;
+  --line-soft: #dde1e5;
+  --accent: #1b3a6b;
+  --signal: #e8590c;
+  --signal-strong: #c2410c;
+  --safe: #1e7a46;
+  --alarm: #b42318;
   --danger: var(--color-rose-700);
   --warning: var(--color-amber-800);
   --success: var(--color-emerald-700);
@@ -341,7 +376,7 @@
   --alert-cbr: var(--color-violet-800);
   --alert-nuclear: var(--color-fuchsia-800);
   --alert-all-clear: var(--color-emerald-800);
-  --page-glow: color-mix(in oklab, var(--color-blue-500) 8%, transparent);
+  --page-glow: transparent;
   --pill: color-mix(in oklab, var(--color-black) 4%, transparent);
   --live-on: var(--color-red-600);
   --live-stale: var(--color-amber-500);
@@ -505,6 +540,11 @@
   --color-case-calm-badge: var(--case-calm-badge);
   --color-case-calm-fg: var(--case-calm-fg);
   --color-case-same: var(--case-same);
+  --color-accent: var(--accent);
+  --color-signal: var(--signal);
+  --color-signal-strong: var(--signal-strong);
+  --color-safe: var(--safe);
+  --color-alarm: var(--alarm);
 
   /* 데이터 시각화 색 토큰(4-2): 값은 위 :root 의 같은 이름 변수 */
   --color-grade-calm: var(--grade-calm);
@@ -591,6 +631,18 @@
 
   /* 페이지 컨테이너 최대 폭(max-w-page): border-box라 콘텐츠 80rem(1280px) + lg 좌우 패딩 2rem×2 */
   --container-page: 84rem;
+
+  /* 모서리(#141): 시안은 각진 모서리라 rounded-xs~4xl 을 0 으로 덮어쓴다. 접미사 없는 rounded 는 --radius 를 쓴다(Tailwind 4.3.4).
+     rounded-full(점·고리)·rounded-none 은 테마 값이 아니라 고정값이라 그대로다 */
+  --radius: 0;
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
 
   /* 애니메이션: animate-fade-up, animate-draw, animate-ping-slow, animate-blink */
   --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;

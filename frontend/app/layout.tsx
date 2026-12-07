@@ -31,11 +31,11 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-// 브라우저 UI 색은 시스템 설정을 따른다(라이트 = 페이지 바탕 neutral-100, 다크 = 그대로). 색 메타 태그라 CSS 변수를 못 써 hex 로 둔다
+// 브라우저 UI 색은 시스템 설정을 따른다(globals.css 의 라이트·다크 --background 와 같은 값, #141). 색 메타 태그라 CSS 변수를 못 써 hex 로 둔다
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f5f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+    { media: "(prefers-color-scheme: light)", color: "#eef0f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#07090d" },
   ],
   colorScheme: "light dark",
 };
