@@ -45,7 +45,7 @@ export function CatalystPanel({ basePath }: { basePath: string }) {
             </ul>
           )}
           <p className="mt-2 text-[11px] leading-relaxed text-fg-muted">
-            A → B = A가 B를 향해 한 행동 · <b className="text-fg-soft">국적 미상</b> = 나라를 특정할 수 없는
+            A → B = A가 B를 향해 한 행동 · <b className="text-fg-soft">특정 안 됨</b> = 나라를 특정할 수 없는
             무장단체·시위대 등 · <b className="text-fg-soft">국내</b> = 정부와 국내 세력(반군·야당 등) 사이 사건
           </p>
         </>
