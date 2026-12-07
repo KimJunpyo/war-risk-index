@@ -60,6 +60,8 @@ const LINK_DOMAINS = ["maff.go.jp", "safekorea.go.kr"];
 const NOREFERRER = /(^|\s)noreferrer(\s|$)/;
 // 개발 서버 도구(오류 오버레이·devtools 의 /__nextjs_*)와 HMR 요청은 운영에 없어 세지 않는다
 const DEV_ONLY = /\/(?:__nextjs|_next\/webpack-hmr)/;
+// 한글 글꼴(woff2)은 화면에 새 글자가 나올 때 그 조각을 받는다. 사이트 정적 파일이라 "입력이 밖으로 안 나감" 검사에서 뺀다(#142)
+const FONT_FILE = /\/_next\/static\/media\/[^/?]+\.woff2(?:\?|$)/;
 
 type Input = { people: number; period: string; id: string }; // period: 기간 칩 글자, id: KIT_PERIODS id
 const FOUR_WEEK: Input = { people: 4, period: "7일 비축", id: "stock7" };
@@ -375,7 +377,7 @@ test("목록을 보고 복사하는 동안 네트워크 요청 0건(5명·7일 �
   await open(page);
   const requests: string[] = [];
   page.on("request", (r) => {
-    if (!DEV_ONLY.test(r.url())) requests.push(`${r.method()} ${r.url()}`);
+    if (!DEV_ONLY.test(r.url()) && !FONT_FILE.test(r.url())) requests.push(`${r.method()} ${r.url()}`);
   });
   const calc = calcOf(page);
   for (const c of [FIVE_WEEK, FOUR_BAG]) {
