@@ -6,7 +6,7 @@ import type { CatalystData, CatalystEvent } from "../src/entities/catalyst/model
 const WIDTHS = [360, 1440];
 const HEIGHT = 900;
 const DATA_TIMEOUT_MS = 30_000;
-const THREATS = "⚡ 위협·경고 사건";
+const THREATS = "위협·경고 사건";
 const MIN_TARGET_PX = 24; // 누를 자리 최소 크기(WCAG 2.5.8)
 const GRAPHIC_MIN = 3; // 종류 표식 사각형 / 패널 면(WCAG 1.4.11)
 const DATE = "2026-12-03";

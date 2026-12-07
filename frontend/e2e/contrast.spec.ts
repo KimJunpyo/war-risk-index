@@ -148,7 +148,7 @@ async function waitData(page: Page) {
   await expect(badge, "LIVE 배지(실시간 데이터)").toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(panel(page, "지수 추이").getByRole("img", { name: CHART_NAME, exact: true })).toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(panel(page, "국방 뉴스").getByRole("listitem").first()).toBeVisible({ timeout: DATA_TIMEOUT_MS });
-  await expect(panel(page, "⚡ 위협·경고 사건").getByText("최근 90일 하루별 보도량")).toBeVisible({ timeout: DATA_TIMEOUT_MS });
+  await expect(panel(page, "위협·경고 사건").getByText("원문 제목과 다를 수 있습니다")).toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(page.getByText("불러오는 중")).toHaveCount(0, { timeout: DATA_TIMEOUT_MS });
 }
 

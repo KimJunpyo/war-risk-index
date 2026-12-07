@@ -80,15 +80,16 @@ def test_no_catalyst_word_in_screen_text() -> None:
 
 
 # (파일, 화면에 있어야 할 문구). 숫자 보간(LIST_DAYS 등) 위치는 구현에 맡기고 고정 부분만 확인
+# #145(설계 5-5·6절): 제목 "⚡"·90일 하루별 막대(CatalystBars)·최후통첩 알림을 빼고 14일 요약 막대와 설명 문구로 바꿈
 PROPOSED_TEXT = [
-    (CATALYST_PANEL, "⚡ 위협·경고 사건"),
-    (CATALYST_PANEL, "군사 위협 · 최후통첩 · 무력 시위 보도"),
-    (CATALYST_PANEL, "뉴스에 보도된 군사 위협·최후통첩·무력 시위 건수입니다. 많다고 전쟁이 난다는 뜻은 아닙니다."),
-    (CATALYST_PANEL, "하루별 보도량"),
-    (CATALYST_PANEL, "많이 보도된 사건"),
-    (CATALYST_PANEL, "최후통첩 보도가"),
-    (CATALYST_PANEL, "건 있었습니다."),
-    (CATALYST_BARS, "하루별 위협·경고 사건 보도량"),
+    (CATALYST_PANEL, "위협·경고 사건"),
+    (CATALYST_PANEL, "보도가 많다고 전쟁이 난다는 뜻은 아닙니다."),
+    (CATALYST_PANEL, "일 동안 보도된 사건이 없습니다."),
+    (CATALYST_PANEL, "종류별 사건 수: "),
+    (CATALYST_PANEL, "A → B = A가 B를 향해 한 행동"),
+    (CATALYST_PANEL, "기사에서 나라를 알아낼 수 없는 경우입니다(무장단체·시위대이거나"),
+    (CATALYST_PANEL, "밑줄 친 글은 그 사건을 가장 많이 다룬 기사입니다."),
+    (CATALYST_PANEL, "제목은 기사 주소에서 뽑은 것이라 원문 제목과 다를 수 있습니다."),
 ]
 
 
@@ -97,8 +98,15 @@ def test_proposed_text_present(path: Path, text: str) -> None:
     assert text in _code(path), f"{path.name} 에 문구 없음: {text}"
 
 
-def test_bars_aria_label_text() -> None:
-    assert re.search(r'aria-label="하루별 위협·경고 사건 보도량"', _code(CATALYST_BARS))
+@pytest.mark.parametrize("text", ["⚡ 위협·경고 사건", "하루별 보도량", "최후통첩 보도가", "CatalystBars"])
+def test_removed_catalyst_text_absent(text: str) -> None:
+    # #145: 90일 하루별 막대·최후통첩 알림·옛 제목이 소스(주석 제외)에 남지 않음
+    hits = _grep(text, comments=False)
+    assert not hits, "\n".join(hits)
+
+
+def test_catalyst_bars_removed() -> None:
+    assert not CATALYST_BARS.exists(), f"남아 있음: {CATALYST_BARS.relative_to(FRONTEND)}"
 
 
 def test_item_shows_report_count() -> None:
@@ -109,13 +117,13 @@ def test_item_shows_report_count() -> None:
     assert not re.search(r"보도\s*\{event\.mentions\}\s*건", code), "옛 '보도 N건' 형식이 남음"
 
 
-# 국적 미상: #144 에서 "특정 안 됨"으로 바뀜
+# 국적 미상: #144 에서 "특정 안 됨"으로 바뀜. CatalystBars 는 #145 에서 지움(test_catalyst_bars_removed)
 OLD_TEXT = ["최근 90일 일별 언급량", "주요 사건", "최후통첩 신호가", "위협 · 최후통첩 · 무력 시위<", "국적 미상"]
 
 
 @pytest.mark.parametrize("text", OLD_TEXT)
 def test_old_catalyst_text_removed(text: str) -> None:
-    hits = [f"{p.name}: {text}" for p in (CATALYST_PANEL, CATALYST_ITEM, CATALYST_BARS) if text in _code(p)]
+    hits = [f"{p.name}: {text}" for p in (CATALYST_PANEL, CATALYST_ITEM) if text in _code(p)]
     assert not hits, "\n".join(hits)
 
 
