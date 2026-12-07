@@ -61,6 +61,7 @@
   --accent: #8eb2e8; /* 남색 · 강조 글자·선(다크는 밝은 남색) */
   --signal: #e8590c; /* 주황 · 채움·막대·점 */
   --signal-strong: #c2410c; /* 진한 주황 · 흰 글씨 버튼 바탕 */
+  --on-signal: #ffffff; /* 흰색 · signal-strong 바탕 위 글자(#146 비상 대비 버튼, 두 테마 같은 값) */
   --safe: #4cc38a; /* 안전 녹색 */
   --alarm: #f47a6a; /* 빨강 · 경고 */
 
@@ -229,6 +230,7 @@
     --accent: #1b3a6b;
     --signal: #e8590c;
     --signal-strong: #c2410c;
+    --on-signal: #ffffff;
     --safe: #1e7a46;
     --alarm: #b42318;
     --danger: var(--color-rose-700);
@@ -365,6 +367,7 @@
   --accent: #1b3a6b;
   --signal: #e8590c;
   --signal-strong: #c2410c;
+  --on-signal: #ffffff;
   --safe: #1e7a46;
   --alarm: #b42318;
   --danger: var(--color-rose-700);
@@ -544,6 +547,7 @@
   --color-accent: var(--accent);
   --color-signal: var(--signal);
   --color-signal-strong: var(--signal-strong);
+  --color-on-signal: var(--on-signal);
   --color-safe: var(--safe);
   --color-alarm: var(--alarm);
 
