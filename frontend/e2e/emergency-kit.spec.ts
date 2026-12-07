@@ -90,6 +90,8 @@ const CHECKLIST_SEED = '["supplies-3days"]'; // 홈 체크리스트에서 체크
 // 개발 서버 도구(오류 오버레이·devtools 의 /__nextjs_*)와 HMR 요청은 운영에 없어 세지 않는다
 // 파비콘(/icon.svg·/apple-icon)은 페이지가 아니라 브라우저(Firefox)가 로드 뒤 제때 없이 받는 것이라 함께 세지 않는다
 const DEV_ONLY = /\/(?:__nextjs|_next\/webpack-hmr|icon\.svg|apple-icon)/;
+// 한글 글꼴(woff2)은 화면에 새 글자가 나올 때 그 조각을 받는다. 사이트 정적 파일이라 "입력이 밖으로 안 나감" 검사에서 뺀다(#142)
+const FONT_FILE = /\/_next\/static\/media\/[^/?]+\.woff2(?:\?|$)/;
 
 // 가구원 수·기간 → live 영역의 합계·1인당 글자
 type Case = { people: string; period: string; total: string; each: string };
@@ -408,7 +410,7 @@ test("담기·계산하는 동안 네트워크 요청 0건", async ({ page }) =>
   await open(page);
   const requests: string[] = [];
   page.on("request", (r) => {
-    if (!DEV_ONLY.test(r.url())) requests.push(`${r.method()} ${r.url()}`);
+    if (!DEV_ONLY.test(r.url()) && !FONT_FILE.test(r.url())) requests.push(`${r.method()} ${r.url()}`);
   });
   const kit = kitOf(page);
   for (const { title } of LISTS) await toggleTile(tilesOf(listOf(kit, title)).first(), true, `${title} 첫`);
@@ -730,7 +732,7 @@ test("입력·저장하는 동안 네트워크 요청 0건(−/+·기간 칩·�
   const { dec, inc } = await steppersOf(calc);
   const requests: string[] = [];
   page.on("request", (r) => {
-    if (!DEV_ONLY.test(r.url())) requests.push(`${r.method()} ${r.url()}`);
+    if (!DEV_ONLY.test(r.url()) && !FONT_FILE.test(r.url())) requests.push(`${r.method()} ${r.url()}`);
   });
   await inc.click();
   await dec.click();

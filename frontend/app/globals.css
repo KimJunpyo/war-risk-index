@@ -620,7 +620,7 @@
   --color-row-hover: var(--row-hover);
   --color-row-selected: var(--row-selected);
 
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-plex-sans), "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
 
   /* 브레이크포인트: 기본값을 지우고 기준 폭 768·1080·1440만 둠 */
@@ -683,5 +683,5 @@ body {
     radial-gradient(1200px 600px at 20% -10%, var(--page-glow), transparent 60%),
     var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  font-family: var(--font-plex-sans), "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
 }
