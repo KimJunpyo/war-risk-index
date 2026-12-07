@@ -11,19 +11,11 @@ const GUIDE_NAME = "점수 읽는 법";
 const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
 const SAME_LINE_PX = 8; // 한 줄로 보는 top 차이
 const SUBPIXEL_PX = 0.5; // 소수점 배치 오차
-const WATCH_MAX_H = 320; // lg 미만 주목 국가 목록 최대 높이
-const WATCH_W = { lg: 260, xl: 300 }; // lg 이상 주목 국가 열 폭
-const WATCH_MIN_VIEW_H = 144; // lg 이상에서 "주목 국가 기준"을 펼쳐도 남아야 하는 목록 높이(항목 약 3개)
-const MIN_ITEMS = 3; // 열 수를 세려면 항목이 이만큼은 있어야 함
 const MOVER_BLOCKS = 2; // 이번 주 변화: 오른 나라·내린 나라
 const OTHER_TAB = 1; // 기본 선택이 아닌 국가 쌍 탭(순서)
-// 주목 국가 선택 표시. #88(4-2)에서 bg-white/10 을 같은 값의 토큰으로 옮김(계산값 비교는 theme-tokens.spec.ts)
-const SELECTED_CLASS = "bg-row-selected";
-const SELECTED = /(^|\s)bg-row-selected(\s|$)/;
 const TOLERANCE_PX = 1;
-// 열 수 기대값: [기본, md, lg, xl]
-const WATCH_COLS = [1, 2, 1, 1];
-const MOVER_COLS = [1, 2, 2, 2];
+// 열 수 기대값: [기본, md, lg, xl]. #149: 이번 주 변화는 휴대폰 경계(860px) 이상 두 열 → 768 은 한 열
+const MOVER_COLS = [1, 1, 2, 2];
 const PAIR_COLS = [2, 3, 4, 4];
 // LiveBadge 상태 고정: /api/live 응답의 as_of 를 지금보다 agoMs 이전 슬롯으로 바꾼다(45분이 넘으면 지연)
 const LIVE_API = "**/api/live";
@@ -82,6 +74,8 @@ const settle = (page: Page) => page.evaluate(async () => {
 
 const mapPanel = (page: Page) =>
   page.locator("section", { has: page.getByRole("heading", { name: "세계 지도", exact: true }) });
+// #149: 지도 아래 묶음의 한 칸(제목 h3 의 조부모: h3 와 설명을 묶은 줄의 부모)
+const underBlock = (page: Page, name: string) => page.getByRole("heading", { level: 3, name, exact: true }).locator("../..");
 
 for (const width of WIDTHS) {
   test.describe(`${width}px`, () => {
@@ -117,49 +111,12 @@ for (const width of WIDTHS) {
     }
 
     // #148(명세 변경, 설계 6절): "지도 색 기준" 토글을 뺐다. 토글이 없다는 검사는 world-map.spec.ts
-    test("세계 지도: 주목 국가 배치", async ({ page }) => {
-      await open(page, width);
-      const panel = mapPanel(page);
-
-      const svg = panel.getByRole("img", { name: MAP_NAME });
-      const aside = panel.locator("aside");
-      const viewport = aside.locator(".overflow-y-auto").first();
-      const items = viewport.locator("ul").first().locator(":scope > li");
-      await expect.poll(() => items.count(), "열 수를 세려면 항목이 여럿 있어야 함").toBeGreaterThanOrEqual(MIN_ITEMS);
-      await settle(page);
-      const map = await box(svg.locator(".."));
-      const asideBox = await box(aside);
-
-      if (width >= LG) {
-        const expected = width >= XL ? WATCH_W.xl : WATCH_W.lg;
-        expect(Math.abs(asideBox.width - expected), "주목 국가 폭").toBeLessThanOrEqual(TOLERANCE_PX);
-        expect(asideBox.x).toBeGreaterThanOrEqual(map.right);
-        // 목록이 그리드 행 높이를 키우지 않는다: 지도 박스·주목 국가 높이 = SVG 자체 높이
-        const svgH = (await box(svg)).height;
-        expect(Math.abs(map.height - svgH), `지도 박스 높이 ${map.height}, SVG ${svgH}`).toBeLessThanOrEqual(TOLERANCE_PX);
-        expect(Math.abs(asideBox.height - svgH), `주목 국가 높이 ${asideBox.height}, SVG ${svgH}`).toBeLessThanOrEqual(TOLERANCE_PX);
-        expect((await box(viewport)).bottom, "목록 아래 끝이 주목 국가 영역 밖").toBeLessThanOrEqual(asideBox.bottom + TOLERANCE_PX);
-
-        // "주목 국가 기준"을 펼쳐도 영역 안에 있고 목록이 충분히 보인다
-        const details = aside.locator("details");
-        await details.locator("summary").click();
-        await expect(details).toHaveAttribute("open");
-        const [a, d, v] = await Promise.all([aside, details, viewport].map(box));
-        expect(d.bottom, "펼친 기준 아래 끝이 주목 국가 영역 밖").toBeLessThanOrEqual(a.bottom + TOLERANCE_PX);
-        expect(v.height, "기준을 펼친 뒤 목록 높이").toBeGreaterThanOrEqual(WATCH_MIN_VIEW_H);
-      } else {
-        expect(asideBox.y, "목록이 지도 아래").toBeGreaterThanOrEqual(map.bottom);
-        const v = await viewport.evaluate((e) => ({ h: e.clientHeight, overflowY: getComputedStyle(e).overflowY }));
-        expect(v.h).toBeLessThanOrEqual(WATCH_MAX_H);
-        expect(v.overflowY).toBe("auto");
-      }
-      expect(await columns(items), "주목 국가 열 수").toBe(WATCH_COLS[step(width)]);
-    });
+    // #149(명세 변경, 설계 5-1): 주목 국가 목록이 지도 오른쪽에서 지도 아래 묶음으로 옮겨 "주목 국가 배치" 검사를 뺐다.
+    // 묶음 배치·줄 수·고른 줄·날아가기 검사는 watch-movers.spec.ts
 
     test("이번 주 변화 열 수", async ({ page }) => {
       await open(page, width);
-      const panel = page.locator("section", { has: page.getByRole("heading", { name: "이번 주 변화", exact: true }) });
-      const blocks = panel.locator(".grid").first().locator(":scope > div");
+      const blocks = underBlock(page, "이번 주 변화").locator(".grid").first().locator(":scope > div");
       await expect(blocks, "오른·내린 나라 두 블록이 있어야 열 수 검사 가능").toHaveCount(MOVER_BLOCKS);
       expect(await columns(blocks)).toBe(MOVER_COLS[step(width)]);
     });
@@ -212,14 +169,14 @@ for (const width of WIDTHS) {
       // 선택 테두리(glow)가 그 나라 모양으로 그려짐
       await expect(svg.locator('path[filter="url(#glow)"]')).toHaveAttribute("d", land.d);
 
-      // 아직 선택되지 않은 주목 국가를 눌러 선택 표시가 붙는지
-      const watchItems = panel.locator("aside li button");
-      const i = await watchItems.evaluateAll((els, cls) => els.findIndex((e) => !e.classList.contains(cls)), SELECTED_CLASS);
+      // 아직 선택되지 않은 주목 국가를 눌러 선택 표시가 붙는지(#149: 목록은 지도 아래, 표시는 aria-current)
+      const watchItems = underBlock(page, "주목 국가").locator("li button");
+      const i = await watchItems.evaluateAll((els) => els.findIndex((e) => e.getAttribute("aria-current") !== "true"));
       expect(i, "선택 안 된 주목 국가가 없음").toBeGreaterThanOrEqual(0);
       const watchItem = watchItems.nth(i);
-      await expect(watchItem).not.toHaveClass(SELECTED);
+      await expect(watchItem).not.toHaveAttribute("aria-current", "true");
       await watchItem.click();
-      await expect(watchItem).toHaveClass(SELECTED);
+      await expect(watchItem).toHaveAttribute("aria-current", "true");
 
       const tab = page.getByRole("tablist", { name: "국가 쌍 선택" }).getByRole("tab").nth(OTHER_TAB);
       await tab.click();

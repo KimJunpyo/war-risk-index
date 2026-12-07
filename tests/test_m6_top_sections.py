@@ -4,9 +4,8 @@
 - HomePage.tsx 헤더: 제목 text-2xl md:text-3xl(#146 시안 24·30px). 가이드 버튼은 모든 폭에서 글자 그대로 "점수 읽는 법"
   (#146 에서 "가이드 · 여행경보 단계"·md 미만 "가이드"만 보이던 계약을 바꿈).
 - Panel.tsx: header 가 기본 flex-col(action 이 제목 아래 줄), md:flex-row 로 같은 줄.
-- WorldMap.tsx: 그리드 lg:grid-cols-[minmax(0,1fr)_260px] / xl:grid-cols-[minmax(0,1fr)_300px],
-  주목 국가 목록 max-h-[320px](lg 미만), md:grid-cols-2(md~lg 2열), 예전 max-h-[380px] 제거, ScrollArea 유지.
-- WeeklyMovers.tsx: 기본 1열, md:grid-cols-2.
+- WorldMap.tsx: 주목 국가 목록 마크업이 없다(#149: 목록은 지도 아래 묶음 widgets/watch-list 로 옮김).
+- HomePage.tsx 지도 아래 묶음·WeeklyMovers.tsx 오른·내린 나라: 기본 1열, 휴대폰 경계 min-[860px]:grid-cols-2(#149, 설계 5-3).
 - PairTabs.tsx: grid-cols-2 / md:grid-cols-3 / lg:grid-cols-4.
 
 실측(헤더 한 줄·폭·높이·열 수·넘침)은 frontend/e2e/top-sections.spec.ts.
@@ -66,20 +65,17 @@ def test_panel_action_wraps_below_title() -> None:
     assert _missing(PANEL, ["flex-col", "md:flex-row", "md:items-center", "md:justify-between"]) == []
 
 
-def test_world_map_grid_and_list() -> None:
-    assert _missing(WORLD_MAP, [
-        "lg:grid-cols-[minmax(0,1fr)_260px]", "xl:grid-cols-[minmax(0,1fr)_300px]",
-        "max-h-[320px]", "md:grid-cols-2",
-    ]) == []
+def test_world_map_has_no_watch_list() -> None:
     code = _code(WORLD_MAP)
-    assert "max-h-[380px]" not in code
-    assert "<ScrollArea" in code
+    assert not [s for s in ("<aside", "watchList", "주목 국가", "WATCH_CRITERIA") if s in code]
 
 
 def test_weekly_movers_columns() -> None:
+    # 지도 아래 묶음은 HomePage 다른 영역과 섞여 있어 2열 클래스가 있는지만 본다(실측은 e2e/watch-movers.spec.ts)
+    assert "min-[860px]:grid-cols-2" in _tokens(HOME)
     tokens = _tokens(WEEKLY)
-    assert "md:grid-cols-2" in tokens
-    assert not {"grid-cols-2", "lg:grid-cols-2"} & tokens, "기본 1열, md 부터 2열"
+    assert "min-[860px]:grid-cols-2" in tokens
+    assert not {"grid-cols-2", "md:grid-cols-2", "lg:grid-cols-2"} & tokens, "기본 1열, 휴대폰 경계부터 2열"
 
 
 def test_pair_tabs_columns() -> None:

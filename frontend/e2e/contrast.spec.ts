@@ -198,7 +198,8 @@ const STATES: State[] = [
     // 접힌 내용도 크기가 있어 다른 상태에서 이미 잰다(측정 수가 기본 홈과 같음). 펼친 화면 그대로 한 번 더 잰다
     name: "주목 국가 기준 펼침",
     act: async (page) => {
-      const details = page.locator("aside details");
+      // #149: 주목 국가는 지도 아래 묶음(제목 h3 의 조부모 칸)
+      const details = page.getByRole("heading", { level: 3, name: "주목 국가", exact: true }).locator("../..").locator("details");
       await details.locator("summary").click();
       await expect(details).toHaveAttribute("open");
     },
@@ -223,10 +224,14 @@ const STATES: State[] = [
     },
   },
   {
-    // 재외공관 연락처(EmbassyContacts)는 해외 나라를 골랐을 때만 나와 위 상태에서는 잴 수 없다
+    // 재외공관 연락처(EmbassyContacts)는 해외 나라를 골랐을 때만 나와 위 상태에서는 잴 수 없다.
+    // #149: 고른 줄(aria-current, 옅은 배경) 글자도 이 상태에서 잰다
     name: "주목 국가에서 외국 선택(재외공관)",
     act: async (page) => {
-      await page.locator("aside li button").filter({ hasNotText: HOME_COUNTRY }).first().click();
+      const row = page.getByRole("heading", { level: 3, name: "주목 국가", exact: true }).locator("../..")
+        .locator("li button").filter({ hasNotText: HOME_COUNTRY }).first();
+      await row.click();
+      await expect(row, "고른 줄 표시").toHaveAttribute("aria-current", "true");
       const embassy = page.getByText("현지 긴급 연락처", { exact: true })
         .locator("xpath=ancestor::*[.//a[starts-with(@href,'tel:')]][1]");
       await expect(embassy.locator("li").first(), "공관 목록이 있는 나라여야 재외공관 글자를 잴 수 있음")

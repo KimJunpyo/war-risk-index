@@ -88,6 +88,8 @@
   --line-selected: color-mix(in oklab, var(--color-white) 30%, transparent); /* border-white/30 · 선택된 카드 테두리 */
   --delta-up: var(--color-rose-300); /* text-rose-300 · 이번 주 변화(오름) */
   --delta-down: var(--color-sky-300); /* text-sky-300 · 이번 주 변화(내림) */
+  --mover-up: var(--color-orange-300); /* #149 이번 주 변화 오름 글자(주황 계열, signal 은 글자 대비 미달) */
+  --mover-down: #9fb4c9; /* #149 이번 주 변화 내림 글자·막대(회청) */
 
   /* 4-3(#89)에서 더함: 나머지 위젯 */
   --checkbox: var(--color-neutral-400); /* accent-neutral-400 · 체크박스 색(행동 권고) */
@@ -252,6 +254,8 @@
     --line-selected: color-mix(in oklab, var(--color-black) 30%, transparent);
     --delta-up: var(--color-rose-700);
     --delta-down: var(--color-sky-700);
+    --mover-up: var(--color-orange-800);
+    --mover-down: #45627f;
     --checkbox: var(--color-neutral-600);
     --backdrop: color-mix(in oklab, var(--color-black) 40%, transparent);
     --chip-strong: color-mix(in oklab, var(--color-black) 8%, transparent);
@@ -389,6 +393,8 @@
   --line-selected: color-mix(in oklab, var(--color-black) 30%, transparent);
   --delta-up: var(--color-rose-700);
   --delta-down: var(--color-sky-700);
+  --mover-up: var(--color-orange-800);
+  --mover-down: #45627f;
   --checkbox: var(--color-neutral-600);
   --backdrop: color-mix(in oklab, var(--color-black) 40%, transparent);
   --chip-strong: color-mix(in oklab, var(--color-black) 8%, transparent);
@@ -533,6 +539,8 @@
   --color-line-selected: var(--line-selected);
   --color-delta-up: var(--delta-up);
   --color-delta-down: var(--delta-down);
+  --color-mover-up: var(--mover-up);
+  --color-mover-down: var(--mover-down);
   --color-checkbox: var(--checkbox);
   --color-backdrop: var(--backdrop);
   --color-chip-strong: var(--chip-strong);

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { MOFA_PARTIAL, Opponents, StatusBadge, useCountries, type Advisory, type Country } from "@/entities/country";
 import { ActionGuide, FAQ } from "@/entities/guide";
 import { LiveBadge } from "@/entities/live";
@@ -19,8 +19,9 @@ import { NewsFeed } from "@/widgets/news-feed";
 import { PastCases } from "@/widgets/past-cases";
 import { RiskHistory } from "@/widgets/risk-history";
 import { SiteFooter } from "@/widgets/site-footer";
+import { WatchList } from "@/widgets/watch-list";
 import { WeeklyMovers } from "@/widgets/weekly-movers";
-import { WorldMap } from "@/widgets/world-map";
+import { WorldMap, type WorldMapHandle } from "@/widgets/world-map";
 
 // 첫 접속 시 기본으로 보여줄 나라 (GDELT/CAMEO 코드)
 const DEFAULT_COUNTRY = "KOR";
@@ -58,6 +59,15 @@ export function HomePage() {
   const korea = target?.kind === "country" ? target.code === DEFAULT_COUNTRY : !!target?.id.split("-").includes(DEFAULT_COUNTRY);
   // 재외공관은 해외 나라만 (한국·국가 쌍에서는 없음)
   const embassyCode = summary?.country && summary.country.code !== DEFAULT_COUNTRY ? summary.country.code : null;
+
+  const mapRef = useRef<WorldMapHandle>(null);
+  const selectedCode = target?.kind === "country" ? target.code : null;
+  const pickCountry = (c: Country) => setPicked({ kind: "country", code: c.code });
+  // 목록(주목 국가·이번 주 변화)에서 고르면 지도가 날아감, 지도에서 누르면 고르기만
+  const pickFromList = (c: Country) => {
+    pickCountry(c);
+    mapRef.current?.flyTo(c);
+  };
 
   return (
     <main className="mx-auto w-full max-w-page px-4 py-6 md:px-6 md:py-8 lg:px-8">
@@ -97,11 +107,19 @@ export function HomePage() {
       {countries.data && countries.data.length > 0 && (
         <>
           <WorldMap
+            ref={mapRef}
             countries={countries.data}
-            selected={target?.kind === "country" ? target.code : null}
-            onSelect={(c) => setPicked({ kind: "country", code: c.code })}
+            selected={selectedCode}
+            onSelect={pickCountry}
           />
-          <WeeklyMovers countries={countries.data} onSelect={(c) => setPicked({ kind: "country", code: c.code })} />
+          {/* 지도 아래 묶음(설계 5-1의 4번): 휴대폰 경계(PHONE_MAX_PX) 이상 두 칸, 미만 한 칸. 목록에서 고르면 지도가 그 나라로 날아감 */}
+          <section
+            aria-label="주목 국가와 이번 주 변화"
+            className="mt-4 grid animate-fade-up divide-y divide-line rounded-2xl border border-line bg-surface min-[860px]:grid-cols-2 min-[860px]:divide-x min-[860px]:divide-y-0"
+          >
+            <WatchList countries={countries.data} selected={selectedCode} onSelect={pickFromList} />
+            <WeeklyMovers countries={countries.data} selected={selectedCode} onSelect={pickFromList} />
+          </section>
         </>
       )}
 

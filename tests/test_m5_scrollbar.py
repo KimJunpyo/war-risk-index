@@ -8,7 +8,8 @@ thumb 크기·위치 계산은 node --test 로 확인한다(계약은 그 파일
 - frontend/app/globals.css: `scrollbar-width: none` 과 `::-webkit-scrollbar { display: none }` (예: @utility no-native-scrollbar).
 - frontend/src/shared/lib/scrollbar.ts: 별칭(@/) import 없음, shared/lib/index.ts 에서 thumbMetrics·scrollTopFromDrag 공개.
 - frontend/src/shared/ui/index.ts 에서 ScrollArea(내부 스크롤 컴포넌트)·useOverlayScrollbar(훅)·PageScrollbar(페이지용) 공개.
-- 주목 국가 목록(WorldMap)·뉴스 목록(NewsFeed)·가이드 모달(GuideModal)은 "@/shared/ui" 에서 ScrollArea 또는 useOverlayScrollbar 를 쓴다.
+- 뉴스 목록(NewsFeed)·가이드 모달(GuideModal)은 "@/shared/ui" 에서 ScrollArea 또는 useOverlayScrollbar 를 쓴다.
+  (#149: 주목 국가 목록은 지도 아래 8줄 고정 목록(widgets/watch-list)으로 옮겨 스크롤 영역이 없어 대상에서 뺌)
 - app/layout.tsx 또는 HomePage.tsx 가 PageScrollbar 를 쓴다.
 - shared/ui 구현: thumb 에 aria-hidden="true", setPointerCapture, ResizeObserver(+disconnect), requestAnimationFrame(+cancelAnimationFrame),
   removeEventListener 로 해제.
@@ -38,7 +39,6 @@ SHARED_UI = SRC / "shared" / "ui"
 SCROLLBAR = SHARED_LIB / "scrollbar.ts"
 SCROLLBAR_TEST = SHARED_LIB / "scrollbar.test.ts"
 WIDGETS = {
-    "world-map": SRC / "widgets" / "world-map" / "ui" / "WorldMap.tsx",
     "news-feed": SRC / "widgets" / "news-feed" / "ui" / "NewsFeed.tsx",
     "guide-modal": SRC / "widgets" / "guide-modal" / "ui" / "GuideModal.tsx",
 }
