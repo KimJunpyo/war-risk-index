@@ -92,7 +92,7 @@ const CALC = "#calc";
 const DESCRIPTION_WORDS = ["핵심 행동", "비상 가방", "물·식량 계산", "장보기 목록"]; // page.tsx 설명의 새 기능 글자(#108)
 const OLD_DESCRIPTION_WORD = "체크리스트";
 const ENTRY_NAME = "비상 대비"; // 홈 헤더 링크 접근 이름
-const GUIDE_NAME = "가이드 · 여행경보 단계";
+const GUIDE_NAME = "점수 읽는 법";
 const SCRIPT = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
 const TRANSPARENT = /^transparent$|^rgba\([^)]*,\s*0\)$|\/\s*0\)$/; // 계산된 색이 완전 투명(footer.spec.ts 와 같음)
 const BARS = 'progress, [role="progressbar"]'; // 진행 막대
@@ -616,7 +616,7 @@ for (const width of WIDTHS) {
 
     // 배지 문구 길이가 상태마다 달라 상태별로 본다. lg 이상은 헤더 폭이 넉넉해 신선 상태만(top-sections.spec.ts 와 같음)
     for (const state of width >= LG ? LIVE_STATES.slice(0, 1) : LIVE_STATES) {
-      test(`홈 헤더 "비상 대비" 링크(배지 ${state.name}): 제목 줄 한 줄·넘침 없음·높이 24px 이상, 누르면 /emergency`, async ({ page }) => {
+      test(`홈 헤더 "비상 대비" 링크(배지 ${state.name}): 가이드 버튼과 한 줄·넘침 없음·높이 24px 이상, 누르면 /emergency`, async ({ page }) => {
         await fixLiveAsOf(page, state.agoMs);
         await page.setViewportSize({ width, height: HEIGHT });
         await page.goto("/");
@@ -629,10 +629,10 @@ for (const width of WIDTHS) {
         await expect.soft(link, "링크 주소").toHaveAttribute("href", PATH);
         await settle(page);
 
-        const names = ["제목", "LiveBadge", "비상 대비 링크", "가이드 버튼"];
-        const guide = page.getByRole("button", { name: GUIDE_NAME, exact: true });
-        const boxes = await Promise.all([header.getByRole("heading", { level: 1 }), badge, link, guide].map(box));
-        const [title, , entry] = boxes;
+        // #146: 버튼은 제목 줄이 아니라 머리말 버튼 줄에 있다(lg 미만 설명 아래, lg 이상 오른쪽)
+        const guide = header.getByRole("button", { name: GUIDE_NAME, exact: true });
+        const boxes = await Promise.all([link, guide].map(box));
+        const [entry, guideBox] = boxes;
         const m = await page.evaluate(() => {
           const main = document.querySelector("main")!;
           return {
@@ -641,12 +641,10 @@ for (const width of WIDTHS) {
             innerWidth: window.innerWidth,
           };
         });
-        // 같은 줄: 제목과 세로 범위가 겹친다
-        boxes.forEach((b, i) => {
-          expect.soft(b.y < title.bottom && title.y < b.bottom, `${names[i]}이(가) 제목과 같은 줄`).toBe(true);
-        });
+        // 같은 줄: 세로 범위가 겹친다
+        expect.soft(guideBox.y < entry.bottom && entry.y < guideBox.bottom, "가이드 버튼이 비상 대비 링크와 같은 줄").toBe(true);
         expect.soft(await textWraps(link), "링크 글자가 두 줄 이상").toBe(false);
-        expect.soft(Math.max(...boxes.map((b) => b.right)), `제목 줄 오른쪽 끝(헤더 내용 끝 ${m.contentRight})`)
+        expect.soft(Math.max(...boxes.map((b) => b.right)), `버튼 줄 오른쪽 끝(헤더 내용 끝 ${m.contentRight})`)
           .toBeLessThanOrEqual(m.contentRight + SUBPIXEL_PX);
         expect.soft(m.scrollWidth, "페이지 가로 넘침").toBeLessThanOrEqual(m.innerWidth);
         expect.soft(entry.height, "링크 높이").toBeGreaterThanOrEqual(MIN_TARGET_PX);

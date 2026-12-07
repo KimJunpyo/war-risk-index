@@ -1,16 +1,5 @@
 const SAFE_PROTOCOLS = new Set(["http:", "https:"]);
 
-/** 대표 기사 주소(GDELT SOURCEURL) → 링크에 보일 언론사 도메인. 외부 입력이라 http·https 만 링크로 만든다(아니면 null). */
-export function articleHost(url: string | null): string | null {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    return SAFE_PROTOCOLS.has(u.protocol) ? u.hostname.replace(/^www\./, "") : null;
-  } catch {
-    return null; // 주소 모양이 아님
-  }
-}
-
 /** 제목으로 칠 조각의 최소 단어 수(2자 이상 연속 글자를 단어로 센다) */
 const MIN_TITLE_WORDS = 3;
 const WORD = /[A-Za-z가-힣]{2,}/g;
@@ -39,11 +28,17 @@ function slugToText(segment: string): string | null {
     .replace(/^\d{4} \d{1,2} \d{1,2} /, ""); // 앞쪽 날짜(2026 12 03)
 }
 
-/** 대표 기사 주소 → 링크 주소·언론사 도메인·제목. http·https 가 아니면 null */
+/** 대표 기사 주소(GDELT SOURCEURL) → 링크 주소·언론사 도메인(www. 뺌)·제목. 외부 입력이라 http·https 만 링크로 만든다(아니면 null) */
 export function articleLink(url: string | null): ArticleLink | null {
-  const host = articleHost(url);
-  if (!host || !url) return null;
-  const u = new URL(url);
+  if (!url) return null;
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null; // 주소 모양이 아님
+  }
+  if (!SAFE_PROTOCOLS.has(u.protocol)) return null;
+  const host = u.hostname.replace(/^www\./, "");
   // 쿼리·조각은 보지 않고 경로만 뒤에서부터 본다
   const segments = u.pathname.split("/").filter(Boolean).reverse();
   for (const segment of segments) {

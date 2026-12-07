@@ -61,6 +61,7 @@
   --accent: #8eb2e8; /* 남색 · 강조 글자·선(다크는 밝은 남색) */
   --signal: #e8590c; /* 주황 · 채움·막대·점 */
   --signal-strong: #c2410c; /* 진한 주황 · 흰 글씨 버튼 바탕 */
+  --on-signal: #ffffff; /* 흰색 · signal-strong 바탕 위 글자(#146 비상 대비 버튼, 두 테마 같은 값) */
   --safe: #4cc38a; /* 안전 녹색 */
   --alarm: #f47a6a; /* 빨강 · 경고 */
 
@@ -176,12 +177,13 @@
   /* 촉매(entities/catalyst). 최후통첩 ultimatum · 군사력 위협 threat · 무력 시위 show-of-force */
   --catalyst-bar: var(--color-orange-400); /* bg-orange-400/60 · 일별 막대 */
   --catalyst-bar-hover: var(--color-orange-300); /* hover:bg-orange-300 */
-  --catalyst-ultimatum-badge: var(--color-red-500); /* bg-red-500/15 · 유형 배지 바탕 */
-  --catalyst-ultimatum-fg: var(--color-red-300); /* text-red-300 · 유형 배지 글자 */
-  --catalyst-threat-badge: var(--color-orange-500); /* bg-orange-500/15 */
-  --catalyst-threat-fg: var(--color-orange-300); /* text-orange-300 */
-  --catalyst-show-of-force-badge: var(--color-sky-500); /* bg-sky-500/15 */
-  --catalyst-show-of-force-fg: var(--color-sky-300); /* text-sky-300 */
+  /* #144: 종류 색은 시안 계열(빨강 alarm·주황 signal·남색 accent). -badge = 종류 표식 사각형(그래픽 3:1), -fg = 글자 */
+  --catalyst-ultimatum-badge: var(--alarm); /* 원래 red-500 · 최후통첩 표식 */
+  --catalyst-ultimatum-fg: var(--alarm); /* 원래 red-300 · 최후통첩 안내 글자 */
+  --catalyst-threat-badge: var(--signal); /* 원래 orange-500 · 군사력 위협 표식 */
+  --catalyst-threat-fg: var(--color-orange-300); /* text-orange-300(다크는 signal 글자 대비가 4.5:1 미만이라 그대로) */
+  --catalyst-show-of-force-badge: var(--accent); /* 원래 sky-500 · 무력 시위 표식 */
+  --catalyst-show-of-force-fg: var(--accent); /* 원래 sky-300 */
 
   /* 점수 구간 권고(entities/guide SCORE_BANDS tone) */
   --band-extreme: var(--color-fuchsia-300); /* text-fuchsia-300 · 행동 */
@@ -228,6 +230,7 @@
     --accent: #1b3a6b;
     --signal: #e8590c;
     --signal-strong: #c2410c;
+    --on-signal: #ffffff;
     --safe: #1e7a46;
     --alarm: #b42318;
     --danger: var(--color-rose-700);
@@ -321,12 +324,12 @@
     --chart-blended-key: var(--color-amber-700);
     --catalyst-bar: var(--color-orange-500);
     --catalyst-bar-hover: var(--color-orange-600);
-    --catalyst-ultimatum-badge: var(--color-red-500);
-    --catalyst-ultimatum-fg: var(--color-red-800);
-    --catalyst-threat-badge: var(--color-orange-500);
-    --catalyst-threat-fg: var(--color-orange-800);
-    --catalyst-show-of-force-badge: var(--color-sky-500);
-    --catalyst-show-of-force-fg: var(--color-sky-800);
+    --catalyst-ultimatum-badge: var(--alarm);
+    --catalyst-ultimatum-fg: var(--alarm);
+    --catalyst-threat-badge: var(--signal);
+    --catalyst-threat-fg: var(--signal-strong);
+    --catalyst-show-of-force-badge: var(--accent);
+    --catalyst-show-of-force-fg: var(--accent);
     --band-extreme: var(--color-fuchsia-700);
     --band-high: var(--color-red-700);
     --band-tension: var(--color-amber-800);
@@ -364,6 +367,7 @@
   --accent: #1b3a6b;
   --signal: #e8590c;
   --signal-strong: #c2410c;
+  --on-signal: #ffffff;
   --safe: #1e7a46;
   --alarm: #b42318;
   --danger: var(--color-rose-700);
@@ -457,12 +461,12 @@
   --chart-blended-key: var(--color-amber-700);
   --catalyst-bar: var(--color-orange-500);
   --catalyst-bar-hover: var(--color-orange-600);
-  --catalyst-ultimatum-badge: var(--color-red-500);
-  --catalyst-ultimatum-fg: var(--color-red-800);
-  --catalyst-threat-badge: var(--color-orange-500);
-  --catalyst-threat-fg: var(--color-orange-800);
-  --catalyst-show-of-force-badge: var(--color-sky-500);
-  --catalyst-show-of-force-fg: var(--color-sky-800);
+  --catalyst-ultimatum-badge: var(--alarm);
+  --catalyst-ultimatum-fg: var(--alarm);
+  --catalyst-threat-badge: var(--signal);
+  --catalyst-threat-fg: var(--signal-strong);
+  --catalyst-show-of-force-badge: var(--accent);
+  --catalyst-show-of-force-fg: var(--accent);
   --band-extreme: var(--color-fuchsia-700);
   --band-high: var(--color-red-700);
   --band-tension: var(--color-amber-800);
@@ -543,6 +547,7 @@
   --color-accent: var(--accent);
   --color-signal: var(--signal);
   --color-signal-strong: var(--signal-strong);
+  --color-on-signal: var(--on-signal);
   --color-safe: var(--safe);
   --color-alarm: var(--alarm);
 

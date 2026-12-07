@@ -102,13 +102,15 @@ def test_bars_aria_label_text() -> None:
 
 
 def test_item_shows_report_count() -> None:
-    # "보도 N건", N = event.mentions
+    # #144(설계 8절): mentions 는 기사 수가 아니라 GDELT 언급 수라 "보도 언급 N회 · 사건 N건"(N 은 천 단위 쉼표 함수를 거쳐도 됨)
     code = _code(CATALYST_ITEM)
-    assert re.search(r"보도\s*\{event\.mentions\}\s*건", code), "'보도 {event.mentions}건' 형식 아님"
-    assert "언급 {event.mentions}" not in code
+    assert re.search(r"보도 언급 \{[^}]*event\.mentions[^}]*\}회 · 사건 \{[^}]*event\.events[^}]*\}건", code), \
+        "'보도 언급 {event.mentions}회 · 사건 {event.events}건' 형식 아님"
+    assert not re.search(r"보도\s*\{event\.mentions\}\s*건", code), "옛 '보도 N건' 형식이 남음"
 
 
-OLD_TEXT = ["최근 90일 일별 언급량", "주요 사건", "최후통첩 신호가", "위협 · 최후통첩 · 무력 시위<"]
+# 국적 미상: #144 에서 "특정 안 됨"으로 바뀜
+OLD_TEXT = ["최근 90일 일별 언급량", "주요 사건", "최후통첩 신호가", "위협 · 최후통첩 · 무력 시위<", "국적 미상"]
 
 
 @pytest.mark.parametrize("text", OLD_TEXT)
@@ -117,15 +119,14 @@ def test_old_catalyst_text_removed(text: str) -> None:
     assert not hits, "\n".join(hits)
 
 
-# 사건 유형 배지 이름과 색은 그대로. #88(4-2)에서 색을 토큰으로 옮겨 클래스만 바뀜(원래 bg-red-500/15 text-red-300 등).
-# 토큰 다크 계산값 = 원래 클래스는 frontend/e2e/theme-tokens.spec.ts 가 잰다
-TYPE_STYLE_LINES = [
-    '최후통첩: "bg-catalyst-ultimatum-badge/15 text-catalyst-ultimatum-fg"',
-    '"군사력 위협": "bg-catalyst-threat-badge/15 text-catalyst-threat-fg"',
-    '"무력 시위": "bg-catalyst-show-of-force-badge/15 text-catalyst-show-of-force-fg"',
+# #144(설계 5-5, 명세 변경): 유형 배지 → 종류 표식(사각형, 토큰 색) + 종류 이름 + 고정 풀이. 풀이는 설계와 글자 그대로
+TYPE_INFO_LINES = [
+    '최후통첩: { mark: "bg-catalyst-ultimatum-badge", meaning: "요구를 들어주지 않으면 강제 조치를 하겠다고 경고" }',
+    '"군사력 위협": { mark: "bg-catalyst-threat-badge", meaning: "군사 행동을 하겠다고 위협" }',
+    '"무력 시위": { mark: "bg-catalyst-show-of-force-badge", meaning: "병력·무기를 움직여 힘을 과시" }',
 ]
 
 
-@pytest.mark.parametrize("line", TYPE_STYLE_LINES)
-def test_type_badges_unchanged(line: str) -> None:
+@pytest.mark.parametrize("line", TYPE_INFO_LINES)
+def test_type_marks_and_meanings(line: str) -> None:
     assert line in _code(CATALYST_ITEM)

@@ -21,8 +21,8 @@ const THUMB_SHOW_TIMEOUT_MS = 500; // 스크롤 뒤 opacity-100 이 붙기를 �
 const THUMB_RETRY_TIMEOUT_MS = 10_000; // 다시 스크롤해 확인하는 전체 시간
 const TALL = { width: 1440, height: 2400 }; // 내용이 모달 최대 높이보다 짧은 큰 화면
 const DIALOG_MAX_VH = 0.85; // md 이상 모달 최대 높이 85vh
-// 헤더 버튼 문구는 이슈 #21 담당. 바뀌면 이 값을 맞춘다
-const OPEN_BUTTON = "가이드 · 여행경보 단계";
+// 헤더 버튼 문구(#146 "점수 읽는 법"). 바뀌면 이 값을 맞춘다
+const OPEN_BUTTON = "점수 읽는 법";
 
 async function openGuide(page: Page, width: number, height = HEIGHT) {
   await page.setViewportSize({ width, height });

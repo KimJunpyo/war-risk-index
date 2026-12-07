@@ -153,12 +153,12 @@ const DATAVIZ_TOKENS: [token: string, original: string][] = [
   ["text-chart-blended-key bg-chart-blended-key border-chart-blended-key decoration-chart-blended-key", "text-amber-400 bg-amber-400 border-amber-400 decoration-amber-400"],
   ["text-catalyst-bar bg-catalyst-bar border-catalyst-bar decoration-catalyst-bar", "text-orange-400 bg-orange-400 border-orange-400 decoration-orange-400"],
   ["text-catalyst-bar-hover bg-catalyst-bar-hover border-catalyst-bar-hover decoration-catalyst-bar-hover", "text-orange-300 bg-orange-300 border-orange-300 decoration-orange-300"],
-  ["text-catalyst-ultimatum-badge bg-catalyst-ultimatum-badge border-catalyst-ultimatum-badge decoration-catalyst-ultimatum-badge", "text-red-500 bg-red-500 border-red-500 decoration-red-500"],
-  ["text-catalyst-ultimatum-fg bg-catalyst-ultimatum-fg border-catalyst-ultimatum-fg decoration-catalyst-ultimatum-fg", "text-red-300 bg-red-300 border-red-300 decoration-red-300"],
-  ["text-catalyst-threat-badge bg-catalyst-threat-badge border-catalyst-threat-badge decoration-catalyst-threat-badge", "text-orange-500 bg-orange-500 border-orange-500 decoration-orange-500"],
+  ["text-catalyst-ultimatum-badge bg-catalyst-ultimatum-badge border-catalyst-ultimatum-badge decoration-catalyst-ultimatum-badge", "text-[#f47a6a] bg-[#f47a6a] border-[#f47a6a] decoration-[#f47a6a]"],
+  ["text-catalyst-ultimatum-fg bg-catalyst-ultimatum-fg border-catalyst-ultimatum-fg decoration-catalyst-ultimatum-fg", "text-[#f47a6a] bg-[#f47a6a] border-[#f47a6a] decoration-[#f47a6a]"],
+  ["text-catalyst-threat-badge bg-catalyst-threat-badge border-catalyst-threat-badge decoration-catalyst-threat-badge", "text-[#e8590c] bg-[#e8590c] border-[#e8590c] decoration-[#e8590c]"],
   ["text-catalyst-threat-fg bg-catalyst-threat-fg border-catalyst-threat-fg decoration-catalyst-threat-fg", "text-orange-300 bg-orange-300 border-orange-300 decoration-orange-300"],
-  ["text-catalyst-show-of-force-badge bg-catalyst-show-of-force-badge border-catalyst-show-of-force-badge decoration-catalyst-show-of-force-badge", "text-sky-500 bg-sky-500 border-sky-500 decoration-sky-500"],
-  ["text-catalyst-show-of-force-fg bg-catalyst-show-of-force-fg border-catalyst-show-of-force-fg decoration-catalyst-show-of-force-fg", "text-sky-300 bg-sky-300 border-sky-300 decoration-sky-300"],
+  ["text-catalyst-show-of-force-badge bg-catalyst-show-of-force-badge border-catalyst-show-of-force-badge decoration-catalyst-show-of-force-badge", "text-[#8eb2e8] bg-[#8eb2e8] border-[#8eb2e8] decoration-[#8eb2e8]"],
+  ["text-catalyst-show-of-force-fg bg-catalyst-show-of-force-fg border-catalyst-show-of-force-fg decoration-catalyst-show-of-force-fg", "text-[#8eb2e8] bg-[#8eb2e8] border-[#8eb2e8] decoration-[#8eb2e8]"],
   ["text-band-extreme bg-band-extreme border-band-extreme decoration-band-extreme", "text-fuchsia-300 bg-fuchsia-300 border-fuchsia-300 decoration-fuchsia-300"],
   ["text-band-high bg-band-high border-band-high decoration-band-high", "text-red-300 bg-red-300 border-red-300 decoration-red-300"],
   ["text-band-tension bg-band-tension border-band-tension decoration-band-tension", "text-amber-300 bg-amber-300 border-amber-300 decoration-amber-300"],
@@ -169,8 +169,8 @@ const DATAVIZ_TOKENS: [token: string, original: string][] = [
 ];
 // 투명도 수식어를 붙여 쓰는 곳(바꾸기 전 클래스와 짝). 등급·상태 배지는 아래 "등급·상태 배지" 테스트가 소스 상수째 잰다
 const DATAVIZ_MODIFIED: [token: string, original: string][] = [
-  ["bg-catalyst-bar/60 bg-catalyst-ultimatum-badge/15 bg-catalyst-threat-badge/15 bg-catalyst-show-of-force-badge/15",
-    "bg-orange-400/60 bg-red-500/15 bg-orange-500/15 bg-sky-500/15"],
+  // #144: 종류 배지(-badge/15)는 표식 사각형(불투명)으로 바뀌어 짝을 뺐다
+  ["bg-catalyst-bar/60", "bg-orange-400/60"],
   ["bg-chart-daily-key/40 bg-chart-war-key/30 bg-map-tooltip/95 bg-map-control/80",
     "bg-slate-400/40 bg-fuchsia-400/30 bg-neutral-900/95 bg-neutral-900/80"],
 ];
@@ -178,8 +178,9 @@ const DATAVIZ_MODIFIED: [token: string, original: string][] = [
 // #141: bg-overlay/95 짝은 뺐다. overlay 값이 hex 가 되어 짝을 hex 임의 값으로 적으면 Tailwind 가 빌드 때 lab() 으로 바꿔
 // 계산값 문자열(토큰 쪽은 oklab())이 달라진다. overlay 값은 TOKENS 가, 투명도 수식어 동작은 나머지 짝이 잰다
 const WIDGET_MODIFIED: [token: string, original: string][] = [
-  ["bg-catalyst-ultimatum-badge/10 bg-case-war-bar/70 bg-case-calm-bar/70",
-    "bg-red-500/10 bg-rose-400/70 bg-sky-400/70"],
+  // #144: bg-catalyst-ultimatum-badge/10 짝은 뺐다. 값이 hex(--alarm)가 되어 bg-overlay/95 와 같은 이유(lab() ≠ oklab())로 짝을 적을 수 없다
+  ["bg-case-war-bar/70 bg-case-calm-bar/70",
+    "bg-rose-400/70 bg-sky-400/70"],
   ["bg-case-same/10 border-case-same/30 bg-case-war-badge/15 border-case-war-badge/30 bg-case-calm-badge/15 border-case-calm-badge/30",
     "bg-amber-500/10 border-amber-500/30 bg-rose-500/15 border-rose-500/30 bg-sky-500/15 border-sky-500/30"],
 ];
@@ -315,7 +316,7 @@ const PING_STATUSES = ["전쟁 중", "내전 중"];
 const CHART_BEFORE = { daily: "#94a3b8", weekly: "#60a5fa", blended: "#fbbf24", high: "#f87171" };
 const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
 const CHART_NAME = "전쟁 가능성 지수 추이";
-const GUIDE_BUTTON = "가이드 · 여행경보 단계";
+const GUIDE_BUTTON = "점수 읽는 법";
 const KOREA_NUMERIC = "410"; // 첫 화면 기본 선택 나라(점수가 있음)
 const DATA_TIMEOUT_MS = 30_000;
 // 지도 채움 허용 차: 기대값은 채널을 정수로 반올림하고 color-mix 는 반올림하지 않는다(최대 0.5)

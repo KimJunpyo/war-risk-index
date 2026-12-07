@@ -7,7 +7,7 @@ const MD = 768;
 const LG = 1080;
 const XL = 1440;
 const DATA_TIMEOUT_MS = 30_000; // 데이터가 다 들어오기를 기다리는 시간
-const GUIDE_NAME = "가이드 · 여행경보 단계";
+const GUIDE_NAME = "점수 읽는 법";
 const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
 const SAME_LINE_PX = 8; // 한 줄로 보는 top 차이
 const SUBPIXEL_PX = 0.5; // 소수점 배치 오차
@@ -87,7 +87,7 @@ for (const width of WIDTHS) {
   test.describe(`${width}px`, () => {
     // 배지 문구 길이가 상태마다 달라 상태별로 본다. lg 이상은 헤더 폭이 넉넉해 신선 상태만
     for (const state of width >= LG ? LIVE_STATES.slice(0, 1) : LIVE_STATES) {
-      test(`헤더(배지 ${state.name}): 제목·LiveBadge·가이드 버튼 한 줄, 버튼 문구·접근 이름`, async ({ page }) => {
+      test(`헤더(배지 ${state.name}): 제목·LiveBadge 한 줄, 가이드 버튼 문구·접근 이름(#146: 버튼은 제목 줄 밖)`, async ({ page }) => {
         await fixLiveAsOf(page, state.agoMs);
         await open(page, width);
         const header = page.locator("main header").first();
@@ -110,9 +110,8 @@ for (const width of WIDTHS) {
         });
         expect(g.right, `가이드 버튼 오른쪽 끝(헤더 내용 끝 ${m.contentRight})`).toBeLessThanOrEqual(m.contentRight + SUBPIXEL_PX);
         expect(m.scrollWidth, "페이지 가로 넘침").toBeLessThanOrEqual(m.innerWidth);
-        const tops = [t, b, g].map((x) => x.y);
-        expect(Math.max(...tops) - Math.min(...tops), "세 요소 top 차이").toBeLessThanOrEqual(SAME_LINE_PX);
-        await expect(guide).toHaveText(width >= MD ? GUIDE_NAME : "가이드", { useInnerText: true });
+        expect(Math.abs(t.y - b.y), "제목·LiveBadge top 차이").toBeLessThanOrEqual(SAME_LINE_PX);
+        await expect(guide).toHaveText(GUIDE_NAME, { useInnerText: true });
         await expect(guide).toHaveAccessibleName(GUIDE_NAME);
       });
     }
