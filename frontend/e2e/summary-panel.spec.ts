@@ -39,6 +39,9 @@ async function patchKorea(page: Page, patch: (c: Country) => void) {
   });
 }
 
+// 테스트가 끝날 때 아직 걸린 route.fetch 가 "Test ended" 로 실패하지 않게 route 를 풀어 둔다
+test.afterEach(async ({ page }) => { await page.unrouteAll({ behavior: "ignoreErrors" }); });
+
 async function open(page: Page, width = DESKTOP) {
   await page.setViewportSize({ width, height: HEIGHT });
   await page.goto("/");
@@ -196,11 +199,12 @@ test("[나라 페이지]: low_mentions false 만 /countries/<코드>, true·쌍�
   await expect(p.getByRole("link", { name: "나라 페이지", exact: true })).toHaveCount(0);
 });
 
-/** "자세히" 윗변이 화면 안(0 ≤ top < 화면 높이) */
-const detailTopInView = (page: Page) => page.locator(DETAIL).evaluate((el) => {
+/** "자세히" 윗변이 화면 안(0 ≤ top < 화면 높이). WebKit 은 스크롤 뒤 top 이 -0.2px 처럼 소수로 남아 1px 오차를 둔다 */
+const SUBPIXEL_PX = 1;
+const detailTopInView = (page: Page) => page.locator(DETAIL).evaluate((el, tol) => {
   const top = el.getBoundingClientRect().top;
-  return top >= 0 && top < window.innerHeight;
-});
+  return top >= -tol && top < window.innerHeight;
+}, SUBPIXEL_PX);
 
 for (const width of [PHONE, DESKTOP]) {
   test(`${width}px [○○ 자세히]: 1초 안에 "자세히"로 이동, 다른 요소는 스크롤 없음`, async ({ page }) => {
@@ -209,10 +213,11 @@ for (const width of [PHONE, DESKTOP]) {
     // 다른 요소: 이름·눈금·뜻을 눌러도 스크롤하지 않는다
     for (const l of [title(page, HOME.title), p.locator("[data-gauge]"), p.getByText(MEANING)]) {
       await l.scrollIntoViewIfNeeded();
-      const before = await page.evaluate(() => window.scrollY);
+      // scrollY 대신 누른 요소의 화면 위치를 본다. 위쪽 데이터가 늦게 늘면 Firefox 스크롤 고정이 scrollY 를 바꾸지만 화면은 그대로다
+      const before = (await l.boundingBox())!.y;
       await l.click();
       await page.waitForTimeout(SETTLE_MS);
-      expect(await page.evaluate(() => window.scrollY), "다른 요소를 눌러도 scrollY 그대로").toBe(before);
+      expect(Math.abs((await l.boundingBox())!.y - before), "다른 요소를 눌러도 화면 위치 그대로").toBeLessThanOrEqual(SUBPIXEL_PX);
     }
     await more.scrollIntoViewIfNeeded();
     // 버튼이 보이는 자리에서 "자세히" 윗변이 이미 화면 안일 수 있어, 눌러서 실제로 스크롤했는지(scrollY 증가)도 본다
