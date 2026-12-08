@@ -94,8 +94,9 @@ const emptyBelow = (l: Locator) => l.evaluate((el) => {
 });
 
 const heading = (page: Page, t: Target) => page.getByRole("heading", { level: 2, name: t.title, exact: true });
-/** 요약 영역: 대상 이름(h2)을 품은 가장 바깥 section */
-const summaryOf = (page: Page, t: Target) => page.locator("section", { has: heading(page, t) }).first();
+/** 대상 영역: 체크리스트·대피소·재외공관을 찾는 범위. #150(명세 변경, 설계 4-1 A): 요약 패널이 지도 옆 무대로 옮겨
+ *  체크리스트 등과 같은 section 에 있지 않아 대상 이름(h2)이 있는 main 에서 찾는다 */
+const summaryOf = (page: Page, t: Target) => page.locator("main", { has: heading(page, t) });
 /** 요약 패널(#147): 대상 이름(h2)에서 가장 가까운 section */
 const summaryPanelOf = (page: Page, t: Target) => heading(page, t).locator("xpath=ancestor::section[1]");
 /** 패널·카드: 제목(heading)에서 가장 가까운 section.

@@ -55,9 +55,11 @@ export function SummaryPanel({ summary: s, detailId, onGuide }: { summary: Summa
   };
 
   return (
-    <section aria-labelledby={titleId} className="flex animate-fade-up flex-col gap-3.5 border border-line bg-surface p-5">
+    // 테두리는 무대(지도 | 요약)가 두른다. 휴대폰 시트는 손잡이 바로 아래라 위 여백을 줄인다
+    <section aria-labelledby={titleId} className="flex animate-fade-up flex-col gap-3.5 bg-surface p-5 max-[860px]:px-4 max-[860px]:pt-1">
       <div>
-        <div className="flex flex-wrap items-center gap-2.5">
+        {/* 대상이 바뀌면 이름(·꼬리표)을 화면 읽기에 알린다. 패널은 다시 그리지 않고 같은 요소의 글자만 바뀐다 */}
+        <div aria-live="polite" className="flex flex-wrap items-center gap-2.5">
           <h2 id={titleId} className="text-2xl font-bold tracking-tight text-fg-strong">{s.title}</h2>
           {tag && (
             // 전쟁·내전은 빨강(지도 빨간 점과 같은 상태), 그 밖은 흐린 글자
