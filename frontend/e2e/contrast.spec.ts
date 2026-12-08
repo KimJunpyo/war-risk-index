@@ -38,7 +38,8 @@ const PROBE_ID = "contrast-probe";
 const UNDERLINE_MIN = 3; // 밑줄 대비 기준(WCAG 1.4.11 비텍스트)
 
 type Measured = { text: string; fg: string; bg: string; ratio: number; min: number; underline: string; underlineRatio: number };
-type State = { name: string; path?: string; root?: string; act?: (page: Page) => Promise<void> };
+// widths: 그 폭에서만 재는 상태(없으면 모든 폭)
+type State = { name: string; path?: string; root?: string; widths?: number[]; act?: (page: Page) => Promise<void> };
 
 /** 브라우저 안에서 실행하는 측정 코드(Chromium 앱 브라우저에서 먼저 검증). Playwright 는 함수 본문만 보내므로 도우미를 모두 안에 둔다.
  *  items: root 아래 보이는 글자 요소 전부, underlines: 보이는 밑줄 요소 전부, picked: 선택자마다 첫 요소, ratios: 색 쌍의 대비(자체 확인용) */
@@ -244,6 +245,16 @@ const STATES: State[] = [
     act: async (page) => {
       await page.locator(`path[data-n="${TAIWAN_NUMERIC}"]`).first().dispatchEvent("click");
       await expect(page.locator("circle[data-ring]"), "작은 나라 고리").toHaveCount(1);
+    },
+  },
+  {
+    // #150: 휴대폰 아래 시트를 펼쳐 시트 안 글자를 시트 면 위에서 잰다(펼치기 손잡이는 휴대폰 경계 860px 미만에만 있음)
+    name: "아래 시트 펼침(360px)",
+    widths: [360],
+    act: async (page) => {
+      const grab = page.getByRole("button", { name: /^요약 (펼치기|접기)$/ }); // 누르면 이름이 "요약 접기"로 바뀜
+      await grab.click();
+      await expect(grab).toHaveAttribute("aria-expanded", "true");
     },
   },
   // 경보 상세(이슈 #104 /emergency/[alert]): 정적 페이지라 데이터를 기다리지 않는다. 사이렌 표시·대피소 링크가 있는 공습경보를 기본으로 잰다.
@@ -563,7 +574,7 @@ test.describe("그래픽 색 대비(light)", () => {
 for (const theme of THEMES) for (const width of WIDTHS) {
   test.describe(`${theme} ${width}px`, () => {
     test.use({ colorScheme: theme });
-    for (const state of STATES) {
+    for (const state of STATES.filter((s) => !s.widths || s.widths.includes(width))) {
       test(`${state.name}: 보이는 글자 대비 4.5:1(큰 글자 3:1)·밑줄 3:1 이상`, async ({ page }) => {
         // 동작 줄이기: fade-up·pulse 등 애니메이션이 끝난 상태에서 잰다
         await page.emulateMedia({ reducedMotion: "reduce" });

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useCountries, type Advisory, type Country } from "@/entities/country";
 import { ActionGuide, FAQ } from "@/entities/guide";
 import { LiveBadge } from "@/entities/live";
 import { usePairs, type Pair } from "@/entities/pair";
 import { PairTabs } from "@/features/select-pair";
 import { ThemeSwitch } from "@/features/switch-theme";
+import { SHEET_PEEK_PX } from "@/shared/config/layout";
 import { countryName, newsKeywords, type Grade, type LiveScore } from "@/shared/lib";
 import { StatusText } from "@/shared/ui";
 import { CatalystPanel } from "@/widgets/catalyst-panel";
@@ -18,7 +19,7 @@ import { NewsFeed } from "@/widgets/news-feed";
 import { PastCases } from "@/widgets/past-cases";
 import { RiskHistory } from "@/widgets/risk-history";
 import { SiteFooter } from "@/widgets/site-footer";
-import { SummaryPanel } from "@/widgets/summary-panel";
+import { SummaryPanel, SummarySheet } from "@/widgets/summary-panel";
 import { WatchList } from "@/widgets/watch-list";
 import { WeeklyMovers } from "@/widgets/weekly-movers";
 import { WorldMap, type WorldMapHandle } from "@/widgets/world-map";
@@ -27,6 +28,9 @@ import { WorldMap, type WorldMapHandle } from "@/widgets/world-map";
 const DEFAULT_COUNTRY = "KOR";
 const PANEL_GRID = "lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]"; // 오른쪽(뉴스) 열 폭 lg 360px, xl 400px
 const DETAIL_ID = "detail"; // 요약 패널 [○○ 자세히]가 스크롤해 가는 "자세히"(추이·뉴스·사건 그리드)
+// 휴대폰: 마지막 내용이 아래 시트(접힌 높이)에 가려지지 않게 아래 여백을 시트 높이만큼 더 둔다
+const MAIN_VARS = { "--sheet-peek": `${SHEET_PEEK_PX}px` } as CSSProperties;
+const MAIN_PHONE_PAD = "max-[860px]:pb-[calc(var(--sheet-peek)+1.5rem)]";
 
 // 국가는 code 로 들고 있다가 매번 최신 목록에서 찾음 (5분마다 실시간 점수 갱신)
 type Target = { kind: "pair"; id: string } | { kind: "country"; code: string };
@@ -61,6 +65,7 @@ export function HomePage() {
   const embassyCode = summary?.country && summary.country.code !== DEFAULT_COUNTRY ? summary.country.code : null;
 
   const mapRef = useRef<WorldMapHandle>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const selectedCode = target?.kind === "country" ? target.code : null;
   const pickCountry = (c: Country) => setPicked({ kind: "country", code: c.code });
   // 목록(주목 국가·이번 주 변화)에서 고르면 지도가 날아감, 지도에서 누르면 고르기만
@@ -70,7 +75,7 @@ export function HomePage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-page px-4 py-6 md:px-6 md:py-8 lg:px-8">
+    <main style={MAIN_VARS} className={`mx-auto w-full max-w-page px-4 py-6 md:px-6 md:py-8 lg:px-8 ${MAIN_PHONE_PAD}`}>
       {/* 머리말(#146, 시안 header.top): lg 미만은 제목·설명 아래 버튼 줄, lg 이상은 버튼 줄을 오른쪽 아래에 맞춤. 아래 2px 글자색 선 */}
       <header className="mb-6 flex animate-fade-up flex-col gap-3 border-b-2 border-fg pb-3.5 lg:flex-row lg:items-end lg:gap-4">
         <div className="min-w-0">
@@ -104,18 +109,32 @@ export function HomePage() {
       <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
 
       <StatusText loading={countries.loading} error={countries.error} />
+      {/* 무대(설계 4-1 A·5-3): 한 테두리 안에 지도 | 요약 칸(380px). 휴대폰 경계(PHONE_MAX_PX) 미만은 지도만 남고 요약은 아래 고정 시트.
+          지도에서 눌러도 요약만 바뀌고 스크롤하지 않는다. 시트가 fixed 라 이 요소와 조상에는 transform(등장 움직임)을 두지 않는다 */}
+      {(!!countries.data?.length || summary) && (
+        <div ref={stageRef} className="grid border border-line bg-surface min-[860px]:grid-cols-[minmax(0,1fr)_380px]">
+          {countries.data && countries.data.length > 0 && (
+            <WorldMap
+              ref={mapRef}
+              countries={countries.data}
+              selected={selectedCode}
+              onSelect={pickCountry}
+            />
+          )}
+          {summary && (
+            <SummarySheet stage={stageRef}>
+              <SummaryPanel summary={summary} detailId={DETAIL_ID} onGuide={() => setGuideOpen(true)} />
+            </SummarySheet>
+          )}
+        </div>
+      )}
       {countries.data && countries.data.length > 0 && (
         <>
-          <WorldMap
-            ref={mapRef}
-            countries={countries.data}
-            selected={selectedCode}
-            onSelect={pickCountry}
-          />
-          {/* 지도 아래 묶음(설계 5-1의 4번): 휴대폰 경계(PHONE_MAX_PX) 이상 두 칸, 미만 한 칸. 목록에서 고르면 지도가 그 나라로 날아감 */}
+          {/* 지도 아래 묶음(설계 5-1의 4번): 휴대폰 경계(PHONE_MAX_PX) 이상 두 칸, 미만 한 칸. 목록에서 고르면 지도가 그 나라로 날아감.
+              무대 바로 아래에 붙는다(윗선은 무대 테두리) */}
           <section
             aria-label="주목 국가와 이번 주 변화"
-            className="mt-4 grid animate-fade-up divide-y divide-line rounded-2xl border border-line bg-surface min-[860px]:grid-cols-2 min-[860px]:divide-x min-[860px]:divide-y-0"
+            className="grid animate-fade-up divide-y divide-line rounded-2xl border border-t-0 border-line bg-surface min-[860px]:grid-cols-2 min-[860px]:divide-x min-[860px]:divide-y-0"
           >
             <WatchList countries={countries.data} selected={selectedCode} onSelect={pickFromList} />
             <WeeklyMovers countries={countries.data} selected={selectedCode} onSelect={pickFromList} />
@@ -134,12 +153,11 @@ export function HomePage() {
       )}
 
       {summary && (
-        // key: 대상이 바뀌면 패널 애니메이션을 다시 재생
+        // key: 대상이 바뀌면 아래 위젯(추이 기간 등)을 새로 그린다. 요약 패널은 무대에 있어 다시 그리지 않는다(이름 줄 aria-live 유지)
         <section key={summary.basePath} className="mt-8">
-          {/* 등장 움직임(animate-fade-up)은 요약 패널에만 준다. 대피소의 조상에 두면 Firefox 가 스크롤 고정(scroll anchoring)을 끄고,
-              패널의 90일 선·사건이 늦게 들어오며 /#shelters 로 맞춘 대피소 영역이 화면 아래로 밀린다(emergency-detail.spec) */}
-          <div className="mb-4 space-y-2">
-            <SummaryPanel summary={summary} detailId={DETAIL_ID} onGuide={() => setGuideOpen(true)} />
+          {/* 대피소의 조상에는 등장 움직임(animate-fade-up)을 두지 않는다. 두면 Firefox 가 스크롤 고정(scroll anchoring)을 끄고,
+              /#shelters 로 맞춘 대피소 영역이 늦게 들어오는 내용에 화면 아래로 밀린다(emergency-detail.spec) */}
+          <div className="mb-4">
             {/* 체크리스트 + 옆 영역(대피소 또는 재외공관): lg 미만은 위아래 전체 폭, lg 이상은 1:1로 나란히(옆 영역이 없으면 체크리스트 전체 폭).
                 카드는 각자 내용 높이(items-start): 공관이 많을 때 체크리스트 카드 안이 크게 비지 않게 */}
             <div className="grid gap-x-4 gap-y-2 lg:auto-cols-fr lg:grid-flow-col lg:items-start">

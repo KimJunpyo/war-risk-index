@@ -4,7 +4,7 @@ import { geoArea, geoCentroid, geoGraticule10, geoNaturalEarth1, geoPath } from 
 import { select } from "d3-selection";
 import { zoom, zoomIdentity, type ZoomBehavior } from "d3-zoom";
 import type { Feature, MultiPolygon, Polygon } from "geojson";
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import world from "world-atlas/countries-50m.json";
@@ -13,7 +13,6 @@ import {
 } from "@/entities/country";
 import { PHONE_MAX_PX } from "@/shared/config/layout";
 import { countryName, formatScore, iso2FromNumeric } from "@/shared/lib";
-import { Panel } from "@/shared/ui";
 
 const W = 960;
 const H = 500;
@@ -37,6 +36,7 @@ const TOOLTIP_W = 220;
 const LEGEND_PHONE = "max-[860px]:static";
 const ZOOM_GROUP_PHONE = "max-[860px]:flex-row";
 const ZOOM_BUTTON_PHONE = "max-[860px]:h-10 max-[860px]:w-10";
+const MAP_CELL_BORDER = "border-line min-[860px]:border-r"; // 무대 안 지도 | 요약 칸 사이 세로줄
 // 지도 데이터에 ISO 숫자 코드가 없는 지역
 const UNCODED_NAMES: Record<string, string> = {
   Somaliland: "소말릴란드", Kosovo: "코소보", "N. Cyprus": "북키프로스",
@@ -112,6 +112,7 @@ export function WorldMap({ countries, selected, onSelect, ref }: Props) {
   const [t, setT] = useState({ k: 1, x: 0, y: 0 });
   const [px, setPx] = useState(1); // 화면 1px = 지도 몇 단위(k=1 기준). 작은 나라 고리를 화면 px 로 그릴 때 씀
   const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
+  const titleId = useId();
 
   const byNumeric = useMemo(() => new Map(countries.map((c) => [c.numeric, c])), [countries]);
   const flagged = useMemo(() => countries.filter((c) =>
@@ -208,9 +209,12 @@ export function WorldMap({ countries, selected, onSelect, ref }: Props) {
   const selShape = sel ? SHAPE_BY_ID.get(sel.numeric) : undefined;
 
   return (
-    <Panel title="세계 지도">
+    // 무대(#150)의 지도 칸: 테두리는 무대가 두르고 휴대폰 경계 이상에서 오른쪽 요약 칸과 세로줄로 나눈다.
+    // 칸이 지도보다 높으면(요약 칸 최대 600px) 지도를 세로 가운데에 둔다. 제목은 시안처럼 숨기고 접근 이름으로만 남긴다
+    <section aria-labelledby={titleId} className={`flex animate-fade-up flex-col justify-center bg-map-bg ${MAP_CELL_BORDER}`}>
+      <h2 id={titleId} className="sr-only">세계 지도</h2>
       {/* overflow-anchor: 화면 윗변이 지도에 걸리면 WebKit 스크롤 앵커가 움직이는 나라 도형을 잡아 날아가는 동안 페이지가 따라 스크롤됨 */}
-      <div ref={boxRef} className="relative overflow-hidden rounded-xl bg-map-bg ring-1 ring-line-soft [overflow-anchor:none]">
+      <div ref={boxRef} className="relative overflow-hidden bg-map-bg [overflow-anchor:none]">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
@@ -329,6 +333,6 @@ export function WorldMap({ countries, selected, onSelect, ref }: Props) {
           </div>
         </div>
       </div>
-    </Panel>
+    </section>
   );
 }
