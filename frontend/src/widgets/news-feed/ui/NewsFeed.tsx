@@ -6,12 +6,13 @@ import { NewsRangeToggle } from "@/features/select-news-range";
 import { titleMentions } from "@/shared/lib";
 import { Panel, ScrollArea, StatusText } from "@/shared/ui";
 
-// 목록 최대 높이: 기본 480px, md 560px, lg 이상 720px(오른쪽 열에서 두 행을 차지)
+// 목록 최대 높이: 기본 480px, md 560px, lg 이상 720px
 const LIST_MAX_H = "max-h-[480px] md:max-h-[560px] lg:max-h-[720px]";
 
 /** newsPath: 국가 쌍(/api/pairs/{id}/news) 또는 국가(/api/countries/{code}/news?name=…)
- *  keywords: 제목(언론사명 제외)에 하나라도 있어야 보여줄 나라 이름들 */
-export function NewsFeed({ newsPath, keywords }: { newsPath: string; keywords: string[] }) {
+ *  keywords: 제목(언론사명 제외)에 하나라도 있어야 보여줄 나라 이름들
+ *  className: 놓는 쪽 배치(나라 상세는 오른쪽 열 두 행 lg:row-span-2) */
+export function NewsFeed({ newsPath, keywords, className }: { newsPath: string; keywords: string[]; className?: string }) {
   const [picked, setPicked] = useState<NewsRange>("24h");
   // 두 기간을 모두 받아 걸러야 0건 여부로 패널·토글을 정할 수 있음
   const day = useNews(newsPath, "24h");
@@ -31,7 +32,7 @@ export function NewsFeed({ newsPath, keywords }: { newsPath: string; keywords: s
     <Panel
       title="국방 뉴스"
       action={<NewsRangeToggle value={range} onChange={setPicked} disabled={empty} />}
-      className="lg:row-span-2"
+      className={className}
     >
       <StatusText loading={loading} />
       {!loading && (

@@ -12,15 +12,12 @@ const TEST_TIMEOUT_MS = 90_000; // 대상 셋을 차례로 고르는 테스트�
 const DATA_TIMEOUT_MS = 30_000; // 데이터가 들어와 위젯이 그려지기를 기다리는 시간
 // 폭 단계별 기대값: [기본, md, lg, xl]
 const NEWS_LIST_MAX_H = [480, 560, 720, 720]; // 뉴스 목록 최대 높이(px)
-const RIGHT_COL_W = [0, 0, 360, 400]; // 패널 그리드 오른쪽(뉴스) 열 폭(px), lg 미만은 1열
 const CHECK_COLS_BESIDE = [1, 2, 1, 1]; // 체크리스트 항목 열 수(대피소·재외공관과 함께일 때)
 const CHECK_COLS_ALONE = [1, 2, 2, 2]; // 체크리스트 항목 열 수(혼자 전체 폭일 때)
 const EMBASSY_COLS = [1, 2, 1, 1]; // 공관 목록 열 수
 const SEOUL = { latitude: 37.5665, longitude: 126.978 }; // 위치로 대피소 찾기용 좌표(서울시청)
 
 const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
-const CHART_NAME = "전쟁 가능성 지수 추이";
-const HISTORY = "지수 추이";
 const NEWS = "국방 뉴스";
 const THREATS = "위협·경고 사건";
 const PAST = "과거 위기 때 점수";
@@ -68,15 +65,6 @@ const content = (page: Page) => page.locator("main").evaluate((m) => {
   const r = m.getBoundingClientRect();
   const s = getComputedStyle(m);
   return { x: r.left + parseFloat(s.paddingLeft), right: r.right - parseFloat(s.paddingRight) };
-});
-
-/** 가장 가까운 그리드 조상(패널 그리드)의 행 간격(px) */
-const gridRowGap = (l: Locator) => l.evaluate((el) => {
-  for (let g = el.parentElement; g; g = g.parentElement) {
-    const s = getComputedStyle(g);
-    if (s.display === "grid") return parseFloat(s.rowGap);
-  }
-  return null;
 });
 
 /** 등장 애니메이션(fade-up 등 유한 반복)이 끝날 때까지 기다린다. 무한 반복(ping·blink)은 제외 */
@@ -131,9 +119,9 @@ async function open(page: Page, width: number, t: Target = KOREA) {
   return summaryOf(page, t);
 }
 
-/** 패널 그리드 세 패널의 내용이 그려질 때까지("불러오는 중"이 없어도 아직 비어 있는 위젯이 있어 내용으로 확인) */
+/** "자세히" 두 패널의 내용이 그려질 때까지("불러오는 중"이 없어도 아직 비어 있는 위젯이 있어 내용으로 확인).
+ *  #152(명세 변경, 설계 Q2 가): 나라 대상에는 지수 추이가 없어 사건·뉴스로 기다린다. 쌍의 추이는 details-sections.spec.ts */
 async function waitPanels(page: Page) {
-  await expect(panel(page, HISTORY).getByRole("img", { name: CHART_NAME, exact: true })).toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(panel(page, NEWS).getByRole("listitem").first()).toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(panel(page, THREATS).getByText("원문 제목과 다를 수 있습니다")).toBeVisible({ timeout: DATA_TIMEOUT_MS });
 }
@@ -263,32 +251,7 @@ for (const width of WIDTHS) {
       expect.soft(await columns(checklist.locator("li")), "체크리스트 항목 열 수").toBe(CHECK_COLS_ALONE[step(width)]);
     });
 
-    test("패널 그리드: 추이·위협 사건 왼쪽 열, 뉴스 두 행·오른쪽 열 폭", async ({ page }) => {
-      await open(page, width, KOREA);
-      await waitPanels(page);
-      await settle(page);
-      const [h, n, t] = await Promise.all([HISTORY, NEWS, THREATS].map((title) => box(panel(page, title))));
-
-      if (width >= LG) {
-        const gap = await gridRowGap(panel(page, HISTORY));
-        expect(gap, "패널 그리드(display: grid) 없음").not.toBeNull();
-        expect.soft(Math.abs(t.x - h.x), "위협 사건이 추이와 같은 왼쪽 열").toBeLessThanOrEqual(TOLERANCE_PX);
-        expect.soft(Math.abs(t.width - h.width), "위협 사건 폭 = 추이 폭").toBeLessThanOrEqual(TOLERANCE_PX);
-        expect.soft(Math.abs(t.y - h.bottom - gap!), "추이 아래 간격 = 그리드 gap").toBeLessThanOrEqual(TOLERANCE_PX);
-        expect.soft(n.x, "뉴스가 오른쪽 열").toBeGreaterThanOrEqual(h.right);
-        expect.soft(Math.abs(n.y - h.y), "뉴스 top = 첫 행 top").toBeLessThanOrEqual(TOLERANCE_PX);
-        expect.soft(n.bottom, "뉴스가 둘째 행까지 차지").toBeGreaterThanOrEqual(t.bottom - TOLERANCE_PX);
-        expect.soft(Math.abs(n.width - RIGHT_COL_W[step(width)]), `오른쪽 열 폭 ${n.width}`).toBeLessThanOrEqual(TOLERANCE_PX);
-      } else {
-        // 1열: 추이 → 뉴스 → 위협 사건, 모두 같은 열
-        expect.soft(n.y, "뉴스가 추이 아래").toBeGreaterThanOrEqual(h.bottom);
-        expect.soft(t.y, "위협 사건이 뉴스 아래").toBeGreaterThanOrEqual(n.bottom);
-        for (const [label, b] of [["뉴스", n], ["위협 사건", t]] as const) {
-          expect.soft(Math.abs(b.x - h.x), `${label} 왼쪽 끝`).toBeLessThanOrEqual(TOLERANCE_PX);
-          expect.soft(Math.abs(b.width - h.width), `${label} 폭`).toBeLessThanOrEqual(TOLERANCE_PX);
-        }
-      }
-    });
+    // #152(명세 변경, 설계 5-1의 5·6번): 패널 그리드(추이·사건 왼쪽 열, 뉴스 두 행) 검사는 "자세히" 두 칸 검사로 바뀌었다(details-sections.spec.ts)
 
     test("뉴스 목록 최대 높이", async ({ page }) => {
       await open(page, width, KOREA);
@@ -305,16 +268,16 @@ for (const width of WIDTHS) {
       expect.soft(list!.height).toBeLessThanOrEqual(expected);
     });
 
-    test("과거 사례(국가 쌍): 그리드 두 열 전체 폭", async ({ page }) => {
+    // #152(명세 변경): 과거 사례는 패널 그리드가 아니라 "자세히" 아래 본문 전체 폭
+    test("과거 사례(국가 쌍): 본문 전체 폭", async ({ page }) => {
       await open(page, width, PAIR);
       const past = panel(page, PAST);
       await expect(past.getByRole("listitem").first()).toBeVisible({ timeout: DATA_TIMEOUT_MS });
       await waitPanels(page);
       await settle(page);
-      const [p, h, n] = await Promise.all([past, panel(page, HISTORY), panel(page, NEWS)].map((l) => box(l)));
-      // 왼쪽 끝 = 왼쪽 열(추이), 오른쪽 끝 = 마지막 열(lg 이상 뉴스, 미만 추이)
-      expect.soft(Math.abs(p.x - h.x), "과거 사례 왼쪽 끝").toBeLessThanOrEqual(TOLERANCE_PX);
-      expect.soft(Math.abs(p.right - (width >= LG ? n.right : h.right)), "과거 사례 오른쪽 끝").toBeLessThanOrEqual(TOLERANCE_PX);
+      const [p, main] = await Promise.all([box(past), content(page)]);
+      expect.soft(Math.abs(p.x - main.x), "과거 사례 왼쪽 끝 = 본문 왼쪽").toBeLessThanOrEqual(TOLERANCE_PX);
+      expect.soft(Math.abs(p.right - main.right), "과거 사례 오른쪽 끝 = 본문 오른쪽").toBeLessThanOrEqual(TOLERANCE_PX);
     });
 
     test("세 대상: 가로 넘침 없음·콘솔 오류 0·FAQ 1열 전체 폭", async ({ page }) => {
@@ -345,18 +308,10 @@ for (const width of WIDTHS) {
     test.describe("상호작용", () => {
       test.use({ geolocation: SEOUL, permissions: ["geolocation"] });
 
-      test("한국: 추이·뉴스 기간 전환, 대피소 찾기, 체크 저장", async ({ page }) => {
+      // #152(명세 변경, 설계 Q2 가): 나라에는 지수 추이가 없어 추이 기간 전환은 국가 쌍에서 본다(details-sections.spec.ts)
+      test("한국: 뉴스 기간 전환, 대피소 찾기, 체크 저장", async ({ page }) => {
         const s = await open(page, width, KOREA);
         await waitPanels(page);
-
-        // 추이 기간: 1년으로 바꾸면 선이 다시 그려짐
-        const history = panel(page, HISTORY);
-        const line = history.getByRole("img", { name: CHART_NAME, exact: true }).locator("path").first();
-        const before = await line.getAttribute("d");
-        const oneYear = history.getByRole("radiogroup", { name: "차트 기간" }).getByRole("radio", { name: "1년", exact: true });
-        await oneYear.click();
-        await expect(oneYear).toBeChecked();
-        await expect(line).not.toHaveAttribute("d", before ?? "");
 
         // 뉴스 기간: 선택되지 않은, 고를 수 있는 기간으로 바꿈
         const range = panel(page, NEWS).getByRole("radiogroup", { name: "뉴스 기간" });

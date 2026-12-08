@@ -20,7 +20,7 @@ const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
 const HOME = { code: "KOR", title: "대한민국" }; // 첫 화면 기본 대상
 const JAPAN = { numeric: "392", title: "일본" }; // 여행경보 기관이 여럿인 나라
 const PAIR = "러시아 · 우크라이나";
-const DETAIL = "#detail"; // "자세히" 대상(추이·뉴스·사건 그리드)
+const DETAIL = "#detail"; // "자세히" 영역(위협·경고 사건 | 뉴스, #152)
 const EVENTS_TITLE = "최근 14일 많이 보도된 위협·경고 사건";
 const MEANING = /^(평소 수준|평소보다 많음|평소보다 크게 많음|점수 없음)$/;
 const SHAPE_IDS = (world.objects.countries.geometries as { id?: string }[]).map((g) => g.id);

@@ -22,6 +22,7 @@ const TAIWAN_NUMERIC = "158"; // 작은 나라 고리 상태(#148)에서 지도�
 const GUIDE_NAME = "점수 읽는 법";
 const THEME_LABELS = ["시스템", "라이트", "다크"]; // 머리말 테마 전환 버튼 글자(#91)
 const CHART_NAME = "전쟁 가능성 지수 추이";
+const DETAIL = "#detail"; // 홈 "○○ 자세히" 영역(#152)
 const KIT_PEOPLE = "4"; // 비상 대비 계산 결과 상태의 가구원 수. 합계 무게(약 36kg)와 가방 1인분 무게(약 9kg)가 달라 둘 다 보인다
 // 체크리스트 항목 글자: 체크한 것·체크 안 한 것
 const CHECKED_ITEM = 'label:has(input[type="checkbox"]:checked) > span';
@@ -142,12 +143,13 @@ const underlineLine = (m: Measured) => `${m.text} · ${m.underline} / ${m.bg} ·
 const panel = (page: Page, title: string) =>
   page.getByRole("heading", { name: title, exact: true }).locator("xpath=ancestor::section[1]");
 
-/** 데이터가 다 그려질 때까지: LIVE 배지, 추이·뉴스·위협 사건 패널 내용, "불러오는 중" 없음.
- *  "불러오는 중"이 없어도 아직 비어 있는 위젯이 있어 내용으로 확인한다(body-sections.spec.ts waitPanels) */
+/** 데이터가 다 그려질 때까지: LIVE 배지, "자세히" 영역 제목·위협 사건·뉴스 패널 내용, "불러오는 중" 없음.
+ *  "불러오는 중"이 없어도 아직 비어 있는 위젯이 있어 내용으로 확인한다(body-sections.spec.ts waitPanels).
+ *  #152(명세 변경, 설계 Q2 가): 나라 대상(기본 홈)에는 지수 추이가 없어 "자세히" 영역으로 기다린다 */
 async function waitData(page: Page) {
   const badge = page.locator("main header").first().locator("span", { hasText: /LIVE|지연/ }).first();
   await expect(badge, "LIVE 배지(실시간 데이터)").toBeVisible({ timeout: DATA_TIMEOUT_MS });
-  await expect(panel(page, "지수 추이").getByRole("img", { name: CHART_NAME, exact: true })).toBeVisible({ timeout: DATA_TIMEOUT_MS });
+  await expect(page.locator(DETAIL).getByRole("heading", { level: 2, name: /자세히$/ }), "자세히 영역").toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(panel(page, "국방 뉴스").getByRole("listitem").first()).toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(panel(page, "위협·경고 사건").getByText("원문 제목과 다를 수 있습니다")).toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(page.getByText("불러오는 중")).toHaveCount(0, { timeout: DATA_TIMEOUT_MS });
