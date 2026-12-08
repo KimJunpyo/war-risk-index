@@ -6,7 +6,7 @@
 - Panel.tsx: header 가 기본 flex-col(action 이 제목 아래 줄), md:flex-row 로 같은 줄.
 - WorldMap.tsx: 주목 국가 목록 마크업이 없다(#149: 목록은 지도 아래 묶음 widgets/watch-list 로 옮김).
 - HomePage.tsx 지도 아래 묶음·WeeklyMovers.tsx 오른·내린 나라: 기본 1열, 휴대폰 경계 min-[860px]:grid-cols-2(#149, 설계 5-3).
-- PairTabs.tsx: grid-cols-2 / md:grid-cols-3 / lg:grid-cols-4.
+- PairTabs(국가 쌍 탭 줄)는 없다(#151, 설계 5-1의 2번: 지도 위 [나라 | 분쟁 쌍] 전환으로 대신). frontend/src 에 import 0건.
 
 실측(헤더 한 줄·폭·높이·열 수·넘침)은 frontend/e2e/top-sections.spec.ts.
 """
@@ -20,7 +20,6 @@ HOME = SRC / "views" / "home" / "ui" / "HomePage.tsx"
 PANEL = SRC / "shared" / "ui" / "Panel.tsx"
 WORLD_MAP = SRC / "widgets" / "world-map" / "ui" / "WorldMap.tsx"
 WEEKLY = SRC / "widgets" / "weekly-movers" / "ui" / "WeeklyMovers.tsx"
-PAIR_TABS = SRC / "features" / "select-pair" / "ui" / "PairTabs.tsx"
 GUIDE_NAME = "점수 읽는 법"
 BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 LINE_COMMENT = re.compile(r"(?<![:\"'`])//.*")
@@ -78,6 +77,8 @@ def test_weekly_movers_columns() -> None:
     assert not {"grid-cols-2", "md:grid-cols-2", "lg:grid-cols-2"} & tokens, "기본 1열, 휴대폰 경계부터 2열"
 
 
-def test_pair_tabs_columns() -> None:
-    assert _missing(PAIR_TABS, ["grid-cols-2", "md:grid-cols-3", "lg:grid-cols-4"]) == []
-    assert "md:grid-cols-2" not in _tokens(PAIR_TABS)
+def test_no_pair_tabs() -> None:
+    # #151(명세 변경): 국가 쌍 탭 줄을 지웠다. 열 수 계약(test_pair_tabs_columns)도 함께 지움
+    offenders = [p.relative_to(FRONTEND).as_posix() for p in SRC.rglob("*.ts*") if "PairTabs" in _code(p)]
+    assert offenders == []
+    assert not (SRC / "features" / "select-pair").exists()
