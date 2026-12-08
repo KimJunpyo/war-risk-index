@@ -259,7 +259,9 @@ test("홈 요약 [나라 페이지]: 대상 나라만 /countries/<코드>, 국�
   await expect(pageLink(HOME_TITLE)).toHaveAttribute("href", `${PATH}/${HOME}`);
   await expect(linkAround(HOME_TITLE)).toHaveCount(0);
 
-  await page.getByRole("tablist", { name: "국가 쌍 선택" }).getByRole("tab", { name: PAIR_TAB }).click();
+  // #151: 국가 쌍 탭 줄 대신 지도 위 [분쟁 쌍] 전환 → 지도 아래 분쟁 쌍 목록에서 고른다
+  await page.getByRole("group", { name: "지도에서 볼 것" }).getByRole("button", { name: "분쟁 쌍", exact: true }).click();
+  await page.getByRole("heading", { level: 3, name: "분쟁 쌍", exact: true }).locator("../..").locator("li button", { hasText: PAIR_TAB }).click();
   await expect(title(PAIR_TAB)).toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(pageLink(PAIR_TAB)).toHaveCount(0);
   await expect(linkAround(PAIR_TAB)).toHaveCount(0);

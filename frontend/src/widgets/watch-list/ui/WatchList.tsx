@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { WATCH_CRITERIA, WATCH_REASONS, watchList, type Country } from "@/entities/country";
+import { GradeBadge, type Pair } from "@/entities/pair";
 import { countryName, formatScore } from "@/shared/lib";
 
 const WATCH_N = 8; // 지도 아래 묶음에 보이는 줄 수(시안 WATCH_N)
@@ -47,6 +48,34 @@ export function WatchList({ countries, selected, onSelect }: {
           {WATCH_REASONS.map((r) => <li key={r}><b className="text-fg-soft">{r}</b> · {WATCH_CRITERIA[r]}</li>)}
         </ul>
       </details>
+    </div>
+  );
+}
+
+/** 분쟁 쌍 모드(설계 5-4)의 지도 아래 묶음 왼쪽: 분쟁 쌍 전부(API 순서), 줄마다 이름·등급·점수 */
+export function PairList({ pairs, selected, onSelect }: {
+  pairs: Pair[];
+  selected: string | null; // 선택된 쌍 id
+  onSelect: (p: Pair) => void;
+}) {
+  return (
+    <div className="p-5">
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-1.5">
+        <h3 className="text-sm font-semibold text-fg-strong">분쟁 쌍</h3>
+        <small className="text-xs text-fg-muted">두 나라 사이 갈등 뉴스 점수</small>
+      </div>
+      <ul className="divide-y divide-line-soft">
+        {pairs.map((p) => (
+          <li key={p.id}>
+            <button onClick={() => onSelect(p)} aria-current={p.id === selected ? "true" : undefined} className={ROW}>
+              <span className="min-w-0 flex-1 text-fg">{p.name}</span>
+              <GradeBadge grade={p.latest?.grade ?? null} />
+              <span className="shrink-0 font-semibold tabular-nums text-fg-soft">{formatScore(p.latest?.blended ?? p.latest?.weekly)}</span>
+            </button>
+          </li>
+        ))}
+        {pairs.length === 0 && <li className="py-1.5 text-sm text-fg-muted">없음</li>}
+      </ul>
     </div>
   );
 }

@@ -12,11 +12,9 @@ const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
 const SAME_LINE_PX = 8; // 한 줄로 보는 top 차이
 const SUBPIXEL_PX = 0.5; // 소수점 배치 오차
 const MOVER_BLOCKS = 2; // 이번 주 변화: 오른 나라·내린 나라
-const OTHER_TAB = 1; // 기본 선택이 아닌 국가 쌍 탭(순서)
-const TOLERANCE_PX = 1;
+const OTHER_PAIR = 1; // 분쟁 쌍 모드로 바꿀 때 고르는 쌍(한국이 낀 첫 쌍)이 아닌 줄(순서)
 // 열 수 기대값: [기본, md, lg, xl]. #149: 이번 주 변화는 휴대폰 경계(860px) 이상 두 열 → 768 은 한 열
 const MOVER_COLS = [1, 1, 2, 2];
-const PAIR_COLS = [2, 3, 4, 4];
 // LiveBadge 상태 고정: /api/live 응답의 as_of 를 지금보다 agoMs 이전 슬롯으로 바꾼다(45분이 넘으면 지연)
 const LIVE_API = "**/api/live";
 const SLOT_FORMAT = "YYYYMMDDHHmmss"; // GDELT 2.0 슬롯 키(UTC)
@@ -121,30 +119,8 @@ for (const width of WIDTHS) {
       expect(await columns(blocks)).toBe(MOVER_COLS[step(width)]);
     });
 
-    test("국가 쌍 카드 열 수·넘침 없음·보조 문구 위치", async ({ page }) => {
-      await open(page, width);
-      const tabs = page.getByRole("tablist", { name: "국가 쌍 선택" }).getByRole("tab");
-      await expect.poll(() => tabs.count()).toBeGreaterThan(PAIR_COLS[step(width)]);
-      expect(await columns(tabs)).toBe(PAIR_COLS[step(width)]);
-      const overflow = await tabs.evaluateAll((els) =>
-        els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
-      expect(overflow, "카드 밖으로 넘친 카드").toEqual([]);
-
-      // 보조 문구(실시간 24시간 …)와 그 앞 큰 점수의 세로 범위
-      const rows = await tabs.evaluateAll((els) => els.map((e) => {
-        const sub = [...e.querySelectorAll("span")].find((s) => /^(실시간 )?24시간/.test(s.textContent ?? ""))!;
-        const score = sub.previousElementSibling!.getBoundingClientRect();
-        const r = sub.getBoundingClientRect();
-        return { name: e.textContent, scoreTop: score.top, scoreBottom: score.bottom, subTop: r.top, subBottom: r.bottom };
-      }));
-      for (const r of rows) {
-        if (width >= MD) {
-          expect(r.subTop < r.scoreBottom && r.scoreTop < r.subBottom, `${r.name}: 보조 문구가 점수와 같은 줄`).toBe(true);
-        } else {
-          expect(r.subTop, `${r.name}: 보조 문구가 점수 아래 줄`).toBeGreaterThanOrEqual(r.scoreBottom - TOLERANCE_PX);
-        }
-      }
-    });
+    // #151(명세 변경, 설계 5-1의 2번): 국가 쌍 탭 줄(PairTabs)을 지워 "국가 쌍 카드 열 수·넘침 없음·보조 문구 위치" 검사를 뺐다.
+    // 지도 위 [나라 | 분쟁 쌍] 전환·분쟁 쌍 목록 검사는 pair-mode.spec.ts
 
     test("지도 클릭·확대·주목 국가 선택·국가 쌍 선택 동작", async ({ page }) => {
       await open(page, width);
@@ -178,9 +154,11 @@ for (const width of WIDTHS) {
       await watchItem.click();
       await expect(watchItem).toHaveAttribute("aria-current", "true");
 
-      const tab = page.getByRole("tablist", { name: "국가 쌍 선택" }).getByRole("tab").nth(OTHER_TAB);
-      await tab.click();
-      await expect(tab).toHaveAttribute("aria-selected", "true");
+      // #151: 국가 쌍은 지도 위 [분쟁 쌍] 전환 뒤 지도 아래 분쟁 쌍 목록에서 고른다
+      await page.getByRole("group", { name: "지도에서 볼 것" }).getByRole("button", { name: "분쟁 쌍", exact: true }).click();
+      const pairRow = underBlock(page, "분쟁 쌍").locator("li button").nth(OTHER_PAIR);
+      await pairRow.click();
+      await expect(pairRow).toHaveAttribute("aria-current", "true");
     });
   });
 }
