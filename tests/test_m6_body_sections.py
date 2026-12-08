@@ -6,7 +6,8 @@
 
 계약 (plan.md 5-2 요약~FAQ 행)
 - NewsFeed.tsx: 뉴스 목록 최대 높이 480 / 560(md) / 720(lg 이상)px 를 모듈 상수로 둔다(Tailwind 클래스 문자열째도 됨).
-- HomePage.tsx 패널 그리드: 오른쪽 열 lg 360px, xl 400px (lg:grid-cols-[…_360px], xl:grid-cols-[…_400px]).
+- #152(설계 5-1·6절, 명세 변경): 패널 그리드(PANEL_GRID, 오른쪽 열 lg 360px·xl 400px)를 지운다.
+  "자세히" 영역은 휴대폰 경계 860px 이상 두 칸(min-[860px]:grid-cols-[…]), 홈 뉴스는 두 행을 차지하지 않는다(lg:row-span-2 는 나라 상세가 준다).
 - CatalystPanel 은 두 열을 차지하지 않는다(감싸는 요소·prop 포함 col-span-2 없음).
 - ActionGuide 항목 열 수를 부모 배치로 바꿀 수단: 새 prop(HomePage 가 넘김) 또는 컨테이너 쿼리(@container + @…:grid-cols-2).
 - 여행경보 줄(kr_mofa 정렬이 있는 .tsx): 기관별 목록 ul > li, 외교부 맨 앞 정렬 유지.
@@ -24,7 +25,7 @@ CATALYST = SRC / "widgets" / "catalyst-panel" / "ui" / "CatalystPanel.tsx"
 ACTION_GUIDE = SRC / "entities" / "guide" / "ui" / "ActionGuide.tsx"
 SUMMARY_PANEL = SRC / "widgets" / "summary-panel" / "ui" / "SummaryPanel.tsx"
 NEWS_MAX_H = [480, 560, 720]  # 기본·md·lg 이상
-RIGHT_COL_W = {"lg": 360, "xl": 400}
+DETAIL_TWO_COLS = re.compile(r"\bmin-\[860px\]:grid-cols-\[")  # "자세히" 두 칸 경계(PHONE_MAX_PX)
 ACTION_GUIDE_PROPS = {"score", "status", "onMore"}  # 이슈 전부터 있던 prop
 BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 LINE_COMMENT = re.compile(r"(?<![:\"'`])//.*")
@@ -53,12 +54,11 @@ def test_news_list_max_heights_are_constants() -> None:
     assert [h for h in NEWS_MAX_H if not re.search(rf"(?<!\d){h}(?:px)?(?!\d)", consts)] == []
 
 
-def test_panel_grid_right_column_widths() -> None:
+def test_detail_grid_replaces_panel_grid() -> None:
     code = _code(HOME)
-    # 마지막 트랙(오른쪽 열)이 폭 단계별 값
-    missing = [f"{bp}:{px}px" for bp, px in RIGHT_COL_W.items()
-               if not re.search(rf"\b{bp}:grid-cols-\[[^\]\s]*(?<!\d){px}px\]", code)]
-    assert missing == []
+    assert "PANEL_GRID" not in code, "패널 그리드 상수는 지운다"
+    assert DETAIL_TWO_COLS.search(code), "자세히 영역 860px 이상 두 칸"
+    assert "row-span-2" not in code + _code(NEWS_FEED), "홈 뉴스는 두 행을 차지하지 않는다(나라 상세가 밖에서 준다)"
 
 
 def test_catalyst_panel_not_spanning_two_columns() -> None:

@@ -25,8 +25,7 @@ import { WorldMap, type WorldMapHandle } from "@/widgets/world-map";
 
 // 첫 접속 시 기본으로 보여줄 나라 (GDELT/CAMEO 코드)
 const DEFAULT_COUNTRY = "KOR";
-const PANEL_GRID = "lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px]"; // 오른쪽(뉴스) 열 폭 lg 360px, xl 400px
-const DETAIL_ID = "detail"; // 요약 패널 [○○ 자세히]가 스크롤해 가는 "자세히"(추이·뉴스·사건 그리드)
+const DETAIL_ID = "detail"; // 요약 패널 [○○ 자세히]가 스크롤해 가는 "자세히"(위협·경고 사건 | 뉴스)
 // 휴대폰: 마지막 내용이 아래 시트(접힌 높이)에 가려지지 않게 아래 여백을 시트 높이만큼 더 둔다
 const MAIN_VARS = { "--sheet-peek": `${SHEET_PEEK_PX}px` } as CSSProperties;
 const MAIN_PHONE_PAD = "max-[860px]:pb-[calc(var(--sheet-peek)+1.5rem)]";
@@ -198,10 +197,18 @@ export function HomePage() {
 
       {summary && (
         // key: 대상이 바뀌면 아래 위젯(추이 기간 등)을 새로 그린다. 요약 패널은 무대에 있어 다시 그리지 않는다(이름 줄 aria-live 유지)
-        <section key={summary.basePath} className="mt-8">
+        <div key={summary.basePath}>
+          {/* "○○ 자세히"(설계 5-1의 5·6번): 휴대폰 경계(PHONE_MAX_PX) 이상 두 칸(시안 1.3:1, 왼쪽 위협·경고 사건 | 오른쪽 뉴스), 미만 한 칸 */}
+          <section id={DETAIL_ID} aria-labelledby="detail-title" className="mt-8 scroll-mt-4">
+            <h2 id="detail-title" className="mb-3 text-xl font-bold tracking-tight text-fg-strong">{summary.title} 자세히</h2>
+            <div className="grid gap-6 min-[860px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+              <CatalystPanel basePath={summary.basePath} />
+              <NewsFeed newsPath={summary.newsPath} keywords={summary.newsKeywords} />
+            </div>
+          </section>
           {/* 대피소의 조상에는 등장 움직임(animate-fade-up)을 두지 않는다. 두면 Firefox 가 스크롤 고정(scroll anchoring)을 끄고,
               /#shelters 로 맞춘 대피소 영역이 늦게 들어오는 내용에 화면 아래로 밀린다(emergency-detail.spec) */}
-          <div className="mb-4">
+          <div className="mt-8">
             {/* 체크리스트 + 옆 영역(대피소 또는 재외공관): lg 미만은 위아래 전체 폭, lg 이상은 1:1로 나란히(옆 영역이 없으면 체크리스트 전체 폭).
                 카드는 각자 내용 높이(items-start): 공관이 많을 때 체크리스트 카드 안이 크게 비지 않게 */}
             <div className="grid gap-x-4 gap-y-2 lg:auto-cols-fr lg:grid-flow-col lg:items-start">
@@ -217,17 +224,16 @@ export function HomePage() {
               {embassyCode && <EmbassyContacts code={embassyCode} />}
             </div>
           </div>
-          <div id={DETAIL_ID} className={`grid gap-6 ${PANEL_GRID}`}>
-            <RiskHistory basePath={summary.basePath} />
-            <NewsFeed newsPath={summary.newsPath} keywords={summary.newsKeywords} />
-            {/* lg 이상 왼쪽 열 둘째 행 (뉴스가 오른쪽 열 두 행을 차지) */}
-            <CatalystPanel basePath={summary.basePath} />
-            {/* 국가 쌍만 (국가 단위 비교는 범위 밖). 같은 기준인 일별 뉴스 집계 7일 값이 없으면 숨김 */}
-            {target?.kind === "pair" && summary.daily7 != null && (
-              <PastCases pairId={target.id} pairName={summary.title} current={summary.daily7} />
-            )}
-          </div>
-        </section>
+          {/* 국가 쌍만 (설계 6절): 과거 사례 → 지수 추이, 각각 전체 폭. 나라 추이는 요약 패널 90일 선이 대신한다(설계 Q2 가).
+              그리드가 아니라 flex 라 PastCases 안의 lg:col-span-2 는 영향이 없다 */}
+          {target?.kind === "pair" && (
+            <div className="mt-8 flex flex-col gap-6">
+              {/* 같은 기준인 일별 뉴스 집계 7일 값이 없으면 숨김 */}
+              {summary.daily7 != null && <PastCases pairId={target.id} pairName={summary.title} current={summary.daily7} />}
+              <RiskHistory basePath={summary.basePath} />
+            </div>
+          )}
+        </div>
       )}
 
       <section className="mt-10" aria-labelledby="faq-title">

@@ -110,7 +110,7 @@ export async function CountryPage({ country: c }: { country: Country }) {
       {/* 뉴스는 0건이거나 오류면 NewsFeed 가 스스로 숨는다 */}
       <div className={`mt-8 grid gap-6 ${PANEL_GRID}`}>
         <RiskHistory basePath={basePath} />
-        <NewsFeed newsPath={`${basePath}/news?name=${encodeURIComponent(name)}`} keywords={newsKeywords(c.iso2)} />
+        <NewsFeed newsPath={`${basePath}/news?name=${encodeURIComponent(name)}`} keywords={newsKeywords(c.iso2)} className="lg:row-span-2" />
       </div>
 
       {embassy && cc && (
