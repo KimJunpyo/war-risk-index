@@ -1,1 +1,1 @@
-export { WatchList } from "./ui/WatchList";
+export { PairList, WatchList } from "./ui/WatchList";

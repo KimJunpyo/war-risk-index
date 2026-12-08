@@ -152,7 +152,9 @@ test("여행경보: 일본은 외교부 첫 줄, 쌍은 칸 없음", async ({ pa
   await expect(rows.first()).toContainText("외교부", { timeout: DATA_TIMEOUT_MS });
   expect(await rows.count(), "다른 기관 줄").toBeGreaterThan(1);
 
-  await page.getByRole("tablist", { name: "국가 쌍 선택" }).getByRole("tab", { name: PAIR }).click();
+  // #151: 국가 쌍 탭 줄 대신 지도 위 [분쟁 쌍] 전환 → 지도 아래 분쟁 쌍 목록에서 고른다
+  await page.getByRole("group", { name: "지도에서 볼 것" }).getByRole("button", { name: "분쟁 쌍", exact: true }).click();
+  await page.getByRole("heading", { level: 3, name: "분쟁 쌍", exact: true }).locator("../..").locator("li button", { hasText: PAIR }).click();
   const pair = panelOf(page, PAIR);
   await expect(pair.getByRole("button", { name: `${PAIR} 자세히`, exact: true })).toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(pair.getByText("여행경보", { exact: true })).toHaveCount(0);
@@ -188,7 +190,9 @@ test("[나라 페이지]: low_mentions false 만 /countries/<코드>, true·쌍�
   await expect(p.getByRole("link", { name: "나라 페이지", exact: true })).toHaveAttribute("href", `/countries/${HOME.code}`);
   await expect(title(page, HOME.title).locator("xpath=ancestor::a")).toHaveCount(0);
 
-  await page.getByRole("tablist", { name: "국가 쌍 선택" }).getByRole("tab", { name: PAIR }).click();
+  // #151: 국가 쌍 탭 줄 대신 지도 위 [분쟁 쌍] 전환 → 지도 아래 분쟁 쌍 목록에서 고른다
+  await page.getByRole("group", { name: "지도에서 볼 것" }).getByRole("button", { name: "분쟁 쌍", exact: true }).click();
+  await page.getByRole("heading", { level: 3, name: "분쟁 쌍", exact: true }).locator("../..").locator("li button", { hasText: PAIR }).click();
   await expect(title(page, PAIR)).toBeVisible({ timeout: DATA_TIMEOUT_MS });
   await expect(panelOf(page, PAIR).getByRole("link", { name: "나라 페이지", exact: true })).toHaveCount(0);
   await expect(title(page, PAIR).locator("xpath=ancestor::a")).toHaveCount(0);

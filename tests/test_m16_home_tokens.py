@@ -20,7 +20,6 @@ GLOBALS_CSS = FRONTEND / "app" / "globals.css"
 CONVERTED = [
     SRC / "views" / "home" / "ui" / "HomePage.tsx",
     SRC / "entities" / "live" / "ui" / "LiveBadge.tsx",
-    SRC / "features" / "select-pair" / "ui" / "PairTabs.tsx",
     SRC / "widgets" / "weekly-movers" / "ui" / "WeeklyMovers.tsx",
     SRC / "widgets" / "site-footer" / "ui" / "SiteFooter.tsx",
     SRC / "entities" / "news" / "ui" / "NewsCard.tsx",

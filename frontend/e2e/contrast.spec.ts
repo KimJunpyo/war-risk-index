@@ -16,7 +16,7 @@ const HEIGHT = 900;
 const TEST_TIMEOUT_MS = 60_000; // 데이터 대기(최대 30초) 뒤에 다른 대상을 골라 다시 기다리는 상태가 있어 기본(30초)보다 길게
 const DATA_TIMEOUT_MS = 30_000; // 데이터가 들어와 위젯이 그려지기를 기다리는 시간
 const SEOUL = { latitude: 37.5665, longitude: 126.978 }; // 위치로 대피소 찾기용 좌표(서울시청)
-const OTHER_TAB = 1; // 고를 국가 쌍 탭(순서). 첫 화면 기본 대상(한국)은 쌍이 아니라 선택된 탭이 없음
+const PAIR_NAME = "중국 · 대만"; // 분쟁 쌍 모드(#151)에서 고를 쌍. 큰 나라와 작은 나라(고리)가 함께, 쌍에 없는 나라는 흐림
 const HOME_COUNTRY = "대한민국"; // 첫 화면 기본 대상. 재외공관은 이 나라가 아닐 때만 나옴
 const TAIWAN_NUMERIC = "158"; // 작은 나라 고리 상태(#148)에서 지도로 고를 나라(ISO 숫자 코드)
 const GUIDE_NAME = "점수 읽는 법";
@@ -209,11 +209,15 @@ const STATES: State[] = [
   },
   CHECK_ONE,
   {
-    name: "국가 쌍 탭 선택",
+    // #151(명세 변경): 국가 쌍 탭 줄 대신 지도 위 [분쟁 쌍] 전환. 흐린 나라 위 이름표·범례·전환 버튼(고른 쪽 글자색 바탕)·분쟁 쌍 목록 글자를 잰다
+    name: "분쟁 쌍 모드(중국·대만)",
     act: async (page) => {
-      const tab = page.getByRole("tablist", { name: "국가 쌍 선택" }).getByRole("tab").nth(OTHER_TAB);
-      await tab.click();
-      await expect(tab).toHaveAttribute("aria-selected", "true");
+      await page.getByRole("group", { name: "지도에서 볼 것" }).getByRole("button", { name: "분쟁 쌍", exact: true }).click();
+      const row = page.getByRole("heading", { level: 3, name: "분쟁 쌍", exact: true }).locator("../..")
+        .locator("li button", { hasText: PAIR_NAME });
+      await row.click();
+      await expect(row, "고른 줄 표시").toHaveAttribute("aria-current", "true");
+      await expect(page.locator("circle[data-ring]"), "대만 고리").toHaveCount(1);
       // 과거 위기 사례는 국가 쌍일 때만 나옴. 이것이 보이면 새 대상의 패널이 붙은 것
       await expect(panel(page, "과거 위기 때 점수").getByRole("listitem").first()).toBeVisible({ timeout: DATA_TIMEOUT_MS });
     },

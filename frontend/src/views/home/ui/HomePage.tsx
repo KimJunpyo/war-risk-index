@@ -6,7 +6,6 @@ import { useCountries, type Advisory, type Country } from "@/entities/country";
 import { ActionGuide, FAQ } from "@/entities/guide";
 import { LiveBadge } from "@/entities/live";
 import { usePairs, type Pair } from "@/entities/pair";
-import { PairTabs } from "@/features/select-pair";
 import { ThemeSwitch } from "@/features/switch-theme";
 import { SHEET_PEEK_PX } from "@/shared/config/layout";
 import { countryName, newsKeywords, type Grade, type LiveScore } from "@/shared/lib";
@@ -20,7 +19,7 @@ import { PastCases } from "@/widgets/past-cases";
 import { RiskHistory } from "@/widgets/risk-history";
 import { SiteFooter } from "@/widgets/site-footer";
 import { SummaryPanel, SummarySheet } from "@/widgets/summary-panel";
-import { WatchList } from "@/widgets/watch-list";
+import { PairList, WatchList } from "@/widgets/watch-list";
 import { WeeklyMovers } from "@/widgets/weekly-movers";
 import { WorldMap, type WorldMapHandle } from "@/widgets/world-map";
 
@@ -33,6 +32,11 @@ const MAIN_PHONE_PAD = "max-[860px]:pb-[calc(var(--sheet-peek)+1.5rem)]";
 
 // 국가는 code 로 들고 있다가 매번 최신 목록에서 찾음 (5분마다 실시간 점수 갱신)
 type Target = { kind: "pair"; id: string } | { kind: "country"; code: string };
+// 지도 위 [나라 | 분쟁 쌍] 전환(설계 5-1의 2번). 주소에는 남기지 않는다
+type Mode = "country" | "pair";
+const MODES: { value: Mode; label: string }[] = [{ value: "country", label: "나라" }, { value: "pair", label: "분쟁 쌍" }];
+// 쌍 id(KOR-PRK)는 두 나라 code 를 - 로 이음
+const pairCodes = (id: string) => id.split("-");
 
 interface Summary {
   title: string;
@@ -55,11 +59,12 @@ export function HomePage() {
   const pairs = usePairs();
   const countries = useCountries();
   const [picked, setPicked] = useState<Target | null>(null);
+  const [mode, setMode] = useState<Mode>("country");
   const [guideOpen, setGuideOpen] = useState(false);
   const target = picked ?? defaultTarget(countries.data, pairs.data);
   const summary = target && summarize(target, pairs.data ?? [], countries.data ?? []);
   // 한국 또는 한국이 낀 국가 쌍 (국내 대피소 표시 조건)
-  const korea = target?.kind === "country" ? target.code === DEFAULT_COUNTRY : !!target?.id.split("-").includes(DEFAULT_COUNTRY);
+  const korea = target?.kind === "country" ? target.code === DEFAULT_COUNTRY : !!target && pairCodes(target.id).includes(DEFAULT_COUNTRY);
   // 재외공관은 해외 나라만 (한국·국가 쌍에서는 없음)
   const embassyCode = summary?.country && summary.country.code !== DEFAULT_COUNTRY ? summary.country.code : null;
 
@@ -70,8 +75,34 @@ export function HomePage() {
   // 목록(주목 국가·이번 주 변화)에서 고르면 지도가 날아감, 지도에서 누르면 고르기만
   const pickFromList = (c: Country) => {
     pickCountry(c);
-    mapRef.current?.flyTo(c);
+    mapRef.current?.flyTo([c]);
   };
+  // 분쟁 쌍을 고르면 두 나라를 함께 담도록 날아감(목록에 없는 나라는 빼고)
+  const pickPair = (p: Pair) => {
+    setPicked({ kind: "pair", id: p.id });
+    mapRef.current?.flyTo(countries.data?.filter((c) => pairCodes(p.id).includes(c.code)) ?? []);
+  };
+  // 분쟁 쌍 모드에서 지도를 누르면 그 나라가 든 첫 쌍(API 순서). 든 쌍이 없으면 아무것도 바꾸지 않는다(설계 5-2)
+  const pickOnMap = (c: Country) => {
+    if (mode === "country") return pickCountry(c);
+    const p = pairs.data?.find((x) => pairCodes(x.id).includes(c.code));
+    if (p) setPicked({ kind: "pair", id: p.id });
+  };
+  // 분쟁 쌍 → 한국이 낀 첫 쌍(없으면 첫 쌍)으로 날아감, 나라 → 한국(defaultTarget 규칙)을 고르고 처음 위치로(명세 "나누며 정한 것")
+  const switchMode = (m: Mode) => {
+    if (m === mode) return;
+    setMode(m);
+    if (m === "country") {
+      setPicked(null);
+      mapRef.current?.reset();
+      return;
+    }
+    const p = pairs.data?.find((x) => pairCodes(x.id).includes(DEFAULT_COUNTRY)) ?? pairs.data?.[0];
+    if (p) pickPair(p);
+  };
+  // 지도에서 굵게 그릴 나라(쌍은 두 나라)와, 분쟁 쌍 모드에서 흐리게 하지 않을 나라(어느 쌍에든 든 나라)
+  const selectedCodes = target ? (target.kind === "country" ? [target.code] : pairCodes(target.id)) : [];
+  const inPairs = mode === "pair" ? new Set(pairs.data?.flatMap((p) => pairCodes(p.id))) : null;
 
   return (
     <main style={MAIN_VARS} className={`mx-auto w-full max-w-page px-4 py-6 md:px-6 md:py-8 lg:px-8 ${MAIN_PHONE_PAD}`}>
@@ -110,14 +141,30 @@ export function HomePage() {
       <StatusText loading={countries.loading} error={countries.error} />
       {/* 무대(설계 4-1 A·5-3): 한 테두리 안에 지도 | 요약 칸(380px). 휴대폰 경계(PHONE_MAX_PX) 미만은 지도만 남고 요약은 아래 고정 시트.
           지도에서 눌러도 요약만 바뀌고 스크롤하지 않는다. 시트가 fixed 라 이 요소와 조상에는 transform(등장 움직임)을 두지 않는다 */}
+      {/* [나라 | 분쟁 쌍] 전환: 지도 바로 위. 고른 쪽은 글자색 바탕(시안 .switch) */}
+      {!!countries.data?.length && (
+        <div role="group" aria-label="지도에서 볼 것" className="mb-2.5 inline-flex divide-x divide-fg border border-fg">
+          {MODES.map((m) => (
+            <button
+              key={m.value}
+              aria-pressed={mode === m.value}
+              onClick={() => switchMode(m.value)}
+              className="h-10 bg-surface px-4 text-sm text-fg transition aria-[pressed=false]:hover:bg-surface-hover aria-pressed:bg-fg aria-pressed:font-semibold aria-pressed:text-surface"
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      )}
       {(!!countries.data?.length || summary) && (
         <div ref={stageRef} className="grid border border-line bg-surface min-[860px]:grid-cols-[minmax(0,1fr)_380px]">
           {countries.data && countries.data.length > 0 && (
             <WorldMap
               ref={mapRef}
               countries={countries.data}
-              selected={selectedCode}
-              onSelect={pickCountry}
+              selected={selectedCodes}
+              dimExcept={inPairs}
+              onSelect={pickOnMap}
             />
           )}
           {summary && (
@@ -130,26 +177,23 @@ export function HomePage() {
       {countries.data && countries.data.length > 0 && (
         <>
           {/* 지도 아래 묶음(설계 5-1의 4번): 휴대폰 경계(PHONE_MAX_PX) 이상 두 칸, 미만 한 칸. 목록에서 고르면 지도가 그 나라로 날아감.
-              무대 바로 아래에 붙는다(윗선은 무대 테두리) */}
+              무대 바로 아래에 붙는다(윗선은 무대 테두리). 분쟁 쌍 모드는 왼쪽이 분쟁 쌍 목록, 이번 주 변화는 나라 기준 그대로(설계 5-4) */}
           <section
-            aria-label="주목 국가와 이번 주 변화"
+            aria-label={mode === "pair" ? "분쟁 쌍과 이번 주 변화" : "주목 국가와 이번 주 변화"}
             className="grid animate-fade-up divide-y divide-line rounded-2xl border border-t-0 border-line bg-surface min-[860px]:grid-cols-2 min-[860px]:divide-x min-[860px]:divide-y-0"
           >
-            <WatchList countries={countries.data} selected={selectedCode} onSelect={pickFromList} />
+            {mode === "pair" ? (
+              <PairList pairs={pairs.data ?? []} selected={target?.kind === "pair" ? target.id : null} onSelect={pickPair} />
+            ) : (
+              <WatchList countries={countries.data} selected={selectedCode} onSelect={pickFromList} />
+            )}
             <WeeklyMovers countries={countries.data} selected={selectedCode} onSelect={pickFromList} />
           </section>
         </>
       )}
 
-      <h2 className="mb-3 mt-8 text-sm font-semibold tracking-wide text-fg-soft">주요 분쟁 쌍</h2>
+      {/* 분쟁 쌍 목록은 지도 아래 묶음(분쟁 쌍 모드). 불러오는 중·오류 안내는 그대로 남긴다 */}
       <StatusText loading={pairs.loading} error={pairs.error} />
-      {pairs.data && (
-        <PairTabs
-          pairs={pairs.data}
-          selected={target?.kind === "pair" ? target.id : null}
-          onSelect={(id) => setPicked({ kind: "pair", id })}
-        />
-      )}
 
       {summary && (
         // key: 대상이 바뀌면 아래 위젯(추이 기간 등)을 새로 그린다. 요약 패널은 무대에 있어 다시 그리지 않는다(이름 줄 aria-live 유지)

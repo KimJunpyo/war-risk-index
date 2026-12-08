@@ -25,7 +25,7 @@ const ADVISORY_LEVEL = /\d+\/\d+단계/; // 기관별 경보 항목의 "3/4단�
 // 일본 여행경보 기관(지금 데이터에 셋 다 있음). 외교부가 맨 앞
 const AGENCIES = ["외교부", "미 국무부", "영국 FCDO"];
 
-// numeric: 지도에서 고를 나라의 ISO 숫자 코드. 없으면 국가 쌍 탭으로 고름
+// numeric: 지도에서 고를 나라의 ISO 숫자 코드. 없으면 분쟁 쌍 목록으로 고름(#151)
 type Target = { title: string; numeric?: string };
 const KOREA: Target = { title: "대한민국", numeric: "410" }; // 첫 화면 기본 선택 → 대피소
 const JAPAN: Target = { title: "일본", numeric: "392" }; // 해외 나라 → 재외공관
@@ -105,7 +105,9 @@ async function select(page: Page, t: Target) {
     // 작은 화면에서도 나라 면 크기와 무관하게 클릭 이벤트를 보낸다
     await land.locator("path").first().dispatchEvent("click");
   } else {
-    await page.getByRole("tablist", { name: "국가 쌍 선택" }).getByRole("tab", { name: t.title }).click();
+    // #151: 국가 쌍 탭 줄 대신 지도 위 [분쟁 쌍] 전환 → 지도 아래 분쟁 쌍 목록에서 고른다
+    await page.getByRole("group", { name: "지도에서 볼 것" }).getByRole("button", { name: "분쟁 쌍", exact: true }).click();
+    await page.getByRole("heading", { level: 3, name: "분쟁 쌍", exact: true }).locator("../..").locator("li button", { hasText: t.title }).click();
   }
   await expect(heading(page, t)).toBeVisible({ timeout: DATA_TIMEOUT_MS });
 }

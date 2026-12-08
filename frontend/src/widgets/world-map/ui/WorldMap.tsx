@@ -22,6 +22,7 @@ const ZOOM_STEP = 1.6;
 const FLY_MS = 700;
 const FLY_MAX_ZOOM = 5;
 const FLY_FILL = 0.6; // 날아간 뒤 나라가 화면에서 차지하는 비율
+const DIM_OPACITY = 0.35; // 분쟁 쌍 모드에서 어느 쌍에도 없는 나라(설계 5-2)
 const LABEL_FONT = 10;
 const LABEL_CHAR_W = 9; // 한글 한 글자 폭(지도 좌표). 나라 폭에 이름이 들어가면 표시 → 확대할수록 작은 나라도 나타남
 // 점·고리 반지름은 확대해도 그대로. 점은 지도 단위(k=1 기준, 시안과 같아 휴대폰 지도에서는 작아짐), 작은 나라 고리는 화면 px
@@ -90,21 +91,24 @@ const LABELS = [...SHAPE_BY_ID.values()].filter((s) => s.center).map((s) => ({
 const SPHERE = toPath({ type: "Sphere" }) ?? "";
 const GRATICULE = toPath(geoGraticule10()) ?? "";
 
-/** 바깥(지도 아래 목록)에서 부르는 입구 */
+/** 바깥(지도 아래 목록·[나라 | 분쟁 쌍] 전환)에서 부르는 입구 */
 export interface WorldMapHandle {
-  /** 목록에서 고름: 그 나라로 날아감. 휴대폰에서 지도 윗변이 화면 밖이면 먼저 지도로 스크롤(설계 8절, 누른 결과라 예외) */
-  flyTo: (c: Country) => void;
+  /** 목록에서 고름: 그 나라(쌍은 두 나라를 묶은 범위)로 날아감. 휴대폰에서 지도 윗변이 화면 밖이면 먼저 지도로 스크롤(설계 8절, 누른 결과라 예외) */
+  flyTo: (cs: Country[]) => void;
+  /** 처음 위치(k = 1)로 날아감(나라 모드로 돌아갈 때) */
+  reset: () => void;
 }
 
 interface Props {
   countries: Country[];
-  selected: string | null; // 선택된 국가 code
+  selected: string[]; // 선택된 국가 code(분쟁 쌍은 두 나라)
+  dimExcept?: Set<string> | null; // 있으면 이 code 밖의 나라를 흐리게(분쟁 쌍 모드: 쌍에 든 나라)
   onSelect: (c: Country) => void;
   ref?: Ref<WorldMapHandle>;
 }
 
 /** 드래그·휠로 움직이는 세계 지도. 국가 색 = 종합 점수, 빨간 점·퍼지는 고리 = 전쟁·내전 */
-export function WorldMap({ countries, selected, onSelect, ref }: Props) {
+export function WorldMap({ countries, selected, dimExcept, onSelect, ref }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const zoomRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -158,17 +162,19 @@ export function WorldMap({ countries, selected, onSelect, ref }: Props) {
     flyRef.current = requestAnimationFrame(step);
   };
 
-  const flyToCountry = (c: Country) => {
-    const s = SHAPE_BY_ID.get(c.numeric);
-    if (!s) return;
-    const [[x0, y0], [x1, y1]] = s.bounds;
+  const flyToCountries = (cs: Country[]) => {
+    const bs = cs.flatMap((c) => SHAPE_BY_ID.get(c.numeric) ?? []).map((s) => s.bounds);
+    if (!bs.length) return;
+    // 여러 나라(분쟁 쌍)는 본토 범위를 합친 상자
+    const [x0, y0, x1, y1] = [Math.min(...bs.map((b) => b[0][0])), Math.min(...bs.map((b) => b[0][1])),
+      Math.max(...bs.map((b) => b[1][0])), Math.max(...bs.map((b) => b[1][1]))];
     const k = Math.min(FLY_MAX_ZOOM, FLY_FILL / Math.max((x1 - x0) / W, (y1 - y0) / H));
     flyTo({ k, x: W / 2 - k * (x0 + x1) / 2, y: H / 2 - k * (y0 + y1) / 2 });
   };
 
   // 렌더마다 새로 만들어 flyTo 가 지금 위치(t)를 씀
   useImperativeHandle(ref, () => ({
-    flyTo: (c) => {
+    flyTo: (cs) => {
       const box = boxRef.current;
       if (box && window.matchMedia(`(width < ${PHONE_MAX_PX}px)`).matches) {
         const top = box.getBoundingClientRect().top;
@@ -177,22 +183,24 @@ export function WorldMap({ countries, selected, onSelect, ref }: Props) {
           box.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
         }
       }
-      flyToCountry(c);
+      flyToCountries(cs);
     },
+    reset: () => flyTo({ k: 1, x: 0, y: 0 }),
   }));
 
   // 나라 면은 확대·호버와 무관 → 메모해서 이동 중 다시 그리지 않음
   const land = useMemo(() => SHAPES.map((s) => {
     const c = byNumeric.get(s.id);
+    const dim = !!dimExcept && !(c && dimExcept.has(c.code)); // 지역 데이터가 없는 땅도 흐리게(시안 dim)
     return (
       <g key={s.key}>
         <path
           d={s.d}
           data-n={s.id}
-          style={{ fill: mapScoreColor(c && score(c)) }}
+          style={{ fill: mapScoreColor(c && score(c)), opacity: dim ? DIM_OPACITY : undefined }}
           strokeWidth={0.4}
           vectorEffect="non-scaling-stroke"
-          className={`stroke-map-border transition-[fill] duration-700 ${c ? "cursor-pointer" : ""}`}
+          className={`stroke-map-border transition-[fill,opacity] duration-700 ${c ? "cursor-pointer" : ""}`}
           onMouseMove={(e) => {
             const r = boxRef.current?.getBoundingClientRect();
             if (r) setHover({ id: s.key, x: Math.min(e.clientX - r.left + 14, r.width - TOOLTIP_W), y: e.clientY - r.top + 14 });
@@ -201,12 +209,14 @@ export function WorldMap({ countries, selected, onSelect, ref }: Props) {
         />
       </g>
     );
-  }), [byNumeric, onSelect]);
+  }), [byNumeric, dimExcept, onSelect]);
 
   const hovered = hover ? SHAPES.find((s) => s.key === hover.id) : null;
   const hc = hovered ? byNumeric.get(hovered.id) : undefined;
-  const sel = countries.find((c) => c.code === selected);
-  const selShape = sel ? SHAPE_BY_ID.get(sel.numeric) : undefined;
+  const selShapes = selected.flatMap((code) => {
+    const s = SHAPE_BY_ID.get(countries.find((c) => c.code === code)?.numeric ?? "");
+    return s ? [s] : [];
+  });
 
   return (
     // 무대(#150)의 지도 칸: 테두리는 무대가 두르고 휴대폰 경계 이상에서 오른쪽 요약 칸과 세로줄로 나눈다.
@@ -238,21 +248,21 @@ export function WorldMap({ countries, selected, onSelect, ref }: Props) {
             <path d={GRATICULE} fill="none" strokeOpacity={0.05} strokeWidth={0.5}
               vectorEffect="non-scaling-stroke" className="pointer-events-none stroke-map-graticule" />
             {land}
-            {hovered && hovered !== selShape && (
+            {hovered && !selShapes.includes(hovered) && (
               <path d={hovered.d} fill="none" strokeOpacity={0.7} strokeWidth={1}
                 vectorEffect="non-scaling-stroke" className="pointer-events-none stroke-map-highlight" />
             )}
-            {/* 고른 나라: 나라 면들 위(맨 위)에 굵은 테두리를 한 번 더 그림. 면 순서는 그대로 둬 나라 g 의 순번이 바뀌지 않게 함 */}
-            {selShape && (
-              <path d={selShape.d} data-n={selShape.id} fill="none" strokeWidth={1.8} filter="url(#glow)"
+            {/* 고른 나라(쌍은 두 나라): 나라 면들 위(맨 위)에 굵은 테두리를 한 번 더 그림. 면 순서는 그대로 둬 나라 g 의 순번이 바뀌지 않게 함 */}
+            {selShapes.map((s) => (
+              <path key={s.key} d={s.d} data-n={s.id} fill="none" strokeWidth={1.8} filter="url(#glow)"
                 vectorEffect="non-scaling-stroke" className="pointer-events-none stroke-map-highlight" />
-            )}
-            {/* 작은 나라는 테두리만으로 안 보여 고리를 더함(설계 5-2) */}
-            {selShape && isSmall(selShape) && (
-              <circle cx={(selShape.whole[0][0] + selShape.whole[1][0]) / 2} cy={(selShape.whole[0][1] + selShape.whole[1][1]) / 2}
+            ))}
+            {/* 작은 나라는 테두리만으로 안 보여 고리를 더함(설계 5-2, 중국·대만 쌍의 대만 포함) */}
+            {selShapes.filter(isSmall).map((s) => (
+              <circle key={s.key} cx={(s.whole[0][0] + s.whole[1][0]) / 2} cy={(s.whole[0][1] + s.whole[1][1]) / 2}
                 r={(SEL_RING_R * px) / t.k} fill="none" strokeWidth={1.8} vectorEffect="non-scaling-stroke"
                 data-ring="" className="pointer-events-none stroke-map-highlight" />
-            )}
+            ))}
             {flagged.map((c) => {
               const s = SHAPE_BY_ID.get(c.numeric)!;
               return (
@@ -267,7 +277,7 @@ export function WorldMap({ countries, selected, onSelect, ref }: Props) {
             {LABELS.map((s) => {
               const c = byNumeric.get(s.id);
               // 화면에서 나라 폭이 이름보다 넓을 때만 (선택한 나라는 항상)
-              if (s !== selShape && s.width * t.k < s.textW) return null;
+              if (!selShapes.includes(s) && s.width * t.k < s.textW) return null;
               const r = c?.status && MAP_PING_STATUSES.includes(c.status) ? DOT_R + 4 : 0; // 점이 있으면 그 위에
               return (
                 <text key={s.key} transform={`translate(${s.center![0]},${s.center![1]}) scale(${1 / t.k})`}
