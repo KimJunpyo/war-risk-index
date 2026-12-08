@@ -407,7 +407,8 @@ test("지도 나라 채움·전쟁·내전 점(#148)·차트 선 계산값(#88)"
 
   // 차트 선(종합은 v2 기간이 있을 때만 그려짐)과 100 기준선(점선).
   // #152(명세 변경, 설계 Q2 가): 홈 추이 차트는 국가 쌍에만 있어 첫 국가 쌍을 골라 잰다
-  await page.getByRole("tablist", { name: "국가 쌍 선택" }).getByRole("tab").first().click();
+  // #151: 지도 위 [분쟁 쌍] 전환이면 첫 쌍(한국이 낀 쌍 우선)이 골라진다
+  await page.getByRole("group", { name: "지도에서 볼 것" }).getByRole("button", { name: "분쟁 쌍", exact: true }).click();
   const chart = page.getByRole("img", { name: CHART_NAME });
   await expect(chart.locator("path.animate-draw").first(), "국가 쌍 추이 차트").toBeVisible({ timeout: DATA_TIMEOUT_MS });
   const lines = await chart.locator("path.animate-draw").evaluateAll((els) =>

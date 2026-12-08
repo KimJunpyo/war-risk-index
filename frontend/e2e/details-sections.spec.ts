@@ -27,7 +27,8 @@ const PAST = "과거 위기 때 점수";
 const SHELTERS = "내 주변 대피소";
 const EMBASSY = "현지 긴급 연락처";
 const FAQ = "자주 묻는 질문";
-const BELOW_MAP = "주목 국가와 이번 주 변화"; // 지도 아래 묶음 section 이름
+const BELOW_MAP = "주목 국가와 이번 주 변화"; // 지도 아래 묶음 section 이름(나라 모드)
+const BELOW_MAP_PAIR = "분쟁 쌍과 이번 주 변화"; // #151: 분쟁 쌍 모드에서 바뀌는 이름
 
 type Target = { title: string; numeric?: string };
 const KOREA: Target = { title: "대한민국", numeric: "410" }; // 첫 화면 기본 선택
@@ -66,7 +67,9 @@ async function select(page: Page, t: Target) {
     const land = page.getByRole("img", { name: MAP_NAME }).locator(":scope > g > g").nth(SHAPE_IDS.indexOf(t.numeric));
     await land.locator("path").first().dispatchEvent("click");
   } else {
-    await page.getByRole("tablist", { name: "국가 쌍 선택" }).getByRole("tab", { name: t.title }).click();
+    // #151: 지도 위 [분쟁 쌍] 전환 → 지도 아래 분쟁 쌍 목록에서 고른다
+    await page.getByRole("group", { name: "지도에서 볼 것" }).getByRole("button", { name: "분쟁 쌍", exact: true }).click();
+    await page.getByRole("heading", { level: 3, name: "분쟁 쌍", exact: true }).locator("../..").locator("li button", { hasText: t.title }).click();
   }
   await expect(name(page, t)).toBeVisible({ timeout: DATA_TIMEOUT_MS });
 }
@@ -163,9 +166,9 @@ test("한국: 행동 요령·대피소가 자세히 아래, 재외공관 없음 
 test("DOM 순서: 무대 → 지도 아래 묶음 → 자세히 → 행동 요령 → (쌍: 과거 사례 → 지수 추이) → FAQ → 푸터", async ({ page }) => {
   await open(page, DESKTOP);
   const map = page.getByRole("img", { name: MAP_NAME });
-  const belowMap = page.locator(`section[aria-label="${BELOW_MAP}"]`);
   const footer = page.locator("main > footer"); // SiteFooter(main 안이라 contentinfo 역할이 아님)
   const common = async (t: Target, middle: Locator[]) => {
+    const belowMap = page.locator(`section[aria-label="${t.numeric ? BELOW_MAP : BELOW_MAP_PAIR}"]`);
     const chain = [map, belowMap, detailOf(page, t), checklistOf(page), ...middle, panel(page, FAQ), footer];
     for (let i = 1; i < chain.length; i++) expect.soft(await before(chain[i - 1], chain[i]), `${t.title} ${i}번째 → ${i + 1}번째`).toBe(true);
   };
