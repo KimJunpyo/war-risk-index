@@ -20,6 +20,7 @@ const DATA_TIMEOUT_MS = 30_000;
 const SHEET_MOTION_S = 0.25; // 시트 펼침·숨김 전환
 const REDUCED_MAX_S = 0.001;
 const PICK_MS = 1000; // 지도에서 누른 뒤 요약 이름이 바뀌기까지
+const SHIFT_WATCH_MS = 3000; // 나라를 누른 뒤 지도 위치를 지켜보는 시간(요약 데이터 불러오기 포함)
 const MAP_NAME = "국가별 전쟁 가능성 지수 세계 지도";
 const HOME_TITLE = "대한민국"; // 첫 화면 기본 대상
 // 여행경보 6개 기관(모의 응답): 요약 내용이 600px 를 넘게
@@ -105,6 +106,30 @@ for (const width of SIDE_WIDTHS) {
     expect.soft(s.x, "요약 칸이 지도 오른쪽").toBeGreaterThanOrEqual(m.right - WIDTH_TOLERANCE_PX);
     expect.soft(Math.abs(s.y - m.y), "지도·요약 윗변 차이").toBeLessThanOrEqual(TOP_TOLERANCE_PX);
     await expect(handle(page), "PC 에는 손잡이 없음").toBeHidden();
+  });
+}
+
+for (const width of SIDE_WIDTHS) {
+  test(`${width}px: 무대 높이 600px 고정, 나라를 골라 요약이 바뀌어도 지도가 움직이지 않음`, async ({ page }) => {
+    await open(page, { width, height: DESKTOP.height });
+    const map0 = await box(svg(page));
+    expect((await box(mapCell(page))).height, "지도 칸 높이").toBeCloseTo(PANEL_MAX_H, 0);
+    // 새 나라 데이터를 불러오는 동안 요약 칸이 잠깐 짧아져도 지도가 튀면 안 되므로, 누른 직후부터 매 프레임 잰다
+    const watch = svg(page).evaluate((el, ms) => new Promise<number[]>((done) => {
+      const ys: number[] = [];
+      const end = performance.now() + ms;
+      const tick = () => {
+        ys.push(el.getBoundingClientRect().y);
+        if (performance.now() < end) requestAnimationFrame(tick); else done(ys);
+      };
+      tick();
+    }), SHIFT_WATCH_MS);
+    await clickLand(page);
+    const ys = await watch;
+    const drift = Math.max(...ys.map((y) => Math.abs(y - map0.y)));
+    expect(drift, `지도 윗변 최대 이동(처음 ${map0.y}, ${ys.length}프레임)`).toBeLessThanOrEqual(TOP_TOLERANCE_PX);
+    await expect(page.getByText("불러오는 중")).toHaveCount(0, { timeout: DATA_TIMEOUT_MS });
+    expect((await box(mapCell(page))).height, "고른 뒤 지도 칸 높이").toBeCloseTo(PANEL_MAX_H, 0);
   });
 }
 

@@ -29,6 +29,8 @@ const DETAIL_ID = "detail"; // 요약 패널 [○○ 자세히]가 스크롤해 
 // 휴대폰: 마지막 내용이 아래 시트(접힌 높이)에 가려지지 않게 아래 여백을 시트 높이만큼 더 둔다
 const MAIN_VARS = { "--sheet-peek": `${SHEET_PEEK_PX}px` } as CSSProperties;
 const MAIN_PHONE_PAD = "max-[860px]:pb-[calc(var(--sheet-peek)+1.5rem)]";
+// PC 무대 줄 높이를 요약 칸 최대 높이(600px)로 고정: 고른 나라의 요약이 불러오는 동안 짧아져도 가운데 놓인 지도가 위아래로 튀지 않게
+const STAGE_ROW_PC = "min-[860px]:grid-rows-[600px]";
 
 // 국가는 code 로 들고 있다가 매번 최신 목록에서 찾음 (5분마다 실시간 점수 갱신)
 type Target = { kind: "pair"; id: string } | { kind: "country"; code: string };
@@ -157,7 +159,7 @@ export function HomePage() {
         </div>
       )}
       {(!!countries.data?.length || summary) && (
-        <div ref={stageRef} className="grid border border-line bg-surface min-[860px]:grid-cols-[minmax(0,1fr)_380px]">
+        <div ref={stageRef} className={`grid border border-line bg-surface min-[860px]:grid-cols-[minmax(0,1fr)_380px] ${STAGE_ROW_PC}`}>
           {countries.data && countries.data.length > 0 && (
             <WorldMap
               ref={mapRef}
