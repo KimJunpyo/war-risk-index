@@ -10,3 +10,4 @@ export { GO_BAG_ITEMS, KIT_PERIODS, KIT_SOURCES, KIT_STORAGE_KEY, MAX_PEOPLE, ME
 export { KIT_BOUGHT_STORAGE_KEY, KIT_CALC_STORAGE_KEY, readKitCalc } from "./model/kit";
 export { ActionGuide } from "./ui/ActionGuide";
 export { ALERT_ICON } from "./ui/alert-icons";
+export { SirenWave } from "./ui/siren-wave";

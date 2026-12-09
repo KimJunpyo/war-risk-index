@@ -10,21 +10,24 @@ import { GO_BAG_ITEMS, KIT_PERIODS, KIT_SOURCES, KIT_STORAGE_KEY, MAX_PEOPLE, ST
 // 화면 선택자 계약 (구현은 이 계약을 따른다. #74 emergency.spec.ts 계약 위에 더한다)
 // - (이슈 #108 명세 변경) 목차가 없어졌다. 첫 화면 준비 카드(a[href="#kit"]·a[href="#calc"])가 두 영역으로 오고 그 확인은 emergency.spec.ts
 // - 가방 영역: id="kit" 요소 하나 (이슈 #105 에서 체크박스 목록 → 아이콘 타일로 바뀜)
-//   - 목록 둘: 제목 heading 이 정확히 "들고 나가는 3일 가방(1인 1개)"(GO_BAG_ITEMS)·"집에 두는 7일 비축"(STOCK_ITEMS).
-//     목록 = 제목에서 타일(button[aria-pressed])을 품은 가장 가까운 조상이고, 상대 목록의 타일은 품지 않는다
+//   - (#173 명세 변경) 두 목록을 위아래로 동시에 보이던 것을 탭으로 바꿨다. #kit 안 tablist 에 tab 둘:
+//     접근 이름이 "들고 나갈 가방"(GO_BAG_ITEMS)·"집에 둘 비축"(STOCK_ITEMS)으로 시작하고 뒤에 "{담은 수}/{전체}".
+//     처음엔 가방 탭이 aria-selected="true". 목록 = 고른 탭의 tabpanel(접근 이름이 탭 이름)이고, 고르지 않은 탭의 목록은 숨는다.
+//     ←·→ 로 탭을 옮기면 그 탭이 골라지고 포커스가 간다(고른 탭만 Tab 대상). 탭에서 Tab 을 누르면 목록 첫 타일. 포커스 표시가 보인다
+//   - 무대: #kit 안 [data-scene] 하나(widgets/kit-3d Kit3DStage). data-scene 은 고른 탭(bag·stock), data-shown 은 그 목록에서
+//     담은 항목 번호(모델 순서, 0부터)를 쉼표로. 860px 이상은 무대가 목록 왼쪽(한 줄), 미만은 무대가 목록 위
 //   - 타일: 항목마다 button[aria-pressed] 하나, 모델 순서, 접근 이름 = item.text 그대로. #kit 안 체크박스(input·role=checkbox) 0개.
 //     안에 svg[aria-hidden="true"] 항목 아이콘. 보이는 svg 는 안 담으면 1개, 담으면 체크 아이콘이 더해져 2개
 //     (숨길 때는 그리지 않거나 display:none·visibility:hidden. opacity 0 은 보이는 것으로 친다)
-//   - 진행: 목록 안에 글자 "{담은 수}/{전체} 챙김"과 진행 막대(progressbar 역할) 하나. 막대 값은 progress 의 value·max 또는
-//     aria-valuenow·aria-valuemax 가 담은 수·전체이고, 접근 이름이 있다. 누르면 1초 안에 aria-pressed·글자·막대가 바뀐다
+//   - 진행(#173 명세 변경, 막대 대신): 탭 글자 "{담은 수}/{전체}"와 목록 아래 "{남은 수}개 남음". 누르면 1초 안에 aria-pressed·글자가 바뀐다
 //   - 키보드: Tab 으로 타일에 모델 순서대로 닿고 Space·Enter 로 담고 뺀다. Tab 으로 오면 포커스 표시(outline 또는 box-shadow)가 생긴다
 //   - 담기 저장: localStorage KIT_STORAGE_KEY 에 담은 item.id 의 JSON 배열(checklist.ts readChecked·toggleChecked 형식).
 //     개편 전 저장값도 그대로 담긴 상태로 보인다. CHECKLIST_STORAGE_KEY 는 건드리지 않는다.
 //     저장값은 하이드레이션 뒤에 반영한다(하이드레이션 불일치 없음)
 //   - "이 브라우저에만 저장" 글자가 보인다
-//   - 출처: 마지막 타일 뒤에 항목(sources)이 가리키는 KIT_SOURCES 마다 a[href=url](target="_blank", rel 에 noreferrer),
+//   - 출처: 목록마다 마지막 타일 뒤에 그 목록 항목(sources)이 가리키는 KIT_SOURCES 마다 a[href=url](target="_blank", rel 에 noreferrer),
 //     이름(name)·확인일(checkedAt 그대로). 항목이 가리키지 않는 바깥 링크(1-3 농림수산성 등)는 #kit 안에 없다
-//   - 배치: 모든 폭에서 두 목록 위아래(3일 가방 위). 타일 높이 64px 이상, 목록 안 열 수 360 2열·768 3열·1080 4열·1440 4열
+//   - 배치(#173 명세 변경): 타일 높이 64px 이상, 목록 안 열 수 모든 폭 2열(무대 옆 좁은 칸)
 // - 계산기 영역: id="calc" 요소 하나
 //   - 가구원 수(#106): [줄이기] [숫자 칸] [늘리기]가 이 순서로 한 줄. 숫자 칸은 남긴다(plan.md Q8, 직접 입력도 된다)
 //     - 숫자 칸: 접근 이름이 정확히 "가구원 수"인 input[type=number](spinbutton), min="1"·max="20"(MAX_PEOPLE)
@@ -65,11 +68,14 @@ const MAX_TABS = 10; // 다음 체크박스까지 누를 Tab 최대 수(사이�
 const PATH = "/emergency";
 const KIT = "#kit"; // 영역 선택자
 const CALC = "#calc";
+// #173: 목록 제목 대신 탭. title 은 탭 접근 이름의 앞부분, scene 은 무대 data-scene
 const LISTS = [
-  { title: "들고 나가는 3일 가방(1인 1개)", items: GO_BAG_ITEMS },
-  { title: "집에 두는 7일 비축", items: STOCK_ITEMS },
+  { title: "들고 나갈 가방", scene: "bag", items: GO_BAG_ITEMS },
+  { title: "집에 둘 비축", scene: "stock", items: STOCK_ITEMS },
 ];
-const TILE_COLUMNS: Record<number, number> = { 360: 2, 768: 3, 1080: 4, 1440: 4 }; // 폭별 목록 안 타일 열 수(plan.md 7-7)
+const TILE_COLUMNS: Record<number, number> = { 360: 2, 768: 2, 1080: 2, 1440: 2 }; // 폭별 목록 안 타일 열 수(#173 무대 옆 2열)
+const PHONE_MAX_PX = 860; // 이 폭 미만은 무대가 목록 위(shared/config/layout.ts 와 같은 값)
+const LEGACY_CALC = '{"people":6,"period":"stock14"}'; // 개편 전 계산기 저장값(인수 조건, 형식 그대로)
 const TILE_MIN_HEIGHT = 64; // 타일 높이 하한(plan.md 7-8)
 const LEGACY_KIT = '["bag-medicine","stock-water"]'; // 개편 전 체크박스로 저장해 둔 값(인수 조건). 두 목록에서 하나씩
 const TRANSPARENT = /^transparent$|^rgba\([^)]*,\s*0\)$|\/\s*0\)$/; // 계산된 색이 완전 투명(footer.spec.ts 와 같음)
@@ -159,17 +165,21 @@ async function tabTo(page: Page, target: Locator) {
 
 const kitOf = (page: Page) => page.locator(KIT);
 const calcOf = (page: Page) => page.locator(CALC);
-/** 목록: 제목(heading)에서 타일(button[aria-pressed])을 품은 가장 가까운 조상 */
-const listOf = (kit: Locator, title: string) =>
-  kit.getByRole("heading", { name: title, exact: true }).locator("xpath=ancestor::*[.//button[@aria-pressed]][1]");
+/** 탭: 접근 이름이 title 로 시작 */
+const tabOf = (kit: Locator, title: string) => kit.getByRole("tab", { name: new RegExp(`^${title}`) });
+/** 목록: 그 탭의 tabpanel(숨은 목록은 잡히지 않음). 탭을 고른 뒤에 쓴다 */
+const listOf = (kit: Locator, title: string) => kit.getByRole("tabpanel", { name: new RegExp(`^${title}`) });
+/** 탭을 누르고 그 목록을 돌려준다 */
+async function openList(kit: Locator, title: string) {
+  await tabOf(kit, title).click();
+  await expect(tabOf(kit, title), `${title} 탭 골라짐`).toHaveAttribute("aria-selected", "true");
+  return listOf(kit, title);
+}
+const stageOf = (kit: Locator) => kit.locator("[data-scene]");
 const tilesOf = (scope: Locator) => scope.locator("button[aria-pressed]");
 const tileOf = (scope: Locator, text: string) => scope.getByRole("button", { name: text, exact: true });
 /** 타일 안 보이는 svg: 항목 아이콘, 담으면 체크 아이콘까지 */
 const shownSvgs = (tile: Locator) => tile.locator("svg").filter({ visible: true });
-/** 진행 막대 값: progress 는 value·max, role="progressbar" 는 aria-valuenow·aria-valuemax */
-const barValue = (bar: Locator) => bar.evaluate((el) => el instanceof HTMLProgressElement
-  ? { now: el.value, max: el.max }
-  : { now: Number(el.getAttribute("aria-valuenow")), max: Number(el.getAttribute("aria-valuemax")) });
 /** 포커스 표시 재료: 보이는 outline 인지, box-shadow(Tailwind ring)가 있는지, 둘의 계산값 */
 const focusLook = (l: Locator) => l.evaluate((el, transparent) => {
   const s = getComputedStyle(el);
@@ -187,12 +197,10 @@ async function toggleTile(tile: Locator, pressed: boolean, label: string) {
   await expect(tile, `${label} aria-pressed="${pressed}"`).toHaveAttribute("aria-pressed", String(pressed), { timeout: RESULT_TIMEOUT_MS });
 }
 
-/** 목록 진행: 진행 막대 하나, 글자 "{done}/{total} 챙김", 막대 값 done·최댓값 total. timeout 을 주면 그 시간 안에 */
-async function expectProgress(list: Locator, done: number, total: number, label: string, timeout?: number) {
-  const bar = list.getByRole("progressbar");
-  await expect(bar, `${label}: 진행 막대 하나`).toHaveCount(1);
-  await expect.soft(list, `${label}: 진행 글자`).toContainText(`${done}/${total} 챙김`, { timeout });
-  await expect.soft.poll(() => barValue(bar), { message: `${label}: 진행 막대 값·최댓값`, timeout }).toEqual({ now: done, max: total });
+/** 목록 진행(#173): 탭 글자 "{done}/{total}", 목록 아래 "{total - done}개 남음". timeout 을 주면 그 시간 안에 */
+async function expectProgress(kit: Locator, title: string, done: number, total: number, label: string, timeout?: number) {
+  await expect.soft(tabOf(kit, title), `${label}: 탭 글자`).toContainText(new RegExp(`${done}\\s*/\\s*${total}`), { timeout });
+  await expect.soft(listOf(kit, title), `${label}: 남은 수`).toContainText(`${total - done}개 남음`, { timeout });
 }
 
 const peopleOf = (calc: Locator) => calc.getByRole("spinbutton", { name: PEOPLE, exact: true });
@@ -217,14 +225,19 @@ async function expectResult(calc: Locator, c: Case, timeout?: number) {
 // 내용 단언은 expect.soft 라 한 번 실행으로 어긋난 조건을 모두 보여 준다(요소가 있는지 같은 전제만 바로 멈춤)
 test.describe.configure({ timeout: TEST_TIMEOUT_MS });
 
-test("가방 영역: 두 목록(제목·타일 모델 순서·접근 이름·아이콘, 체크박스 없음), 저장 안내, 끝에 항목 출처만 새 탭·확인일", async ({ page }) => {
+test("가방 영역(#173): 탭 둘(처음 가방)·고른 탭 목록(타일 모델 순서·접근 이름·아이콘, 체크박스 없음), 저장 안내, 목록마다 끝에 항목 출처만 새 탭·확인일", async ({ page }) => {
   await open(page);
   const kit = kitOf(page);
   await expect(kit, "가방 영역(id=kit) 하나").toHaveCount(1);
   await expect.soft(kit.locator('input[type="checkbox"], [role="checkbox"]'), "#kit 안 체크박스").toHaveCount(0);
+  await expect(kit.getByRole("tablist"), "tablist 하나").toHaveCount(1);
+  await expect.soft(kit.getByRole("tab"), "탭 수").toHaveCount(LISTS.length);
+  await expect.soft(tabOf(kit, LISTS[0].title), "처음엔 가방 탭").toHaveAttribute("aria-selected", "true");
+  await expect.soft(kit.getByRole("tabpanel"), "보이는 목록 하나").toHaveCount(1);
   for (const { title, items } of LISTS) {
-    const list = listOf(kit, title);
+    const list = await openList(kit, title);
     await expect(list, `목록 "${title}"`).toHaveCount(1);
+    await expect.soft(kit.getByRole("tabpanel"), `${title}: 보이는 목록 하나`).toHaveCount(1);
     const tiles = tilesOf(list);
     await expect(tiles, `${title}: 타일 수(상대 목록을 품지 않음)`).toHaveCount(items.length);
     for (const [i, it] of items.entries()) {
@@ -234,77 +247,136 @@ test("가방 영역: 두 목록(제목·타일 모델 순서·접근 이름·아
       await expect.soft(tile.locator('svg[aria-hidden="true"]'), `${it.id}: aria-hidden 아이콘`).not.toHaveCount(0);
       await expect.soft(shownSvgs(tile), `${it.id}: 안 담은 타일은 보이는 svg 1개(체크 아이콘 없음)`).toHaveCount(1);
     }
-  }
-  await expect.soft(kit.getByText(SAVE_NOTE).first(), "저장 안내").toBeVisible();
 
-  // 출처: 항목(sources)이 가리키는 것만
-  const keys = [...new Set(LISTS.flatMap(({ items }) => items.flatMap((it) => it.sources)))];
-  for (const key of keys) {
-    const s = KIT_SOURCES[key];
-    const links = kit.locator(`a[href="${s.url}"]`);
-    await expect.soft(links, `출처 ${key} 링크`).not.toHaveCount(0);
-    for (const a of await links.all()) {
-      await expect.soft(a, `출처 ${key} 새 탭`).toHaveAttribute("target", "_blank");
-      await expect.soft(a, `출처 ${key} rel`).toHaveAttribute("rel", NOREFERRER);
+    // 출처: 이 목록 항목(sources)이 가리키는 것만, 모두 마지막 타일 뒤(문서 순서)
+    const keys = [...new Set(items.flatMap((it) => it.sources))];
+    for (const key of keys) {
+      const s = KIT_SOURCES[key];
+      const links = list.locator(`a[href="${s.url}"]`);
+      await expect.soft(links, `${title} 출처 ${key} 링크`).not.toHaveCount(0);
+      for (const a of await links.all()) {
+        await expect.soft(a, `출처 ${key} 새 탭`).toHaveAttribute("target", "_blank");
+        await expect.soft(a, `출처 ${key} rel`).toHaveAttribute("rel", NOREFERRER);
+      }
+      await expect.soft(list, `${title} 출처 ${key} 이름`).toContainText(s.name, { useInnerText: true });
+      await expect.soft(list, `${title} 출처 ${key} 확인일`).toContainText(s.checkedAt);
     }
-    await expect.soft(kit, `출처 ${key} 이름`).toContainText(s.name, { useInnerText: true });
-    await expect.soft(kit, `출처 ${key} 확인일`).toContainText(s.checkedAt);
+    const urls = keys.map((k) => KIT_SOURCES[k].url);
+    const early = await list.evaluate((el, urls) => {
+      const tiles = el.querySelectorAll("button[aria-pressed]");
+      const last = tiles[tiles.length - 1];
+      return urls.filter((u) => [...el.querySelectorAll(`a[href="${u}"]`)]
+        .some((a) => !last || !(last.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    }, urls);
+    expect.soft(early, `${title}: 마지막 타일보다 앞에 있는 출처 링크`).toEqual([]);
+    // KIT_SOURCES 에 있어도 이 목록 항목이 가리키지 않는 출처는 두지 않는다
+    const others = await list.evaluate((el, urls) => [...el.querySelectorAll("a[href]")]
+      .map((a) => a.getAttribute("href") ?? "").filter((h) => /^https?:/.test(h) && !urls.includes(h)), urls);
+    expect.soft(others, `${title}: 항목이 가리키지 않는 바깥 링크`).toEqual([]);
   }
-  const urls = keys.map((k) => KIT_SOURCES[k].url);
-  // 영역 끝: 출처 링크는 모두 마지막 타일 뒤(문서 순서)
-  const early = await kit.evaluate((el, urls) => {
-    const tiles = el.querySelectorAll("button[aria-pressed]");
-    const last = tiles[tiles.length - 1];
-    return urls.filter((u) => [...el.querySelectorAll(`a[href="${u}"]`)]
-      .some((a) => !last || !(last.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)));
-  }, urls);
-  expect.soft(early, "마지막 타일보다 앞에 있는 출처 링크").toEqual([]);
-  // KIT_SOURCES 에 있어도 항목이 가리키지 않는 출처(1-3 장보기 환산 근거)는 여기 두지 않는다
-  const others = await kit.evaluate((el, urls) => [...el.querySelectorAll("a[href]")]
-    .map((a) => a.getAttribute("href") ?? "").filter((h) => /^https?:/.test(h) && !urls.includes(h)), urls);
-  expect.soft(others, "항목이 가리키지 않는 바깥 링크(1-3 농림수산성 등)").toEqual([]);
+  await expect.soft(kit.getByText(SAVE_NOTE).filter({ visible: true }).first(), "저장 안내").toBeVisible();
 });
 
-test("타일 누르기: 1초 안에 aria-pressed=true·진행 1/7(1/8) 챙김·막대 값 1, 체크 아이콘이 보임, 다시 누르면 false·0", async ({ page }) => {
+test("타일 누르기: 1초 안에 aria-pressed=true·탭 1/7(1/8)·남은 수, 체크 아이콘이 보임, 다시 누르면 false·0", async ({ page }) => {
   await open(page);
   const kit = kitOf(page);
   for (const { title, items } of LISTS) {
-    const list = listOf(kit, title);
+    const list = await openList(kit, title);
     await expect(list, `목록 "${title}"`).toHaveCount(1);
     const [tile, other] = [tilesOf(list).first(), tilesOf(list).nth(1)];
-    await expectProgress(list, 0, items.length, `${title} 처음`);
-    await expect.soft(list.getByRole("progressbar"), `${title}: 진행 막대 접근 이름`).toHaveAccessibleName(/\S/);
+    await expectProgress(kit, title, 0, items.length, `${title} 처음`);
 
     await tile.click();
     await expect.soft(tile, `${title} 첫 타일 누름: aria-pressed`).toHaveAttribute("aria-pressed", "true", { timeout: RESULT_TIMEOUT_MS });
-    await expectProgress(list, 1, items.length, `${title} 첫 타일 누름`, RESULT_TIMEOUT_MS);
+    await expectProgress(kit, title, 1, items.length, `${title} 첫 타일 누름`, RESULT_TIMEOUT_MS);
     await expect.soft(shownSvgs(tile), `${title} 담은 타일: 항목 아이콘 + 체크 아이콘`).toHaveCount(2);
     await expect.soft(tile.locator('svg:not([aria-hidden="true"])'), `${title} 담은 타일: 체크 아이콘도 aria-hidden`).toHaveCount(0);
     await expect.soft(shownSvgs(other), `${title} 안 담은 이웃 타일: 체크 아이콘 없음`).toHaveCount(1);
 
     await tile.click();
     await expect.soft(tile, `${title} 다시 누름: aria-pressed`).toHaveAttribute("aria-pressed", "false", { timeout: RESULT_TIMEOUT_MS });
-    await expectProgress(list, 0, items.length, `${title} 다시 누름`, RESULT_TIMEOUT_MS);
+    await expectProgress(kit, title, 0, items.length, `${title} 다시 누름`, RESULT_TIMEOUT_MS);
     await expect.soft(shownSvgs(tile), `${title} 뺀 타일: 체크 아이콘 사라짐`).toHaveCount(1);
   }
 });
 
-test(`기존 저장값 호환: ${KIT_STORAGE_KEY} 에 ${LEGACY_KIT} 가 있으면 두 타일 담김·진행 1/7·1/8 챙김, 하이드레이션 오류 없음`, async ({ page }) => {
+test("무대(#173): 가방 탭 첫 줄을 누르면 1초 안에 탭·준비 상태 1/7·data-shown \"0\", 비축 탭이면 data-scene=stock·그 목록 번호", async ({ page }) => {
   const errors = trackErrors(page);
   await open(page);
-  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KIT_STORAGE_KEY, LEGACY_KIT]);
+  const kit = kitOf(page);
+  const stage = stageOf(kit);
+  await expect(stage, "무대 하나").toHaveCount(1);
+  await expect.soft(stage, "처음 장면").toHaveAttribute("data-scene", "bag");
+  await expect.soft(stage, "처음 보이는 것 없음").toHaveAttribute("data-shown", "");
+
+  const bag = await openList(kit, LISTS[0].title);
+  await tilesOf(bag).first().click();
+  await expect.soft(tabOf(kit, LISTS[0].title), "가방 탭 1/7").toContainText(/1\s*\/\s*7/, { timeout: RESULT_TIMEOUT_MS });
+  await expect.soft(page.locator("section#readiness"), "준비 상태 1/7").toContainText(/들고 나갈 가방\s*1\s*\/\s*7/, { timeout: RESULT_TIMEOUT_MS });
+  await expect.soft(stage, "data-shown 0").toHaveAttribute("data-shown", "0", { timeout: RESULT_TIMEOUT_MS });
+  await tilesOf(bag).nth(2).click();
+  await expect.soft(stage, "data-shown 0,2").toHaveAttribute("data-shown", "0,2", { timeout: RESULT_TIMEOUT_MS });
+
+  const stock = await openList(kit, LISTS[1].title);
+  await expect.soft(stage, "비축 탭: data-scene").toHaveAttribute("data-scene", "stock", { timeout: RESULT_TIMEOUT_MS });
+  await expect.soft(stage, "비축 탭: 비축에서 담은 것 없음").toHaveAttribute("data-shown", "");
+  await tilesOf(stock).nth(1).click();
+  await expect.soft(stage, "비축 탭: data-shown 1").toHaveAttribute("data-shown", "1", { timeout: RESULT_TIMEOUT_MS });
+  await openList(kit, LISTS[0].title);
+  await expect.soft(stage, "가방 탭으로 돌아오면 bag·0,2").toHaveAttribute("data-shown", "0,2");
+  await expect.soft(stage, "가방 탭으로 돌아오면 장면").toHaveAttribute("data-scene", "bag");
+  expect.soft(errors, "콘솔 오류").toEqual([]);
+});
+
+test("탭 키보드(#173): ←·→ 로 탭을 옮기면 골라지고 포커스, Tab 으로 목록 첫 타일, 탭·타일에 포커스 표시", async ({ page }) => {
+  await open(page);
+  const kit = kitOf(page);
+  const [bagTab, stockTab] = LISTS.map((l) => tabOf(kit, l.title));
+  await expect.soft(bagTab, "고른 탭은 Tab 대상").toHaveAttribute("tabindex", "0");
+  await expect.soft(stockTab, "고르지 않은 탭은 Tab 대상 아님").toHaveAttribute("tabindex", "-1");
+  const before = await focusLook(stockTab);
+  await bagTab.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(stockTab, "→: 비축 탭 포커스").toBeFocused();
+  await expect.soft(stockTab, "→: 비축 탭 골라짐").toHaveAttribute("aria-selected", "true");
+  await expect.soft(stageOf(kit), "→: 무대 stock").toHaveAttribute("data-scene", "stock");
+  const after = await focusLook(stockTab);
+  expect.soft(after.key !== before.key && (after.outline || after.ring), "탭 포커스 표시").toBe(true);
+  await page.keyboard.press("ArrowRight"); // 끝에서 처음으로 돈다
+  await expect.soft(bagTab, "→(끝): 가방 탭").toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect.soft(stockTab, "←: 비축 탭").toBeFocused();
+
+  const first = tilesOf(listOf(kit, LISTS[1].title)).first();
+  const tileBefore = await focusLook(first);
+  await page.keyboard.press("Tab");
+  await expect(first, "탭에서 Tab: 목록 첫 타일").toBeFocused();
+  const tileAfter = await focusLook(first);
+  expect.soft(tileAfter.key !== tileBefore.key && (tileAfter.outline || tileAfter.ring), "타일 포커스 표시").toBe(true);
+});
+
+test(`기존 저장값 호환: ${KIT_STORAGE_KEY} 에 ${LEGACY_KIT}·war-risk:kit-calc:v1 에 ${LEGACY_CALC} 가 있으면 두 타일 담김·탭 1/7·1/8·계산기 6명·14일, 하이드레이션 오류 없음`, async ({ page }) => {
+  const errors = trackErrors(page);
+  await open(page);
+  await page.evaluate(([k, v, ck, cv]) => {
+    localStorage.setItem(k, v);
+    localStorage.setItem(ck, cv);
+  }, [KIT_STORAGE_KEY, LEGACY_KIT, "war-risk:kit-calc:v1", LEGACY_CALC]);
   await page.reload({ waitUntil: "networkidle" });
   const saved = readChecked(LEGACY_KIT);
   const kit = kitOf(page);
   for (const { title, items } of LISTS) {
-    const list = listOf(kit, title);
+    const list = await openList(kit, title);
     await expect(list, `목록 "${title}"`).toHaveCount(1);
     for (const it of items) {
       const pressed = String(saved.includes(it.id));
       await expect.soft(tileOf(list, it.text), `${it.id}: aria-pressed="${pressed}"`).toHaveAttribute("aria-pressed", pressed);
     }
-    await expectProgress(list, items.filter((it) => saved.includes(it.id)).length, items.length, title);
+    await expectProgress(kit, title, items.filter((it) => saved.includes(it.id)).length, items.length, title);
   }
+  const calc = calcOf(page);
+  await expect.soft(peopleOf(calc), "계산기 가구원 수 6").toHaveValue("6");
+  await expect.soft(periodsOf(calc).getByRole("radio", { name: "14일 비축", exact: true }), "기간 14일 비축").toHaveAttribute("aria-checked", "true");
   expect.soft(errors, "콘솔 오류(하이드레이션 포함)").toEqual([]);
 });
 
@@ -391,13 +463,18 @@ test("담기 저장: 새로 고쳐도 남음, war-risk:kit:v1 을 지우면 모�
   await expect(pressed, "처음에는 담은 타일 없음").toHaveCount(0);
 
   const picked = [GO_BAG_ITEMS[0], STOCK_ITEMS[STOCK_ITEMS.length - 1]]; // 두 목록에서 하나씩
-  for (const it of picked) await toggleTile(tileOf(kit, it.text), true, it.id);
+  // #173: 목록이 탭이라 그 목록 탭을 고른 뒤 누른다
+  for (const [i, it] of picked.entries()) {
+    await openList(kit, LISTS[i].title);
+    await toggleTile(tileOf(kit, it.text), true, it.id);
+  }
   await expect.soft.poll(() => storedKitIds(page), `${KIT_STORAGE_KEY}: 담은 id 의 JSON 배열`)
     .toEqual(picked.map((it) => it.id).sort());
   expect.soft(await storedValue(page, CHECKLIST_STORAGE_KEY), `담은 뒤 ${CHECKLIST_STORAGE_KEY} 그대로`).toBe(CHECKLIST_SEED);
 
   await page.reload({ waitUntil: "networkidle" });
-  for (const it of picked) await expect(tileOf(kit, it.text), `새로 고친 뒤 ${it.id} 담김 남음`).toHaveAttribute("aria-pressed", "true");
+  // 숨은 탭의 타일도 DOM 에 있어 aria-pressed 로 본다
+  for (const it of picked) await expect(kit.locator("button[aria-pressed]").filter({ hasText: it.text }), `새로 고친 뒤 ${it.id} 담김 남음`).toHaveAttribute("aria-pressed", "true");
   await expect.soft(pressed, "새로 고친 뒤 담은 수").toHaveCount(picked.length);
 
   await page.evaluate((k) => localStorage.removeItem(k), KIT_STORAGE_KEY);
@@ -413,8 +490,8 @@ test("담기·계산하는 동안 네트워크 요청 0건", async ({ page }) =>
     if (!DEV_ONLY.test(r.url()) && !FONT_FILE.test(r.url())) requests.push(`${r.method()} ${r.url()}`);
   });
   const kit = kitOf(page);
-  for (const { title } of LISTS) await toggleTile(tilesOf(listOf(kit, title)).first(), true, `${title} 첫`);
-  await toggleTile(tilesOf(listOf(kit, LISTS[0].title)).first(), false, `${LISTS[0].title} 첫`);
+  for (const { title } of LISTS) await toggleTile(tilesOf(await openList(kit, title)).first(), true, `${title} 첫`);
+  await toggleTile(tilesOf(await openList(kit, LISTS[0].title)).first(), false, `${LISTS[0].title} 첫`);
   const calc = calcOf(page);
   for (const c of [FOUR_WEEK, ONE_BAG]) {
     await calculate(calc, c);
@@ -427,28 +504,33 @@ test("담기·계산하는 동안 네트워크 요청 0건", async ({ page }) =>
   expect(requests, "담기·계산 중 보낸 요청").toEqual([]);
 });
 
-test("키보드: Tab 으로 두 목록의 타일을 모델 순서로 옮겨 다니며 포커스 표시, Space 로 담기, Enter·Space 로 빼고 담기", async ({ page }) => {
+test("키보드: 탭마다 Tab 으로 그 목록 타일을 모델 순서로 옮겨 다니며 포커스 표시, Space 로 담기, Enter·Space 로 빼고 담기", async ({ page }) => {
   await open(page);
-  const tiles = tilesOf(kitOf(page));
-  const items = [...GO_BAG_ITEMS, ...STOCK_ITEMS];
-  await expect(tiles, "타일 수 = 두 목록 항목 수").toHaveCount(items.length);
-  await tiles.first().focus();
+  const kit = kitOf(page);
   const unmarked: string[] = [];
-  for (const [i, it] of items.entries()) {
-    const tile = tiles.nth(i);
-    const before = await focusLook(tile);
-    expect(await tabTo(page, tile), `Tab 으로 ${it.id}`).toBe(true);
-    const after = await focusLook(tile);
-    // 첫 타일은 focus() 로 옮겼으므로 Tab 으로 온 타일만 본다. 포커스 전과 달라지고 outline 이나 box-shadow 가 보여야 한다
-    if (i > 0 && !(after.key !== before.key && (after.outline || after.ring))) unmarked.push(it.id);
-    await page.keyboard.press("Space");
-    await expect.soft(tile, `Space 로 ${it.id} 담기`).toHaveAttribute("aria-pressed", "true");
+  for (const { title, items } of LISTS) {
+    // #173: 두 목록이 탭이라 탭마다 본다. 탭에서 Tab 으로 첫 타일에 들어간다
+    await openList(kit, title);
+    const tiles = tilesOf(listOf(kit, title));
+    await expect(tiles, `${title}: 타일 수`).toHaveCount(items.length);
+    await tabOf(kit, title).focus();
+    for (const [i, it] of items.entries()) {
+      const tile = tiles.nth(i);
+      const before = await focusLook(tile);
+      expect(await tabTo(page, tile), `Tab 으로 ${it.id}`).toBe(true);
+      const after = await focusLook(tile);
+      if (!(after.key !== before.key && (after.outline || after.ring))) unmarked.push(it.id);
+      await page.keyboard.press("Space");
+      await expect.soft(tile, `Space 로 ${it.id} 담기`).toHaveAttribute("aria-pressed", "true");
+    }
   }
   expect.soft(unmarked, "Tab 으로 왔는데 포커스 표시(outline 또는 box-shadow)가 생기지 않은 타일").toEqual([]);
-  await expect.soft.poll(() => storedKitIds(page), "모두 담은 뒤 저장값").toEqual(items.map((it) => it.id).sort());
+  const all = [...GO_BAG_ITEMS, ...STOCK_ITEMS];
+  await expect.soft.poll(() => storedKitIds(page), "모두 담은 뒤 저장값").toEqual(all.map((it) => it.id).sort());
+  const last = tilesOf(listOf(kit, LISTS[1].title)).last();
   for (const [key, pressed] of [["Enter", "false"], ["Enter", "true"], ["Space", "false"]]) {
     await page.keyboard.press(key);
-    await expect.soft(tiles.last(), `마지막 타일에서 ${key} → aria-pressed="${pressed}"`).toHaveAttribute("aria-pressed", pressed);
+    await expect.soft(last, `마지막 타일에서 ${key} → aria-pressed="${pressed}"`).toHaveAttribute("aria-pressed", pressed);
   }
 });
 
@@ -468,18 +550,25 @@ test("홈 체크리스트 카드(ActionGuide)에 /emergency#kit 링크 하나, �
 
 for (const width of WIDTHS) {
   const wide = width >= MD;
-  test(`${width}px: 담기·계산 상태에서 가로 넘침 없음·콘솔 오류 0건, 두 목록 위아래·타일 ${TILE_COLUMNS[width]}열·높이 ${TILE_MIN_HEIGHT}px 이상, 계산기 입력과 결과 ${wide ? "한 줄" : "위아래"}`, async ({ page }, info) => {
+  const phone = width < PHONE_MAX_PX;
+  test(`${width}px: 담기·계산 상태에서 가로 넘침 없음·콘솔 오류 0건, 무대가 목록 ${phone ? "위" : "왼쪽"}·타일 ${TILE_COLUMNS[width]}열·높이 ${TILE_MIN_HEIGHT}px 이상, 계산기 입력과 결과 ${wide ? "한 줄" : "위아래"}`, async ({ page }, info) => {
     const errors = trackErrors(page);
     await open(page, width);
     const kit = kitOf(page);
     const calc = calcOf(page);
-    for (const { title } of LISTS) await toggleTile(tilesOf(listOf(kit, title)).first(), true, `${title} 첫`);
-    await settle(page);
-    await expectNoOverflow(page, "담기");
-    const [bag, stock] = await Promise.all(LISTS.map(({ title }) => box(listOf(kit, title))));
-    expect.soft(stock.y, "7일 비축이 3일 가방 아래").toBeGreaterThanOrEqual(bag.bottom - TOLERANCE_PX);
     for (const { title } of LISTS) {
-      const tiles = await Promise.all((await tilesOf(listOf(kit, title)).all()).map(box));
+      const list = await openList(kit, title);
+      await toggleTile(tilesOf(list).first(), true, `${title} 첫`);
+      await settle(page);
+      await expectNoOverflow(page, `${title} 담기`);
+      // #173: 860px 미만은 무대가 목록 위, 이상은 무대가 목록 왼쪽(세로 범위가 겹침)
+      const [stage, panel] = await Promise.all([box(stageOf(kit)), box(list)]);
+      if (phone) expect.soft(panel.y, `${title}: 목록이 무대 아래`).toBeGreaterThanOrEqual(stage.bottom - TOLERANCE_PX);
+      else {
+        expect.soft(sameLine(stage, panel), `${title}: 무대와 목록 한 줄`).toBe(true);
+        expect.soft(panel.x, `${title}: 목록이 무대 오른쪽`).toBeGreaterThanOrEqual(stage.right - TOLERANCE_PX);
+      }
+      const tiles = await Promise.all((await tilesOf(list).all()).map(box));
       // 열 수 = 첫 타일과 같은 줄(세로 범위가 겹침)에 놓인 타일 수
       expect.soft(tiles.filter((t) => sameLine(t, tiles[0])).length, `${title}: 타일 열 수`).toBe(TILE_COLUMNS[width]);
       expect.soft(tiles.map((t) => t.height).filter((h) => h < TILE_MIN_HEIGHT), `${title}: 높이 ${TILE_MIN_HEIGHT}px 미만 타일`).toEqual([]);

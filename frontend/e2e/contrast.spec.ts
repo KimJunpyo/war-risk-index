@@ -174,13 +174,13 @@ const KIT_CHECK: State = {
   path: "/emergency",
   act: async (page) => {
     await hydrated(page);
-    // 두 목록의 첫 타일. 목록 = 제목에서 타일(button[aria-pressed])을 품은 가장 가까운 조상(emergency-kit.spec.ts 계약)
-    for (const title of ["들고 나가는 3일 가방(1인 1개)", "집에 두는 7일 비축"]) {
-      const tile = page.locator("#kit").getByRole("heading", { name: title, exact: true })
-        .locator("xpath=ancestor::*[.//button[@aria-pressed]][1]").locator("button[aria-pressed]").first();
-      await expect(tile, `${title} 첫 타일`).toHaveCount(1);
+    // #173 명세 변경: 두 목록이 탭이라 가방 탭 첫 타일을 담고, 비축 탭으로 바꿔 첫 타일을 담은 화면(비축 목록·무대 stock)을 잰다
+    for (const tab of [/^들고 나갈 가방/, /^집에 둘 비축/]) {
+      await page.locator("#kit").getByRole("tab", { name: tab }).click();
+      const tile = page.locator("#kit").getByRole("tabpanel").locator("button[aria-pressed]").first();
+      await expect(tile, `${tab} 첫 타일`).toHaveCount(1);
       await tile.click();
-      await expect(tile, `${title} 첫 타일 담음`).toHaveAttribute("aria-pressed", "true");
+      await expect(tile, `${tab} 첫 타일 담음`).toHaveAttribute("aria-pressed", "true");
     }
   },
 };
@@ -287,8 +287,8 @@ const STATES: State[] = [
       await expect(details).toHaveAttribute("open");
     },
   },
-  // 이슈 #108 첫 화면(경보 타일·미리 준비하기 카드)은 기본 상태가 잰다(저장값이 없어 카드는 0/7·0/8, 4명·7일 비축).
-  // 카드가 저장값(가방 두 목록에서 하나씩 2개 담음, 6명·14일 비축)을 그린 화면을 한 번 더 잰다. 저장값은 하이드레이션 뒤에 카드에 들어온다
+  // 이슈 #173 v9 배치(준비 상태·가방 탭과 무대·경보 목록·저장 전 대피소)는 기본 상태가 잰다(저장값이 없어 0/7·0/8, 4명·7일 비축).
+  // 준비 상태가 저장값(가방 두 목록에서 하나씩 2개 담음, 6명·14일 비축)을 그린 화면을 한 번 더 잰다. 저장값은 하이드레이션 뒤에 들어온다
   { name: "비상 대비 페이지 기본", path: "/emergency" },
   {
     // 이슈 #79 저장 상태 줄: 개발 서버에는 서비스 워커가 없어 Cache Storage 에 저장본을 넣고(WebKit 은 이동하면 항목이 사라져 init 스크립트로)
@@ -319,7 +319,7 @@ const STATES: State[] = [
     },
   },
   {
-    name: "준비 카드 진행 중",
+    name: "준비 상태 진행 중",
     path: "/emergency",
     act: async (page) => {
       await hydrated(page);
@@ -329,8 +329,9 @@ const STATES: State[] = [
       });
       await page.reload();
       await hydrated(page);
-      await expect(page.locator('main a[href="#kit"]'), "가방 카드 1/8 챙김").toContainText("1/8 챙김");
-      await expect(page.locator('main a[href="#calc"]'), "물 카드 252L").toContainText("물 252L(약 252kg)");
+      // #173 명세 변경: 준비 카드(a[href="#kit"]·a[href="#calc"]) 대신 우리 집 준비 상태
+      await expect(page.locator("section#readiness"), "준비 상태 1/8").toContainText(/집에 둘 비축\s*1\/8/);
+      await expect(page.locator("section#readiness"), "준비 상태 252L").toContainText("252L");
     },
   },
   KIT_CHECK,

@@ -4,29 +4,45 @@ import { getEmbassies } from "../api/get-embassies";
 
 const LINK = "underline decoration-link-line hover:text-fg";
 const CARD = "rounded-2xl border border-line bg-surface";
+// 영사콜센터 전화 칸: 칸 전체가 전화 링크(시안 .call)
+const CALL = "block rounded-lg border border-line-strong px-3 py-2 text-lg font-bold tabular-nums text-fg-strong transition hover:bg-surface-hover";
+const CALL_NOTE = "block text-xs font-medium text-fg-soft";
 
 function Tel({ text }: { text: string | null }) {
   const href = text && telHref(text);
   return href ? <a href={href} className={LINK}>{text}</a> : <>{text ?? "–"}</>;
 }
 
-/** 재외공관 연락처(#77): 영사콜센터(항상) → 나라별 접기(한국어 이름 가나다순, 공관 이름·종류·주소·전화·긴급전화) → 출처·수집일.
+/** 해외에서 연락할 곳(#77, #173 배치): 영사콜센터 칸(국내·해외 전화, 항상) 옆에 나라별 접기(한국어 이름 가나다순, 공관 이름·종류·주소·전화·긴급전화) → 출처·수집일.
+ *  lg 이상은 영사콜센터 칸이 왼쪽, 나라 접기가 오른쪽 2열. 그 아래 폭은 위아래 1열.
  *  공관은 서버에서 받아 HTML 에 넣는다(브라우저는 API 를 부르지 않음, 오프라인 저장 페이지에도 번호가 남음).
  *  데이터가 없으면(available false) 영사콜센터만 보인다 */
 export async function EmbassyDirectory() {
   const bundle = await getEmbassies();
   const countries = embassyCountries(bundle, (iso2) => countryName(iso2, iso2));
+  const overseas = telHref(cc.tel_overseas);
   return (
     <>
-      <p className={`${CARD} px-4 py-3 text-sm text-fg-soft`}>
-        <span className="font-semibold text-fg-strong">영사콜센터</span> 국내 <a href={`tel:${cc.tel}`} className={LINK}>{cc.tel}</a>
-        {" "}· 해외 <Tel text={cc.tel_overseas} />
-        {" "}(<a href={cc.source} target="_blank" rel="noreferrer" className={LINK}>외교부 영사콜센터</a>)
-      </p>
-      {countries.length > 0 && (
-        <>
-          {/* plan.md 7-4: 360·768 1열, lg 이상 2열. 펼친 나라만 길어지도록 행 높이를 맞추지 않는다 */}
-          <ul className="mt-3 grid items-start gap-3 lg:grid-cols-2">
+      <div className="grid items-start gap-3 lg:grid-cols-[18rem_minmax(0,1fr)]">
+        <div className={`${CARD} flex flex-col gap-2 p-4`}>
+          <p className="font-semibold text-fg-strong">외교부 영사콜센터</p>
+          <a href={`tel:${cc.tel}`} className={CALL}>
+            <span className={CALL_NOTE}>국내에서</span>
+            {cc.tel}
+          </a>
+          {overseas ? (
+            <a href={overseas} className={CALL}>
+              <span className={CALL_NOTE}>해외에서</span>
+              {cc.tel_overseas}
+            </a>
+          ) : (
+            <p className="text-sm text-fg-soft">해외에서 {cc.tel_overseas}</p>
+          )}
+          <a href={cc.source} target="_blank" rel="noreferrer" className={`text-xs text-fg-muted ${LINK}`}>외교부 영사콜센터</a>
+        </div>
+        {countries.length > 0 && (
+          // plan.md 7-4: 360·768 1열, lg 이상 2열. 펼친 나라만 길어지도록 행 높이를 맞추지 않는다
+          <ul className="grid items-start gap-3 lg:grid-cols-2">
             {countries.map((c) => (
               <li key={c.iso2}>
                 <details className={CARD}>
@@ -45,11 +61,13 @@ export async function EmbassyDirectory() {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-fg-muted">
-            출처: <a href={EMBASSY_SOURCE.url} target="_blank" rel="noreferrer" className={LINK}>{EMBASSY_SOURCE.name}</a>
-            {" "}· 수집일 {bundle.as_of ?? "–"}
-          </p>
-        </>
+        )}
+      </div>
+      {countries.length > 0 && (
+        <p className="mt-3 text-xs text-fg-muted">
+          출처: <a href={EMBASSY_SOURCE.url} target="_blank" rel="noreferrer" className={LINK}>{EMBASSY_SOURCE.name}</a>
+          {" "}· 수집일 {bundle.as_of ?? "–"}
+        </p>
       )}
     </>
   );

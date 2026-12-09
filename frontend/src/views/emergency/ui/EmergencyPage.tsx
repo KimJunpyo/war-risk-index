@@ -1,31 +1,30 @@
 import Link from "next/link";
-import { ALERT_ICON, CIVIL_ALERTS } from "@/entities/guide";
 import { ThemeSwitch } from "@/features/switch-theme";
-import { Icon } from "@/shared/ui";
 import { KitCalculator, KitChecklist, KitSummary } from "@/widgets/emergency-kit";
 import { SavedShelters } from "@/widgets/nearby-shelters";
 import { OfflineStatus } from "@/widgets/offline-status";
 import { SiteFooter } from "@/widgets/site-footer";
-import { ALERT_COLOR, ALERT_TILE } from "./alert-color";
+import { AlertList } from "./AlertList";
 import { EmbassyDirectory } from "./EmbassyDirectory";
 
-const SECTION_TITLE = "mb-3 text-sm font-semibold tracking-wide text-fg-soft";
-// 첫 화면 두 영역(경보 타일·미리 준비하기) 제목. 경보 상세의 "지금 할 일 3가지"와 같은 크기
-const SCREEN_TITLE = "mb-3 text-lg font-semibold text-fg-strong";
-const DETAIL_BASE = "/emergency"; // 경보 상세(1-5) 주소는 /emergency/{경보 id}
-// 경보 타일: 카드 전체가 링크, 높이 80px 이상(plan.md 7-8). 포커스 표시는 가방 타일과 같다
-const TILE =
-  "flex h-full min-h-20 flex-col rounded-2xl border border-line p-4 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fg-soft";
-// 경보 뒤 영역(1-5). 첫 화면 준비 카드(KitSummary)와 홈 체크리스트 카드(/emergency#kit)가 이 id 로 온다
-const KIT = { id: "kit", name: "비상 가방" };
-const CALC = { id: "calc", name: "물·식량 계산" };
-const EMBASSY = { id: "embassies", name: "재외공관 연락처" };
+// 영역 제목(#173 v9): 경보 상세의 "지금 할 일 3가지"와 같은 크기. 준비 상태는 요약 칸이라 작은 제목
+const SECTION_TITLE = "mb-1 text-lg font-semibold text-fg-strong";
+const SMALL_TITLE = "mb-2 text-sm font-semibold tracking-wide text-fg-soft";
+const LEDE = "mb-4 max-w-prose text-sm text-fg-soft";
+// 영역 id. 홈 체크리스트 카드(/emergency#kit)·홈 대피소 저장 안내(/emergency#saved-shelters, SavedShelters 안)가 이 id 로 온다
+const READINESS = { id: "readiness", name: "우리 집 준비 상태" };
+const KIT = { id: "kit", name: "비상 가방과 집 비축" };
+const CALC = { id: "calc", name: "물과 식량, 그리고 장보기" };
+const ALERTS = { id: "alerts", name: "경보가 울리면" };
+const EMBASSY = { id: "embassies", name: "해외에서 연락할 곳" };
+const SHELTERS = { id: "offline-shelters", name: "인터넷 없이 볼 대피소" };
 // 아이폰 안내 출처: "7-Day Cap on All Script-Writeable Storage"·"Home Screen Web Application Domain Exempt From ITP" 절
 const WEBKIT_STORAGE_DOC = "https://webkit.org/tracking-prevention/";
 
-/** 비상 대비 안내 첫 화면: 머리말 → "지금 어떤 경보인가요?" 경보 타일 5개(→ 경보 상세) → "미리 준비하기" 카드(가방 진행·우리 집 물)
- *  → 비상 가방 → 물·식량 계산 → 재외공관 연락처 → 저장한 대피소(#81, 저장본이 있을 때만) → 푸터. 행동요령 문장·출처는 상세의 "더 보기"에 있다. 정적 페이지라 API 를 부르는 위젯(홈 데이터 위젯 등)은
- *  두지 않는다(준비 카드·가방 담기·계산기는 브라우저 안에서만 동작하는 클라이언트 위젯, 푸터는 정적 출처 목록만 그림).
+/** 비상 대비 안내 첫 화면(#173 v9 배치, 설계 3절): 머리말(오프라인 안내) → 우리 집 준비 상태 → 비상 가방과 집 비축(무대·탭)
+ *  → 물과 식량, 그리고 장보기(계산기·장보기 목록) → 경보가 울리면(5줄 → 경보 상세) → 해외에서 연락할 곳 → 인터넷 없이 볼 대피소 → 푸터.
+ *  행동요령 문장·출처는 상세의 "더 보기"에 있다. 정적 페이지라 API 를 부르는 위젯(홈 데이터 위젯 등)은 두지 않는다
+ *  (준비 상태·가방 담기·계산기는 브라우저 안에서만 동작하는 클라이언트 위젯, 푸터는 정적 출처 목록만 그림).
  *  재외공관만 서버에서 받아 HTML 에 넣고 하루 단위로 다시 만든다(#77, 브라우저 요청 없음). 저장한 대피소는 Cache Storage 에서만 읽는다 */
 export function EmergencyPage() {
   return (
@@ -50,44 +49,39 @@ export function EmergencyPage() {
         </p>
       </header>
 
-      <section aria-labelledby="alerts-title">
-        <h2 id="alerts-title" className={SCREEN_TITLE}>지금 어떤 경보인가요?</h2>
-        {/* 열 수 360 2열·md 3열·lg 이상 5열 한 줄(plan.md 7-7). 5개라 2·3열에서는 마지막(경보해제)이 두 칸을 채운다 */}
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-          {CIVIL_ALERTS.map((a) => (
-            <li key={a.id} className="last:col-span-2 lg:last:col-span-1">
-              {/* 아이콘·이름은 경보 색(currentColor), 알리는 방법은 siren 에서 만든다(국민안전24 기준 공습·핵만 사이렌) */}
-              <Link href={`${DETAIL_BASE}/${a.id}`} className={`${TILE} ${ALERT_TILE[a.id]} ${ALERT_COLOR[a.id]}`}>
-                <Icon className="h-6 w-6 shrink-0">{ALERT_ICON[a.id]()}</Icon>
-                <span className="mt-2 text-lg font-semibold">{a.name}</span>
-                <span className="text-sm text-fg-soft">{a.siren ? "사이렌" : "방송·문자"}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section aria-labelledby="prep-title" className="mt-8">
-        <h2 id="prep-title" className={SCREEN_TITLE}>미리 준비하기</h2>
+      <section id={READINESS.id} aria-labelledby={`${READINESS.id}-title`}>
+        <h2 id={`${READINESS.id}-title`} className={SMALL_TITLE}>{READINESS.name}</h2>
         <KitSummary />
       </section>
 
-      <section id={KIT.id} aria-labelledby="kit-title" className="mt-10">
-        <h2 id="kit-title" className={SECTION_TITLE}>{KIT.name}</h2>
+      <section id={KIT.id} aria-labelledby={`${KIT.id}-title`} className="mt-10">
+        <h2 id={`${KIT.id}-title`} className={`${SECTION_TITLE} mb-3`}>{KIT.name}</h2>
         <KitChecklist />
       </section>
 
-      <section id={CALC.id} aria-labelledby="calc-title" className="mt-10">
-        <h2 id="calc-title" className={SECTION_TITLE}>{CALC.name}</h2>
+      <section id={CALC.id} aria-labelledby={`${CALC.id}-title`} className="mt-10">
+        <h2 id={`${CALC.id}-title`} className={SECTION_TITLE}>{CALC.name}</h2>
+        <p className={LEDE}>함께 사는 사람 수와 버틸 날을 고르면 필요한 물·식량과 장보기 목록이 바뀝니다.</p>
         <KitCalculator />
       </section>
 
-      <section id={EMBASSY.id} aria-labelledby="embassies-title" className="mt-10">
-        <h2 id="embassies-title" className={SECTION_TITLE}>{EMBASSY.name}</h2>
+      <section id={ALERTS.id} aria-labelledby={`${ALERTS.id}-title`} className="mt-10">
+        <h2 id={`${ALERTS.id}-title`} className={SECTION_TITLE}>{ALERTS.name}</h2>
+        <p className={LEDE}>울린 경보를 누르면 해야 할 일을 차례대로 보여 드립니다. 사이렌이 울리는 건 공습경보와 핵경보뿐입니다.</p>
+        <AlertList />
+      </section>
+
+      <section id={EMBASSY.id} aria-labelledby={`${EMBASSY.id}-title`} className="mt-10">
+        <h2 id={`${EMBASSY.id}-title`} className={SECTION_TITLE}>{EMBASSY.name}</h2>
+        <p className={LEDE}>해외에서 사건·사고를 당하면 먼저 영사콜센터로 전화하세요. 나라를 펼치면 그 나라의 대사관·총영사관 번호가 나옵니다.</p>
         <EmbassyDirectory />
       </section>
 
-      <SavedShelters titleClassName={SECTION_TITLE} />
+      <section id={SHELTERS.id} aria-labelledby={`${SHELTERS.id}-title`} className="mt-10">
+        <h2 id={`${SHELTERS.id}-title`} className={SECTION_TITLE}>{SHELTERS.name}</h2>
+        <p className={LEDE}>홈에서 우리 동네 대피소를 찾은 뒤 이 기기에 저장하면, 인터넷이 끊겨도 여기서 볼 수 있습니다.</p>
+        <SavedShelters />
+      </section>
 
       <SiteFooter />
     </main>
