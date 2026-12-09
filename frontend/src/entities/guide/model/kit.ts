@@ -80,6 +80,7 @@ export const MAX_PEOPLE = 20; // 화면 가구원 수 입력 상한
 
 export const KIT_STORAGE_KEY = "war-risk:kit:v1"; // 두 목록의 체크 상태를 같이 둔다(CHECKLIST_STORAGE_KEY 와 따로)
 export const KIT_CALC_STORAGE_KEY = "war-risk:kit-calc:v1"; // 계산기 입력(가구원 수·기간). 첫 화면 물 카드도 같은 값을 쓴다(plan.md Q7)
+export const KIT_BOUGHT_STORAGE_KEY = "war-risk:kit-bought:v1"; // 장보기 산 표시: { 품목 키: 산 판매 단위 수 }(shopping.ts readBought)
 // 저장값이 없을 때: 기획 예시(4인 가구·7일 비축 → 물 84L). 기간은 목록 순서가 아니라 id 로 고른다(Q2 의 비축 기본)
 const KIT_CALC_DEFAULT = { people: 4, period: "stock7" };
 

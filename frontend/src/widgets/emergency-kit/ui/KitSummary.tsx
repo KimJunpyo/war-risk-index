@@ -64,6 +64,10 @@ function WaterCard() {
   const total = period ? supplies(calc.people, period.days) : null;
   const list = shoppingList(calc.people, calc.period);
   if (!period || !total || !list) return null; // useKitCalc 는 바른 값만 준다(readKitCalc·계산기가 검사)
+  const items = list.groups.flatMap((g) => g.items);
+  const water = items.find((it) => it.key === "water"); // 7·14일은 물 전부, 3일은 집에 둘 몫
+  const b500 = items.find((it) => it.key === "b500"); // 3일 가방에 넣을 물
+  const bagL = b500 ? b500.qty * (b500.unitL ?? 0) : 0;
   return (
     <a href={CALC_HREF} className={CARD}>
       <span className={CARD_TITLE}>우리 집 물</span>
@@ -72,8 +76,8 @@ function WaterCard() {
       <span className={`mt-1 ${NOTE}`}>{calc.people}명 · {period.label}</span>
       <span className={NOTE}>
         {list.kind === "stock"
-          ? `${WATER_PACK} ${list.water.packs}팩`
-          : `가방 ${list.bag.perPersonL * list.bag.bags}L · 집 ${list.home.waterL}L`}
+          ? `${WATER_PACK} ${water?.units}팩`
+          : `가방 ${bagL}L · 집 ${list.waterL - bagL}L`}
       </span>
     </a>
   );

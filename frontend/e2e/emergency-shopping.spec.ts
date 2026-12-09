@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { KIT_SOURCES, type KitSourceKey, MAX_PEOPLE } from "../src/entities/guide/model/kit";
-import { shoppingList, shoppingText } from "../src/entities/guide/model/shopping";
+import { itemText, shoppingList, shoppingText } from "../src/entities/guide/model/shopping";
 
-// 이슈 #107(1-8) /emergency#calc 장보기 목록·3일 가방 물 나누기·장보기 목록 복사 실측. 기준 화면 폭(360·768·1080·1440)
+// 이슈 #107(1-8), #172(v9 품목으로 바꿈) /emergency#calc 장보기 목록·3일 가방 물 나누기·장보기 목록 복사 실측. 기준 화면 폭(360·768·1080·1440)
 // 목록 줄과 복사 글자는 이슈 #102(1-3) 모델(shopping.ts shoppingList·shoppingText)과 비교하고, 인수 조건의 글자는 그대로 쓴다.
 // 계산기 입력·결과는 emergency-kit.spec.ts, 명도 대비는 contrast.spec.ts 의 장보기·복사 상태,
 // llms.txt 는 tests/test_m17_shopping_list_llms.py, 복사 아이콘 고지는 tests/test_m17_shopping_icons.py.
@@ -13,12 +13,11 @@ import { shoppingList, shoppingText } from "../src/entities/guide/model/shopping
 // - 장보기 영역: #calc 안 h3(접근 이름이 "장보기 목록"으로 시작. 예 "장보기 목록 (4명 · 7일 비축)")에서 복사 버튼을 품은 가장 가까운 조상.
 //   결과 live 영역(#calc 안 첫 aria-live="polite")과 서로 품지 않는다. md 미만은 결과 아래, md 이상은 입력 오른쪽·결과 아래(plan.md 7-7)
 //   가구원 수가 잘못된 값(0·21·1.5·빈칸)이면 장보기 제목·복사 버튼이 보이지 않고, 바른 값으로 고치면 다시 보인다
-// - 7·14일 비축: shoppingList(가구원 수, 기간 id) 줄마다 보이는 글자(공백·기호 그대로, 숫자를 다른 요소로 나눠도 글자는 이대로).
-//   물 "2L 생수 6병 묶음 {팩}팩({병}병, 약 {kg}kg)", "휴대용 가스레인지 {대}대", 품목 "{name} {qty}{unit}".
-//   두 줄을 한 줄에 이어도 된다(예 "휴대용 가스레인지 1대 · 부탄가스 24개")
-//   - 목록 아래 조리용 물 안내("데우기·설거지 물은 따로" 글자)와 주식 안내(한 요소 글자에 "주식"…"넉넉"). 근거 글자 "농림수산성"·"어른 2명·1주"
-// - 3일 가방: 보이는 글자 순서가 "가방에 넣을 몫" → 가방 몫("500mL {병}병"·"{끼}끼"·"가방 {가구원 수}개") → "집에 둘 몫"
-//   → 집 몫("{팩}팩({병}병, 약 {kg}kg)"·"{L}L"). 국민안전24 "2~3일분" 안내와 "7일 비축" 겹침 안내가 있고, 가스레인지·품목 이름은 없다
+// - 7·14일 비축: shoppingList(가구원 수, 기간 id) 품목마다 itemText 글자(공백·기호 그대로, 숫자를 다른 요소로 나눠도 글자는 이대로).
+//   예 물 "2L 생수 6병 묶음 {팩}팩({병}병, 약 {kg}kg)", "참치캔(손으로 따는 캔) 15캔(1캔 여유) · 3캔 묶음 5개"
+//   - 목록 아래 조리용 물 안내("데우기·설거지 물은 따로" 글자)와 기준 문구(list.memo)
+// - 3일 가방: 보이는 글자 순서가 "가방에 넣을 몫" → 가방 몫(500mL 생수·참치캔·견과 줄) → "집에 둘 몫"
+//   → 집 몫("{팩}팩({병}병, 약 {kg}kg)"). 국민안전24 "2~3일분" 안내와 "7일 비축" 겹침 안내가 있고, 가스레인지·비축에만 있는 품목 이름은 없다
 // - 출처: 비축이면 KIT_SOURCES.maff, 3일 가방이면 mois-emergency·maff-carry 의 a[href=url](target="_blank", rel 에 noreferrer)와 확인일.
 //   장보기 영역 안 링크는 모두 maff.go.jp·safekorea.go.kr(하위 도메인 포함)이고, 보이는 글자·복사 글자에 숫자 뒤 "원"(가격)이 없다
 // - 복사 버튼: 장보기 영역 안 접근 이름이 정확히 "장보기 목록 복사"인 button 하나, 4폭에서 높이 44px 이상.
@@ -48,12 +47,10 @@ const COPY = "장보기 목록 복사";
 const COPIED = "복사했습니다";
 const COPY_FAILED = "복사하지 못했습니다. 목록을 길게 눌러 직접 복사해 주세요.";
 const COOKING_NOTE = "데우기·설거지 물은 따로";
-const STAPLE_NOTE = /주식.*넉넉/; // 주식은 끼니 수보다 넉넉하다는 안내
-const BASIS = ["농림수산성", "어른 2명·1주"];
+const MEMO = "묶음별 수량은 이 사이트가 정한 기준입니다"; // 기준 문구(list.memo) 끝 문장
 const BAG_SHARE = "가방에 넣을 몫";
 const HOME_SHARE = "집에 둘 몫";
 const BAG_NOTES = ["2~3일분", "7일 비축"]; // 국민안전24 생존배낭 안내, 7일 비축과 겹침 안내
-const STOVE = "휴대용 가스레인지";
 const INVALID_PEOPLE = ["0", "21", "1.5", ""]; // emergency-kit.spec.ts 와 같은 잘못된 값
 const PRICE = /\d\s*원/; // 숫자 뒤 "원"(가격)
 const LINK_DOMAINS = ["maff.go.jp", "safekorea.go.kr"];
@@ -71,21 +68,27 @@ const FOUR_BAG: Input = { people: 4, period: "3일 가방", id: "bag" };
 // 폭별 확인용: 가장 긴 목록, 가장 큰 가방 몫
 const MAX_TWO_WEEKS: Input = { people: MAX_PEOPLE, period: "14일 비축", id: "stock14" };
 const MAX_BAG: Input = { people: MAX_PEOPLE, period: "3일 가방", id: "bag" };
-// 인수 조건 글자 그대로
+// 인수 조건 글자 그대로(#172 4명·7일: 판매 단위로 올린 수와 여유)
 const FOUR_WEEK_TEXTS = [
   "2L 생수 6병 묶음 7팩(42병, 약 84kg)",
-  "부탄가스 24개",
-  "쌀 8kg",
-  "봉지라면 36개",
-  "즉석밥 12개",
-  "레토르트 식품(카레·짜장·덮밥 소스 등) 48개",
-  "통조림(고기·생선) 36캔",
+  "참치캔(손으로 따는 캔) 15캔(1캔 여유) · 3캔 묶음 5개",
+  "햄캔(손으로 따는 캔) 15캔(1캔 여유) · 3캔 묶음 5개",
+  "건빵 또는 크래커 28봉",
+  "견과 소포장 28봉",
+  "레토르트(3분 카레·짜장) 28개",
+  "즉석밥 30개(2개 여유) · 3개입 10개",
+  "봉지라면 30개(2개 여유) · 5개입 묶음 6개",
+  "휴대용 가스레인지 1대",
+  "부탄가스 24개 · 4개 묶음 6개",
 ];
 const CHANGES = [
-  { input: FIVE_WEEK, texts: ["2L 생수 6병 묶음 9팩(54병, 약 108kg)", "부탄가스 30개"] },
-  { input: FOUR_TWO_WEEKS, texts: ["14팩(84병, 약 168kg)", "부탄가스 48개"] },
+  { input: FIVE_WEEK, texts: ["2L 생수 6병 묶음 9팩(54병, 약 108kg)", "부탄가스 32개(2개 여유) · 4개 묶음 8개"] },
+  { input: FOUR_TWO_WEEKS, texts: ["14팩(84병, 약 168kg)", "부탄가스 48개 · 4개 묶음 12개"] },
 ];
-const FOUR_BAG_TEXTS = { bag: ["500mL 4병", "9끼", "가방 4개"], home: ["3팩(18병, 약 36kg)", "28L"] };
+const FOUR_BAG_TEXTS = {
+  bag: ["500mL 생수 16병", "참치캔(손으로 따는 캔) 18캔 · 3캔 묶음 6개", "견과 소포장 12봉"],
+  home: ["3팩(18병, 약 36kg)"],
+};
 
 type Box = { x: number; y: number; width: number; height: number; bottom: number; right: number };
 
@@ -174,18 +177,13 @@ function stockOf(c: Input) {
   return list;
 }
 
-/** 비축 목록 줄 글자: shoppingList 값을 계약의 글자 꼴로 */
+/** 비축 목록 줄 글자: 묶음 순서대로 품목마다 itemText(첫 줄이 물) */
 function stockTexts(c: Input): string[] {
-  const list = stockOf(c);
-  const { packs, bottles, kg } = list.water;
-  return [
-    `2L 생수 6병 묶음 ${packs}팩(${bottles}병, 약 ${kg}kg)`,
-    `${STOVE} ${list.stove}대`,
-    ...list.items.map((it) => `${it.name} ${it.qty}${it.unit}`),
-  ];
+  return stockOf(c).groups.flatMap((g) => g.items.map(itemText));
 }
-// 3일 가방에 없어야 하는 이름: 가스레인지와 비축 품목
-const STOCK_NAMES = [STOVE, ...stockOf(FOUR_WEEK).items.map((it) => it.name)];
+// 3일 가방에 없어야 하는 이름: 가스레인지와 비축에만 있는 품목(참치·건빵 같은 바로 먹는 것은 가방에도 있다)
+const BAG_NAMES = new Set(shoppingList(FOUR_BAG.people, FOUR_BAG.id)?.groups.flatMap((g) => g.items.map((it) => it.name)));
+const STOCK_NAMES = stockOf(FOUR_WEEK).groups.flatMap((g) => g.items.map((it) => it.name)).filter((name) => !BAG_NAMES.has(name));
 
 /** 비축이면 물 줄, 3일 가방이면 "집에 둘 몫"이 보일 때까지(입력을 바꾼 뒤 목록이 새로 그려진 것) */
 async function expectListFor(shop: Locator, c: Input) {
@@ -242,10 +240,9 @@ test("장보기 목록(4명·7일 비축): #calc 안 h3 아래 shoppingList(4, s
     await expect.soft(shop.getByText(t).first(), `줄 "${t}"`).toBeVisible();
   }
   await expect.soft(shop.getByText(COOKING_NOTE).first(), "조리용 물 안내").toBeVisible();
-  await expect.soft(shop.getByText(STAPLE_NOTE).first(), "주식 안내").toBeVisible();
+  await expect.soft(shop.getByText(MEMO).first(), "기준 문구").toBeVisible();
   // 제목 → 목록 줄 → 조리용 물 안내(보이는 글자 순서)
   await expectOrder(shop, [["장보기 목록"], lines, [COOKING_NOTE]], "4명·7일");
-  for (const t of BASIS) await expect.soft(shop, `근거 "${t}"`).toContainText(t, { useInnerText: true });
   await expectSources(shop, ["maff"], "4명·7일");
   // 결과 live 영역(aria-atomic, 입력마다 읽음)과 복사 안내 live 영역은 따로: 서로 품지 않는다
   await expect.soft(shop.locator(`xpath=ancestor-or-self::*[@aria-live="polite"]`), "장보기 영역이 결과 live 영역 안").toHaveCount(0);
@@ -253,7 +250,7 @@ test("장보기 목록(4명·7일 비축): #calc 안 h3 아래 shoppingList(4, s
   expect.soft(errors, "콘솔 오류").toEqual([]);
 });
 
-test("입력을 바꾸면 1초 안에 목록이 바뀜: 5명·7일 9팩(54병, 약 108kg)·부탄가스 30개, 4명·14일 14팩(84병, 약 168kg)·부탄가스 48개, 조리용 물·주식 안내 그대로", async ({ page }) => {
+test("입력을 바꾸면 1초 안에 목록이 바뀜: 5명·7일 9팩(54병, 약 108kg)·부탄가스 32개, 4명·14일 14팩(84병, 약 168kg)·부탄가스 48개, 조리용 물 안내·기준 문구 그대로", async ({ page }) => {
   await open(page);
   const calc = calcOf(page);
   await setInput(calc, FOUR_WEEK);
@@ -268,12 +265,12 @@ test("입력을 바꾸면 1초 안에 목록이 바뀜: 5명·7일 9팩(54병, �
     }
     await expect.soft(shop.getByText(before), `${label}: 앞 목록의 "${before}" 사라짐`).toHaveCount(0);
     await expect.soft(shop.getByText(COOKING_NOTE).first(), `${label}: 조리용 물 안내`).toBeVisible();
-    await expect.soft(shop.getByText(STAPLE_NOTE).first(), `${label}: 주식 안내`).toBeVisible();
+    await expect.soft(shop.getByText(MEMO).first(), `${label}: 기준 문구`).toBeVisible();
     before = texts[0];
   }
 });
 
-test("3일 가방·4명: 가방에 넣을 몫(500mL 4병·9끼·가방 4개)과 집에 둘 몫(3팩(18병, 약 36kg)·28L)이 따로, 2~3일분·7일 비축 안내, 가스레인지·품목 없음, 출처 mois-emergency·maff-carry", async ({ page }) => {
+test("3일 가방·4명: 가방에 넣을 몫(500mL 생수 16병·참치캔 18캔·견과 12봉)과 집에 둘 몫(3팩(18병, 약 36kg))이 따로, 2~3일분·7일 비축 안내, 가스레인지·비축에만 있는 품목 없음, 출처 mois-emergency·maff-carry", async ({ page }) => {
   const errors = trackErrors(page);
   await open(page);
   const calc = calcOf(page);

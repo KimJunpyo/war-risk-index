@@ -17,8 +17,8 @@ from pathlib import Path
 
 LLMS = Path(__file__).resolve().parents[1] / "frontend" / "public" / "llms.txt"
 SECTION = re.compile(r"^## 비상 대비[ \t]*\n(.*?)(?=^## |\Z)", re.M | re.S)  # test_m13_llms.py 와 같은 절 범위
-# #102 장보기 기준 줄(test_m17_shopping_llms.py 와 같음)
-SHOPPING_BASIS = [re.compile(p) for p in ("장보기", "농림수산성", r"(?<!\d)2(?:인|명)", r"(?<!\d)1주", "인원", "한국 품목")]
+# 장보기 기준 줄(test_m17_shopping_llms.py 와 같음. M20 #172에서 v9 기준으로 바뀜)
+SHOPPING_BASIS = [re.compile(p) for p in ("장보기", "바로 먹는 것", "데우면 좋은 것", "물·불", "1/3", "이 사이트가 정한 기준")]
 # 장보기 목록 설명: 한 줄에 모두
 SHOPPING_LIST = [re.compile(p) for p in ("장보기", r"(?<!\d)6병 묶음", r"(?<!\d)3일 가방", "집", "복사")]
 
