@@ -13,7 +13,8 @@ const PATH = "/emergency";
 const ACTIVATE_MS = 30_000; // 홈을 연 뒤 서비스 워커가 activated 가 되기까지 한도(인수 조건)
 const TEST_TIMEOUT_MS = 60_000; // 활성화 대기(최대 30초) 뒤 오프라인 화면을 보는 테스트가 있어 기본(30초)보다 길게
 const EMBASSY = "section#embassies"; // 재외공관 영역(#77, emergency.spec.ts 와 같음)
-const BAG_TITLES = ["들고 나가는 3일 가방(1인 1개)", "집에 두는 7일 비축"]; // #kit 두 목록 제목(emergency-kit.spec.ts 와 같음)
+const BAG_TAB = /^들고 나갈 가방/; // #kit 가방 탭(#173, emergency-kit.spec.ts 와 같음). 처음 고른 탭이라 그 목록이 보인다
+const ALERTS = "section#alerts"; // 경보 목록(#173)
 const PEOPLE = "가구원 수";
 const PERIOD = "기간";
 const STOCK7 = "7일 비축";
@@ -98,10 +99,12 @@ test(`홈을 연 뒤 ${ACTIVATE_MS / 1000}초 안에 서비스 워커 activated`
 test("오프라인 /emergency 새로 고침: 경보 5종·가방 목록·공관 접기가 보인다", async ({ page, context, request }) => {
   const bundle = await embassyBundle(request);
   await reloadOffline(page, context);
-  await expect.soft(tilesOf(page).filter({ visible: true }), "경보 타일").toHaveCount(CIVIL_ALERTS.length);
-  for (const title of BAG_TITLES) {
-    await expect.soft(page.locator("#kit").getByRole("heading", { name: title, exact: true }), `가방 목록 "${title}"`).toBeVisible();
-  }
+  // #173 명세 변경: 경보는 첫 화면 타일 대신 "경보가 울리면" 목록, 가방 두 목록은 탭(처음 가방 탭)
+  await expect.soft(page.locator(ALERTS).locator("a").filter({ visible: true }), "경보 목록 줄").toHaveCount(CIVIL_ALERTS.length);
+  await expect.soft(tilesOf(page).filter({ visible: true }), "경보 링크").toHaveCount(CIVIL_ALERTS.length);
+  const kit = page.locator("#kit");
+  await expect.soft(kit.getByRole("tab", { name: BAG_TAB }), "가방 탭 골라짐").toHaveAttribute("aria-selected", "true");
+  await expect.soft(kit.getByRole("tabpanel").locator("button[aria-pressed]").first(), "가방 목록 첫 타일").toBeVisible();
   test.skip(!bundle.available, "공관 데이터 없음(백엔드 공공데이터 키 없음)");
   const summaries = page.locator(`${EMBASSY} details > summary`);
   await expect.soft(summaries, "나라 접기 수 = 응답 나라 수").toHaveCount(bundle.countries.length);
@@ -122,7 +125,7 @@ test(`오프라인에서 / 로 가면 ${PATH}`, async ({ page, context }) => {
   await context.setOffline(true);
   await page.goto("/");
   await expect(page).toHaveURL(PATH);
-  await expect(tilesOf(page).first(), "저장본 경보 타일").toBeVisible();
+  await expect(tilesOf(page).first(), "저장본 경보 줄").toBeVisible();
 });
 
 test(`Cache Storage 키에 ${FORBIDDEN.join("·")} 0건`, async ({ page, context }) => {

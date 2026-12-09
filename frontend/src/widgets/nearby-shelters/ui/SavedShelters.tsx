@@ -15,11 +15,12 @@ const SEARCH = "w-full rounded-md border border-line-strong bg-field px-2 py-1 t
 const PAGER_BUTTON = `${BUTTON} aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent`;
 const CARD_GRID = "grid scroll-mt-2 grid-cols-1 gap-2 @[40rem]:grid-cols-2";
 const PUBLIC_KIND = "공공용시설"; // 대부분이 이 값이라 배지를 달지 않는 시설 구분
+const HOME = "/"; // 지역으로 찾아 "이 기기에 저장"하는 곳(홈 NearbyShelters)
 
-/** /emergency "저장한 대피소" 영역(이슈 #81). 홈에서 지역으로 찾아 "이 기기에 저장"한 결과를 Cache Storage 에서만 읽는다(API 요청 없음).
- *  저장본이 없거나 Cache Storage 가 없으면 그리지 않는다. 서버 렌더·하이드레이션 때는 비어 있고 effect 에서 읽어 불일치가 없다.
- *  titleClassName: 페이지 영역 제목과 같은 모양 */
-export function SavedShelters({ titleClassName }: { titleClassName: string }) {
+/** /emergency "인터넷 없이 볼 대피소" 안의 저장 전·저장한 뒤(이슈 #81, #173 배치). 홈에서 지역으로 찾아 "이 기기에 저장"한 결과를
+ *  Cache Storage 에서만 읽는다(API 요청 없음). 저장본이 없거나 Cache Storage 가 없으면 저장 전 안내(홈으로 가는 링크)를 그린다.
+ *  서버 렌더·하이드레이션 때는 저장 전 안내이고 effect 에서 읽어 불일치가 없다. 저장한 뒤는 section#saved-shelters(홈 저장 안내 링크의 앵커) */
+export function SavedShelters() {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [keyword, setKeyword] = useState("");
   const [page, setPage] = useState(1);
@@ -35,7 +36,16 @@ export function SavedShelters({ titleClassName }: { titleClassName: string }) {
     };
   }, []);
 
-  if (!saved) return null;
+  if (!saved) {
+    return (
+      <div className="rounded-2xl border border-line px-4 py-3 text-sm text-fg-soft">
+        <p>
+          <span className="font-semibold text-fg-strong">아직 저장한 대피소가 없습니다.</span> 홈에서 지역을 고르고 &ldquo;이 기기에 저장&rdquo;을 누르세요.
+        </p>
+        <a href={HOME} className={`mt-2 inline-block ${LINK}`}>홈에서 대피소 찾기</a>
+      </div>
+    );
+  }
   const { items, total, as_of } = saved.result;
   const savedAt = savedAtText(saved.savedAt);
   const matched = filterShelters(items, keyword);
@@ -51,8 +61,8 @@ export function SavedShelters({ titleClassName }: { titleClassName: string }) {
   };
 
   return (
-    <section id={ID} aria-labelledby={`${ID}-title`} className="mt-10">
-      <h2 id={`${ID}-title`} className={titleClassName}>저장한 대피소</h2>
+    <section id={ID} aria-labelledby={`${ID}-title`} className="scroll-mt-4">
+      <h3 id={`${ID}-title`} className="mb-2 text-sm font-semibold text-fg">저장한 대피소</h3>
       <div className="@container space-y-2 rounded-2xl border border-line px-4 py-3 text-xs text-fg-muted">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p>

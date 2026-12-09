@@ -1,6 +1,7 @@
 import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { CIVIL_ALERTS } from "../src/entities/guide/model/alerts";
 import { GO_BAG_ITEMS, KIT_CALC_STORAGE_KEY, KIT_STORAGE_KEY, STOCK_ITEMS } from "../src/entities/guide/model/kit";
+import { shoppingList } from "../src/entities/guide/model/shopping";
 import { API_BASE_URL, SITE_URL } from "../src/shared/config/env";
 import { CALL_CENTER, EMBASSY_SOURCE, type EmbassyBundle } from "../src/widgets/embassy-contacts/model/embassy";
 import { savedAtKst } from "../src/widgets/offline-status/model/saved-at";
@@ -23,23 +24,20 @@ import type { Shelter } from "../src/entities/shelter/model/types";
 // - 머리말: h1(페이지에 하나) "비상 대비 안내", 접근 이름에 "전체 지도"가 든 링크 하나(글자 "← 전체 지도", href="/"),
 //   고지 문구 NOTICE(문장 사이를 줄바꿈·다른 요소로 나눠도 됨). 한 줄 소개 문단("민방위 경보 5종별 행동요령, …정리했습니다.")은 없다
 // - 첫 화면에 접근 이름 "목차"인 navigation 이 없고, main 글자에 경보 actions 문장이 하나도 없다(행동요령은 상세에만)
-// - 경보 타일(#108): main 안 a[href="/emergency/<경보 id>"]가 경보마다 하나. main 의 h2 와 타일·준비 카드 링크를 문서 순서로 늘어놓으면
-//   h2 "지금 어떤 경보인가요?" → 타일 5개(CIVIL_ALERTS 순서) → h2 "미리 준비하기" → 가방 카드 → 물 카드
-//   - 접근 이름에 경보 이름. 타일 글자에 siren 이 true(공습·핵)면 "사이렌", false 면 "방송·문자"(둘 중 하나만)
-//   - 안에 svg 하나(aria-hidden="true"). 글자가 정확히 경보 이름인 요소의 color 와 svg 의 stroke 가 그 경보 토큰 색(--alert-<id>)
-//   - 높이 80px 이상. 열 수(left 위치 수) 360 2열·768 3열·1080 5열·1440 5열, 360 에서 경보해제는 두 칸(1열 왼쪽 끝~2열 오른쪽 끝)
-//   - 360×800 에서 스크롤 전에 5개 모두 화면 안(ratio 1). 누르면 /emergency/<id> 로 가고 h1 이 그 경보 이름
-// - 준비 카드(#108): 카드 전체가 링크. 가방 카드 main a[href="#kit"] 하나, 물 카드 main a[href="#calc"] 하나. 열 수 360 1열(위아래)·768 이상 2열
-//   - 가방 카드 글자: "3일 가방 {n}/7 챙김"·"7일 비축 {n}/8 챙김"(이름·숫자·"챙김" 사이 공백은 없어도 됨. n 은 KIT_STORAGE_KEY 의 목록별 담은 수).
-//     진행 막대 2개(progress 또는 role="progressbar", 목록 순서). 값은 value·max 또는 aria-valuenow·aria-valuemax 가 담은 수·전체
-//   - 물 카드 글자: "물 {L}L(약 {L}kg)"·"{n}명 · {기간 label}", 7·14일 비축이면 "2L 생수 6병 묶음 {팩}팩", 3일 가방이면 "가방 {b}L · 집 {h}L"
-//     (KIT_CALC_STORAGE_KEY 의 가구원 수·기간. 저장값이 없으면 4명·7일 비축)
-//   - 서버 HTML 은 기본값(0/7·0/8, 4명·7일 비축)이고 저장값은 하이드레이션 뒤에 반영한다(하이드레이션 경고 없음).
-//     아래 #kit 타일을 누르거나 #calc 의 −/+·기간 칩을 바꾸면 1초 안에 카드가 바뀐다. 카드를 누르면 주소에 #kit·#calc, 그 영역이 화면 안
+// - #173 명세 변경(v9 배치): 경보 타일·"지금 어떤 경보인가요?"·"미리 준비하기" 카드를 없앴다. main 의 h2 앞 6개가 문서 순서로
+//   "우리 집 준비 상태" → "비상 가방과 집 비축"(#kit) → "물과 식량, 그리고 장보기"(#calc) → "경보가 울리면"(#alerts) →
+//   "해외에서 연락할 곳"(#embassies) → "인터넷 없이 볼 대피소"(#offline-shelters). 자바스크립트 실행 전 HTML 에서도 같다
+// - 우리 집 준비 상태: section#readiness 안 글자 "들고 나갈 가방 {n}/7"·"집에 둘 비축 {n}/8"·"필요한 물 {L}L"·"장보기 {품목 수}개"
+//   (n 은 KIT_STORAGE_KEY 의 목록별 담은 수, L·품목 수는 KIT_CALC_STORAGE_KEY 의 가구원 수·기간. 저장값이 없으면 4명·7일 비축).
+//   서버 HTML 은 기본값이고 저장값은 하이드레이션 뒤에 반영한다(하이드레이션 경고 없음). #kit 타일·#calc −/+·기간 칩을 바꾸면 1초 안에 바뀐다
+// - 경보 목록(#alerts): ol 안 a[href="/emergency/<id>"] 5개(CIVIL_ALERTS 순서). 줄마다 경보 이름·발령 상황(when)·첫 행동(keyActions[0])
+//   글자, 경보 토큰 색(--alert-<id>) 바탕의 색 띠(aria-hidden), siren true(공습·핵)만 "사이렌" 글자와 aria-hidden svg 하나(그 밖은 svg 0개).
+//   누르면 /emergency/<id> 로 가고 h1 이 그 경보 이름
+// - 무대(#kit 안 [data-scene]): 360px 에서 높이가 화면 높이의 50% 이하(가방 탭·무대 계약은 emergency-kit.spec.ts)
 // - 가방·계산 영역: section#kit·section#calc 하나씩(내용 계약과 홈 체크리스트 카드의 /emergency#kit 링크는 emergency-kit.spec.ts)
-// - 키보드: Tab 순서 ← 전체 지도 → 테마 전환 3개(#91) → WebKit 문서 링크(#79) → 경보 타일 5개(순서대로) → 가방 카드 → 물 카드 → #kit 첫 타일, Tab 으로 오면 포커스 표시(outline 또는 box-shadow).
+// - 키보드: Tab 순서 ← 전체 지도 → 테마 전환 3개(#91) → WebKit 문서 링크(#79) → 가방 탭(고른 탭) → 가방 첫 타일, Tab 으로 오면 포커스 표시(outline 또는 box-shadow).
 //   WebKit 은 Safari 기본 설정처럼 Tab 이 링크를 건너뛰어 Firefox 에서만 본다(footer.spec.ts 와 같음)
-// - 재외공관 연락처(#77): section#embassies(#calc 뒤). 서버가 GET /api/embassies 를 받아 HTML 에 넣는다(브라우저 요청 없음, 위 폭별 테스트가 확인).
+// - 재외공관 연락처(#77): section#embassies(#alerts 뒤). 서버가 GET /api/embassies 를 받아 HTML 에 넣는다(브라우저 요청 없음, 위 폭별 테스트가 확인).
 //   자바스크립트 실행 전 HTML 의 그 영역에 영사콜센터 해외 번호, <details> 가 응답 나라 수만큼(available false 면 0개, 단위 테스트는 embassy.test.ts).
 //   summary 글자는 나라 한국어 이름이고 문서 순서가 Intl.Collator("ko") 가나다순. "일본"을 펼치면 공관 li 1곳 이상, "대표 " 뒤 전화 링크는 tel:+81.
 //   영역 끝(마지막 자식)에 EMBASSY_SOURCE 이름 링크(href 같음)와 "수집일 {as_of}". 360·768 1열, 1080·1440 2열이고 펼쳐도 가로 넘침 없음
@@ -50,7 +48,8 @@ import type { Shelter } from "../src/entities/shelter/model/types";
 //   "오프라인: 저장된 안내입니다 · 저장 {시각}", 다시 온라인이면 1초 안에 오프라인 글자가 사라진다.
 //   저장본이 없거나 서비스 워커를 지원하지 않으면(navigator 에 serviceWorker 없음) 그 줄이 없다.
 //   개발 서버에는 서비스 워커가 없어 테스트가 캐시에 저장본을 직접 넣는다(sw.js 의 저장·응답은 수동 확인)
-// - 저장한 대피소(#81): 저장본(Cache Storage SAVED_CACHE 의 savedKey(지역) 항목)이 있을 때만 section#saved-shelters(#embassies 뒤).
+// - 저장한 대피소(#81): 저장본(Cache Storage SAVED_CACHE 의 savedKey(지역) 항목)이 있을 때만 section#saved-shelters(#offline-shelters 안).
+//   저장본이 없으면 #offline-shelters 에 저장 전 안내 SHELTER_EMPTY 와 홈(/)으로 가는 링크(#173).
 //   제목 "저장한 대피소", 지역 이름과 "저장 {savedAtText}", 건수 "총 N곳"(N = total), 검색창 "결과에서 찾기"("총 N곳 중 M곳"),
 //   10곳이 넘으면 "이전"·"다음"과 "n / m". "지우기"를 누르면 캐시가 없어지고 영역이 사라진다. 브라우저 요청 없이 캐시에서만 읽는다
 // - 아이폰 안내(#79): main header 안에 IOS_NOTICE 글자와 WebKit 추적 방지 문서 링크(href WEBKIT_DOC, 새 탭, rel 에 noreferrer)
@@ -60,21 +59,18 @@ import type { Shelter } from "../src/entities/shelter/model/types";
 const WIDTHS = [360, 768, 1080, 1440];
 const HEIGHT = 900;
 const NARROW = 360; // 폭과 무관한 내용은 가장 좁은 폭에서 본다
-const FOLD = { width: 360, height: 800 }; // 인수 조건: 이 화면에서 스크롤 없이 경보 타일 5개
 const MD = 768;
 const LG = 1080;
 const XL = 1440;
 const TEST_TIMEOUT_MS = 60_000; // 홈 데이터 대기(최대 30초) 뒤 /emergency 로 이동하는 테스트가 있어 기본(30초)보다 길게
 const DATA_TIMEOUT_MS = 30_000; // 홈 헤더 LiveBadge 가 그려지기를 기다리는 시간
 const NAV_TIMEOUT_MS = 30_000; // 링크를 눌러 다른 경로로 가기를 기다리는 시간(개발 서버 첫 컴파일 포함)
-const CARD_MS = 1_000; // 아래 영역에서 담거나 계산을 바꾼 뒤 카드가 바뀌기까지 한도(인수 조건 "1초 안에")
+const CARD_MS = 1_000; // 아래 영역에서 담거나 계산을 바꾼 뒤 준비 상태가 바뀌기까지 한도(인수 조건 "1초 안에")
 const SAME_LINE_PX = 8; // 한 줄로 보는 top 차이(top-sections.spec.ts 와 같음)
 const SUBPIXEL_PX = 0.5; // 소수점 배치 오차
-const TOLERANCE_PX = 1;
 const MIN_TARGET_PX = 24; // WCAG 2.5.8 최소 대상 크기(24 CSS px)
-const TILE_MIN_PX = 80; // 경보 타일 높이 하한(plan.md 7-8)
-const TILE_COLS = [2, 3, 5, 5]; // 폭 단계별 경보 타일 열 수: [기본, md, lg, xl]
-const PREP_COLS = [1, 2, 2, 2]; // 폭 단계별 준비 카드 열 수
+const STAGE_MAX_RATIO = 0.5; // 360px 무대 높이 상한(화면 높이 대비, 인수 조건)
+const PHONE_HEIGHT = 800; // 무대 높이를 보는 휴대폰 화면 높이(공통 검증의 낮은 쪽)
 
 const PATH = "/emergency";
 const TITLE_TEXT = "비상 대비"; // <title> 에 들어갈 글자
@@ -83,37 +79,43 @@ const HOME_LINK = "← 전체 지도";
 const NOTICE = "개인이 만든 참고용 안내입니다. 정부·민방위의 공식 경보와 안내가 항상 우선합니다.";
 const INTRO_PARTS = ["민방위 경보 5종별 행동요령", "정리했습니다"]; // 지운 한 줄 소개 문단의 앞뒤 글자
 const TOC_NAME = "목차"; // 지운 목차(#74)의 접근 이름
-const TILES_TITLE = "지금 어떤 경보인가요?";
-const PREP_TITLE = "미리 준비하기";
+const OLD_TITLES = ["지금 어떤 경보인가요?", "미리 준비하기"]; // #173 에서 없앤 h2
+// #173 v9 배치의 h2 순서(설계 3절)
+const H2_ORDER = ["우리 집 준비 상태", "비상 가방과 집 비축", "물과 식량, 그리고 장보기", "경보가 울리면", "해외에서 연락할 곳", "인터넷 없이 볼 대피소"];
 const SIREN = "사이렌";
-const BROADCAST = "방송·문자";
-const KIT = "#kit"; // 가방 영역 선택자이자 가방 카드 href
+const KIT = "#kit"; // 가방 영역 선택자
 const CALC = "#calc";
+const ALERTS = "section#alerts"; // 경보 목록 영역(#173)
+const READINESS = "section#readiness"; // 우리 집 준비 상태(#173)
+const STAGE = `${KIT} [data-scene]`; // 무대(widgets/kit-3d Kit3DStage)
+const BAG_TAB = /^들고 나갈 가방/;
+const STOCK_TAB = /^집에 둘 비축/;
+const SHELTER_EMPTY = "아직 저장한 대피소가 없습니다"; // 저장 전 안내(#173)
 const DESCRIPTION_WORDS = ["핵심 행동", "비상 가방", "물·식량 계산", "장보기 목록"]; // page.tsx 설명의 새 기능 글자(#108)
 const OLD_DESCRIPTION_WORD = "체크리스트";
 const ENTRY_NAME = "비상 대비"; // 홈 헤더 링크 접근 이름
 const GUIDE_NAME = "점수 읽는 법";
 const SCRIPT = /<script\b[^>]*>[\s\S]*?<\/script>/gi;
 const TRANSPARENT = /^transparent$|^rgba\([^)]*,\s*0\)$|\/\s*0\)$/; // 계산된 색이 완전 투명(footer.spec.ts 와 같음)
-const BARS = 'progress, [role="progressbar"]'; // 진행 막대
 const EMBASSY = "section#embassies"; // 재외공관 영역(#77)
 const JAPAN = "일본";
 const JAPAN_TEL = "tel:+81"; // 일본 공관 대표 전화 링크 앞부분
 const EMBASSY_COLS = [1, 1, 2, 2]; // 폭 단계별 나라 접기 열 수(plan.md 7-4)
-const BAG_ROWS = [{ name: "3일 가방", total: GO_BAG_ITEMS.length }, { name: "7일 비축", total: STOCK_ITEMS.length }]; // 가방 카드 줄(목록 순서)
+const BAG_ROWS = [{ name: "들고 나갈 가방", total: GO_BAG_ITEMS.length }, { name: "집에 둘 비축", total: STOCK_ITEMS.length }]; // 준비 상태 줄(목록 순서)
 // 저장값(인수 조건): 가방은 두 목록에서 하나씩 2개, 계산은 6명·14일 비축
 const SAVED_KIT = JSON.stringify([GO_BAG_ITEMS[0].id, STOCK_ITEMS[0].id]);
 const SAVED_CALC = JSON.stringify({ people: 6, period: "stock14" });
-// 카드 글자가 가장 긴 저장값: 모두 담음(7/7·8/8), 20명·14일 비축(840L·70팩)
+// 준비 상태 글자가 가장 긴 저장값: 모두 담음(7/7·8/8), 20명·14일 비축(840L)
 const MAX_KIT = JSON.stringify([...GO_BAG_ITEMS, ...STOCK_ITEMS].map((it) => it.id));
 const MAX_CALC = JSON.stringify({ people: 20, period: "stock14" });
-// 물 카드 글자: 물 L = 인원 × 일수 × 3, 묶음 = ⌈L ÷ 12⌉, 3일 가방은 가방 1인 2L·나머지 집(plan.md 7-5)
-const WATER = {
-  basic: ["물 84L(약 84kg)", "4명 · 7일 비축", "2L 생수 6병 묶음 7팩"], // 저장값 없음(인수 조건)
-  five: ["물 105L(약 105kg)", "5명 · 7일 비축", "2L 생수 6병 묶음 9팩"], // 늘리기 한 번(인수 조건)
-  bag: ["물 36L(약 36kg)", "4명 · 3일 가방", "가방 8L · 집 28L"], // 3일 가방·4명(인수 조건)
-  saved: ["물 252L(약 252kg)", "6명 · 14일 비축", "2L 생수 6병 묶음 21팩"],
-  max: ["물 840L(약 840kg)", "20명 · 14일 비축", "2L 생수 6병 묶음 70팩"],
+// 준비 상태 물·장보기: 물 L = 인원 × 일수 × 3(supplies), 장보기 = shoppingList 품목 수
+const shopCount = (people: number, period: string) => shoppingList(people, period)!.groups.flatMap((g) => g.items).length;
+const READY = {
+  basic: { water: 84, shop: shopCount(4, "stock7") }, // 저장값 없음(인수 조건)
+  five: { water: 105, shop: shopCount(5, "stock7") }, // 늘리기 한 번
+  bag: { water: 36, shop: shopCount(4, "bag") }, // 3일 가방·4명
+  saved: { water: 252, shop: shopCount(6, "stock14") },
+  max: { water: 840, shop: shopCount(20, "stock14") },
 };
 
 // 저장 상태 줄(#79)
@@ -165,11 +167,10 @@ const isApi = (url: string) => url.startsWith(API_BASE_URL) || new URL(url).path
 /** <meta property|name="key"> 의 content */
 const metaOf = (markup: string, key: string) =>
   markup.match(new RegExp(`<meta\\b[^>]*\\b(?:property|name)="${key}"[^>]*>`))?.[0].match(/\bcontent="([^"]*)"/)?.[1];
-/** 경보 타일: 상세로 가는 링크. tilesOf 는 문서 순서로 잡힌다 */
+/** 경보 줄: 상세로 가는 링크. tilesOf 는 문서 순서로 잡힌다 */
 const tileOf = (page: Page, id: string) => page.locator(`main a[href="${PATH}/${id}"]`);
 const tilesOf = (page: Page) => page.locator(CIVIL_ALERTS.map((a) => `main a[href="${PATH}/${a.id}"]`).join(", "));
-const bagCardOf = (page: Page) => page.locator(`main a[href="${KIT}"]`);
-const waterCardOf = (page: Page) => page.locator(`main a[href="${CALC}"]`);
+const readinessOf = (page: Page) => page.locator(READINESS);
 
 async function box(l: Locator) {
   const b = await l.boundingBox();
@@ -278,25 +279,16 @@ async function expectNoOverflow(page: Page, label: string) {
   expect.soft(m.scroll, `${label}: 가로 넘침`).toBeLessThanOrEqual(m.inner);
 }
 
-/** 가방 카드: 줄마다 "{이름} {담은 수}/{전체} 챙김", 진행 막대 2개 값(목록 순서). timeout 을 주면 그 시간 안에 */
-async function expectBagCard(card: Locator, done: number[], label: string, timeout?: number) {
-  await expect(card, `${label}: 가방 카드(a[href="${KIT}"]) 하나`).toHaveCount(1);
+/** 우리 집 준비 상태: "들고 나갈 가방 {n}/7"·"집에 둘 비축 {n}/8"·"필요한 물 {L}L"·"장보기 {n}개". timeout 을 주면 그 시간 안에 */
+async function expectReadiness(page: Page, done: number[], ready: { water: number; shop: number }, label: string, timeout?: number) {
+  const r = readinessOf(page);
+  await expect(r, `${label}: ${READINESS} 하나`).toHaveCount(1);
   for (const [i, row] of BAG_ROWS.entries()) {
-    await expect.soft(card, `${label}: "${row.name} ${done[i]}/${row.total} 챙김"`)
-      .toContainText(new RegExp(`${row.name}\\s*${done[i]}\\s*/\\s*${row.total}\\s*챙김`), { timeout });
+    await expect.soft(r, `${label}: "${row.name} ${done[i]}/${row.total}"`)
+      .toContainText(new RegExp(`${row.name}\s*${done[i]}\s*/\s*${row.total}`), { timeout });
   }
-  const bars = card.locator(BARS);
-  await expect.soft(bars, `${label}: 진행 막대 수`).toHaveCount(BAG_ROWS.length);
-  await expect.soft.poll(() => bars.evaluateAll((els) => els.map((el) => el instanceof HTMLProgressElement
-    ? { now: el.value, max: el.max }
-    : { now: Number(el.getAttribute("aria-valuenow")), max: Number(el.getAttribute("aria-valuemax")) })),
-  { message: `${label}: 진행 막대 값·최댓값(목록 순서)`, timeout }).toEqual(BAG_ROWS.map((r, i) => ({ now: done[i], max: r.total })));
-}
-
-/** 물 카드: texts 글자가 모두 있다. timeout 을 주면 그 시간 안에 */
-async function expectWaterCard(card: Locator, texts: string[], label: string, timeout?: number) {
-  await expect(card, `${label}: 물 카드(a[href="${CALC}"]) 하나`).toHaveCount(1);
-  for (const t of texts) await expect.soft(card, `${label}: "${t}"`).toContainText(t, { timeout });
+  await expect.soft(r, `${label}: "필요한 물 ${ready.water}L"`).toContainText(new RegExp(`필요한 물\s*${ready.water}L`), { timeout });
+  await expect.soft(r, `${label}: "장보기 ${ready.shop}개"`).toContainText(new RegExp(`장보기\s*${ready.shop}개`), { timeout });
 }
 
 // 내용 단언은 expect.soft 라 한 번 실행으로 어긋난 조건을 모두 보여 준다(요소가 있는지 같은 전제만 바로 멈춤)
@@ -331,6 +323,21 @@ test("자바스크립트 실행 전 HTML: 경보 이름 5개·상세 링크 5개
   for (const w of DESCRIPTION_WORDS) expect.soft(description, `설명에 "${w}"`).toContain(w);
   expect.soft(metaOf(markup, "og:image"), "og:image(루트 파일 기반 이미지)").toMatch(/\/opengraph-image(?![\w-])/);
   expect.soft(body, "푸터(SiteFooter)").toMatch(/<footer\b/);
+});
+
+test("자바스크립트 실행 전 HTML(#173): main h2 순서가 설계 3절, 옛 제목 없음, 경보 링크 5개가 \"경보가 울리면\" 아래(CIVIL_ALERTS 순서)", async ({ request }) => {
+  const markup = (await (await request.get(PATH)).text()).replace(SCRIPT, "");
+  const main = markup.slice(markup.indexOf("<main"), markup.indexOf("</main>"));
+  // 글자만 남긴 h2 들(안쪽 태그·주석 제거)
+  const h2s = [...main.matchAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/g)].map((m) => m[1].replace(/<[^>]*>/g, "").trim());
+  expect.soft(h2s.slice(0, H2_ORDER.length), "h2 순서(앞 6개)").toEqual(H2_ORDER);
+  for (const t of OLD_TITLES) expect.soft(main, `옛 제목 "${t}"`).not.toContain(t);
+  const start = main.indexOf('id="alerts"');
+  expect(start, "section#alerts").toBeGreaterThan(0);
+  const alerts = main.slice(start, main.indexOf('id="embassies"', start));
+  const hrefs = [...alerts.matchAll(/href="(\/emergency\/[^"]+)"/g)].map((m) => m[1]);
+  expect.soft(hrefs, "경보 목록 링크(CIVIL_ALERTS 순서)").toEqual(CIVIL_ALERTS.map((a) => `${PATH}/${a.id}`));
+  expect.soft(main.slice(0, start).match(/href="\/emergency\/[^"]+"/g) ?? [], "경보 목록보다 앞의 경보 링크").toEqual([]);
 });
 
 /** 테스트가 비교할 공관 묶음 응답(서버가 받는 것과 같은 API) */
@@ -401,39 +408,32 @@ test("머리말: ← 전체 지도·h1·고지, 한 줄 소개·목차·행동�
   for (const id of ["kit", "calc"]) await expect.soft(page.locator(`section#${id}`), `section#${id}`).toHaveCount(1);
 });
 
-test("경보 타일: h2 아래 /emergency/<id> 링크 5개(CIVIL_ALERTS 순서)·접근 이름에 경보 이름·사이렌 또는 방송·문자·aria-hidden 아이콘 하나·이름과 아이콘이 경보 토큰 색, 그 아래 미리 준비하기 카드", async ({ page }) => {
+test("경보 목록(#173): \"경보가 울리면\" 아래 /emergency/<id> 링크 5개(CIVIL_ALERTS 순서)·이름·발령 상황·첫 행동·경보 색 띠, 사이렌 모양은 공습·핵만", async ({ page }) => {
   await open(page);
-  for (const name of [TILES_TITLE, PREP_TITLE]) {
-    await expect.soft(page.getByRole("heading", { level: 2, name, exact: true }), `h2 "${name}"`).toHaveCount(1);
-  }
-  const tiles = tilesOf(page);
-  await expect(tiles, "경보 타일 수(경보마다 하나)").toHaveCount(CIVIL_ALERTS.length);
-  // 문서 순서: h2 → 타일 5개 → h2 → 가방 카드 → 물 카드(그 뒤는 #kit·#calc 영역 제목 등)
-  const order = await page.locator(`main h2, main a[href^="${PATH}/"], main a[href="${KIT}"], main a[href="${CALC}"]`)
-    .evaluateAll((els) => els.map((e) => (e.tagName === "H2" ? (e.textContent ?? "").trim() : e.getAttribute("href"))));
-  const expected = [TILES_TITLE, ...CIVIL_ALERTS.map((a) => `${PATH}/${a.id}`), PREP_TITLE, KIT, CALC];
-  expect.soft(order.slice(0, expected.length), "문서 순서(h2 글자·링크 href)").toEqual(expected);
-
+  const section = page.locator(ALERTS);
+  await expect(section.getByRole("heading", { level: 2, name: "경보가 울리면", exact: true }), "h2 경보가 울리면").toHaveCount(1);
+  const rows = section.locator("ol > li > a");
+  await expect(rows, "경보 줄 수").toHaveCount(CIVIL_ALERTS.length);
+  expect.soft(await rows.evaluateAll((els) => els.map((e) => e.getAttribute("href"))), "줄 순서")
+    .toEqual(CIVIL_ALERTS.map((a) => `${PATH}/${a.id}`));
   for (const a of CIVIL_ALERTS) {
-    const tile = tileOf(page, a.id);
-    await expect.soft(tile, `${a.id} 접근 이름에 경보 이름`).toHaveAccessibleName(new RegExp(a.name));
-    const [shown, hidden] = a.siren ? [SIREN, BROADCAST] : [BROADCAST, SIREN];
-    await expect.soft(tile, `${a.id} "${shown}"(siren ${a.siren})`).toContainText(shown);
-    await expect.soft(tile, `${a.id} "${hidden}" 없음`).not.toContainText(hidden);
-    await expect(tile.locator("svg"), `${a.id} 타일 안 svg 수`).toHaveCount(1);
-    await expect.soft(tile.locator('svg[aria-hidden="true"]'), `${a.id} 아이콘 aria-hidden`).toHaveCount(1);
-    const name = tile.getByText(a.name, { exact: true });
-    await expect(name, `${a.id} 글자가 정확히 "${a.name}"인 요소`).toHaveCount(1);
-    // 토큰 색: --alert-<id> 를 글자 색으로 둔 탐침의 계산값. stroke 가 currentColor 면 계산값이 color 와 같은 글자다
-    const c = await name.evaluate((el, id) => {
+    const row = section.locator(`a[href="${PATH}/${a.id}"]`);
+    await expect.soft(row, `${a.id} 접근 이름에 경보 이름`).toHaveAccessibleName(new RegExp(a.name));
+    for (const text of [a.when, a.keyActions[0].text]) await expect.soft(row, `${a.id} "${text}"`).toContainText(text);
+    // 사이렌 모양(svg)과 "사이렌" 글자는 siren 이 true 인 경보에만
+    await expect.soft(row.locator("svg"), `${a.id} svg 수(siren ${a.siren})`).toHaveCount(a.siren ? 1 : 0);
+    if (a.siren) await expect.soft(row.locator('svg[aria-hidden="true"]'), `${a.id} 사이렌 모양 aria-hidden`).toHaveCount(1);
+    if (a.siren) await expect.soft(row, `${a.id} "${SIREN}"`).toContainText(SIREN);
+    else await expect.soft(row, `${a.id} "${SIREN}" 없음`).not.toContainText(SIREN);
+    // 색 띠: aria-hidden 요소 중 바탕이 경보 토큰 색(--alert-<id>)인 것이 하나
+    const c = await row.evaluate((el, id) => {
       const probe = document.body.appendChild(document.createElement("span"));
-      probe.style.color = `var(--alert-${id})`;
-      const token = getComputedStyle(probe).color;
+      probe.style.backgroundColor = `var(--alert-${id})`;
+      const token = getComputedStyle(probe).backgroundColor;
       probe.remove();
-      return { token, name: getComputedStyle(el).color, stroke: getComputedStyle(el.closest("a")!.querySelector("svg")!).stroke };
+      return { token, bands: [...el.querySelectorAll('[aria-hidden="true"]')].map((b) => getComputedStyle(b).backgroundColor) };
     }, a.id);
-    expect.soft(c.name, `${a.id} 이름 글자 색 = --alert-${a.id}`).toBe(c.token);
-    expect.soft(c.stroke, `${a.id} 아이콘 선 색 = --alert-${a.id}`).toBe(c.token);
+    expect.soft(c.bands.filter((b) => b === c.token), `${a.id} 색 띠(--alert-${a.id})`).toHaveLength(1);
   }
 });
 
@@ -479,16 +479,18 @@ test("저장 상태 줄(#79): 서비스 워커를 지원하지 않으면 저장�
   await expect.soft(page.locator(STATUS), "오프라인: 저장 상태 줄").toHaveCount(0);
 });
 
-test("360×800: 스크롤하기 전에 경보 타일 5개가 모두 화면 안", async ({ page }) => {
-  await open(page, FOLD.width, FOLD.height);
-  await expect(tilesOf(page), "경보 타일 수").toHaveCount(CIVIL_ALERTS.length);
-  expect(await page.evaluate(() => window.scrollY), "스크롤하지 않은 상태").toBe(0);
-  for (const a of CIVIL_ALERTS) await expect.soft(tileOf(page, a.id), `${a.id} 타일 전체가 화면 안`).toBeInViewport({ ratio: 1 });
+test("360px: 무대(data-scene) 높이가 화면 높이의 50% 이하(#173)", async ({ page }) => {
+  await open(page, NARROW, PHONE_HEIGHT);
+  const stage = page.locator(STAGE);
+  await expect(stage, "무대 하나").toHaveCount(1);
+  const b = await box(stage);
+  expect.soft(b.height, "무대 높이").toBeGreaterThan(0);
+  expect.soft(b.height, `무대 높이 ≤ ${PHONE_HEIGHT * STAGE_MAX_RATIO}px`).toBeLessThanOrEqual(PHONE_HEIGHT * STAGE_MAX_RATIO + SUBPIXEL_PX);
 });
 
-test("경보 타일을 누르면 /emergency/<id> 로 가고 h1 이 그 경보 이름(5개)", async ({ page }) => {
+test("경보 줄을 누르면 /emergency/<id> 로 가고 h1 이 그 경보 이름(5개)", async ({ page }) => {
   await open(page);
-  await expect(tilesOf(page), "경보 타일 수").toHaveCount(CIVIL_ALERTS.length);
+  await expect(tilesOf(page), "경보 줄 수").toHaveCount(CIVIL_ALERTS.length);
   // 상세 페이지(#104)가 없으면 h1 을 기다리다 시간이 다 가므로 먼저 본다
   const statuses = await Promise.all(CIVIL_ALERTS.map(async (a) => (await page.request.get(`${PATH}/${a.id}`)).status()));
   expect(statuses, "상세 페이지 5개 응답(#104)").toEqual(CIVIL_ALERTS.map(() => 200));
@@ -502,29 +504,24 @@ test("경보 타일을 누르면 /emergency/<id> 로 가고 h1 이 그 경보 �
   }
 });
 
-test("미리 준비하기(저장값 없음): 가방 카드 0/7·0/8 챙김·막대 2개, 물 카드 84L·4명 · 7일 비축·7팩, 누르면 #kit·#calc 영역이 화면 안", async ({ page }) => {
+test("우리 집 준비 상태(저장값 없음): 들고 나갈 가방 0/7·집에 둘 비축 0/8·필요한 물 84L·장보기 n개", async ({ page }) => {
   await open(page);
   await hydrated(page);
-  await expectBagCard(bagCardOf(page), [0, 0], "저장값 없음");
-  await expectWaterCard(waterCardOf(page), WATER.basic, "저장값 없음");
-  for (const [card, target] of [[bagCardOf(page), KIT], [waterCardOf(page), CALC]] as const) {
-    await card.click();
-    await expect.soft(page, `${target} 주소`).toHaveURL(new RegExp(`${target}$`));
-    await expect.soft(page.locator(target), `${target} 영역이 화면 안`).toBeInViewport();
-  }
+  await expectReadiness(page, [0, 0], READY.basic, "저장값 없음");
 });
 
-test("아래 영역을 바꾸면 1초 안에 카드가 바뀜: 가방 타일 → 1/7·1/8 챙김, 늘리기 → 105L·9팩, 3일 가방 → 가방 8L · 집 28L", async ({ page }) => {
+test("아래 영역을 바꾸면 1초 안에 준비 상태가 바뀜: 가방 탭 첫 타일 → 1/7, 비축 탭 첫 타일 → 1/8, 늘리기 → 105L, 3일 가방 → 36L", async ({ page }) => {
   const errors = trackErrors(page);
   await open(page);
   await hydrated(page);
   const kit = page.locator(KIT);
   const calc = page.locator(CALC);
-  for (const [it, done] of [[GO_BAG_ITEMS[0], [1, 0]], [STOCK_ITEMS[0], [1, 1]]] as const) {
+  for (const [tab, it, done] of [[BAG_TAB, GO_BAG_ITEMS[0], [1, 0]], [STOCK_TAB, STOCK_ITEMS[0], [1, 1]]] as const) {
+    await kit.getByRole("tab", { name: tab }).click();
     const tile = kit.getByRole("button", { name: it.text, exact: true });
     await expect(tile, `${it.id} 타일`).toHaveCount(1);
     await tile.click();
-    await expectBagCard(bagCardOf(page), [...done], `${it.id} 담음`, CARD_MS);
+    await expectReadiness(page, [...done], READY.basic, `${it.id} 담음`, CARD_MS);
   }
   const press = async (name: string) => {
     const button = calc.getByRole("button", { name, exact: true });
@@ -532,24 +529,23 @@ test("아래 영역을 바꾸면 1초 안에 카드가 바뀜: 가방 타일 →
     await button.click();
   };
   await press("가구원 수 늘리기"); // 4 → 5명
-  await expectWaterCard(waterCardOf(page), WATER.five, "늘리기(5명·7일 비축)", CARD_MS);
+  await expectReadiness(page, [1, 1], READY.five, "늘리기(5명·7일 비축)", CARD_MS);
   await press("가구원 수 줄이기"); // 다시 4명
-  await expectWaterCard(waterCardOf(page), WATER.basic, "줄이기(4명·7일 비축)", CARD_MS);
+  await expectReadiness(page, [1, 1], READY.basic, "줄이기(4명·7일 비축)", CARD_MS);
   await calc.getByRole("radiogroup", { name: "기간", exact: true }).getByRole("radio", { name: "3일 가방", exact: true }).click();
-  await expectWaterCard(waterCardOf(page), WATER.bag, "3일 가방(4명)", CARD_MS);
+  await expectReadiness(page, [1, 1], READY.bag, "3일 가방(4명)", CARD_MS);
   expect.soft(errors, "콘솔 오류").toEqual([]);
 });
 
-test(`저장값(${KIT_STORAGE_KEY} 2개·${KIT_CALC_STORAGE_KEY} 6명·14일 비축): 새로 고친 뒤 카드 1/7·1/8 챙김·252L·21팩, 하이드레이션 경고 없음`, async ({ page }) => {
+test(`저장값(${KIT_STORAGE_KEY} 2개·${KIT_CALC_STORAGE_KEY} 6명·14일 비축): 새로 고친 뒤 준비 상태 1/7·1/8·252L, 하이드레이션 경고 없음`, async ({ page }) => {
   const errors = trackErrors(page);
   await open(page);
   await reloadWith(page, SAVED_KIT, SAVED_CALC);
-  await expectBagCard(bagCardOf(page), [1, 1], "저장값");
-  await expectWaterCard(waterCardOf(page), WATER.saved, "저장값");
+  await expectReadiness(page, [1, 1], READY.saved, "저장값");
   expect.soft(errors, "콘솔 오류·하이드레이션 경고").toEqual([]);
 });
 
-test("키보드: Tab 순서 ← 전체 지도 → 테마 전환 3개(#91) → WebKit 문서 링크(#79) → 경보 타일 5개 → 가방 카드 → 물 카드 → 가방 첫 타일, Tab 으로 오면 포커스 표시", async ({ page, browserName }) => {
+test("키보드: Tab 순서 ← 전체 지도 → 테마 전환 3개(#91) → WebKit 문서 링크(#79) → 가방 탭 → 가방 첫 타일(#173), Tab 으로 오면 포커스 표시", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "WebKit 은 Tab 으로 링크에 포커스하지 않음(footer.spec.ts 와 같음)");
   await open(page);
   await hydrated(page);
@@ -558,9 +554,8 @@ test("키보드: Tab 순서 ← 전체 지도 → 테마 전환 3개(#91) → We
     // #91 명세 변경: 머리말 테마 전환(뒤로 링크 줄 오른쪽)이 Tab 으로 가야 해서 뒤로 링크 다음에 들어온다
     ...["시스템", "라이트", "다크"].map((name) => ({ name: `테마 ${name}`, el: page.locator("main header").getByRole("radio", { name, exact: true }) })),
     { name: "WebKit 문서 링크", el: page.locator(`main header a[href="${WEBKIT_DOC}"]`) },
-    ...CIVIL_ALERTS.map((a) => ({ name: `${a.name} 타일`, el: tileOf(page, a.id) })),
-    { name: "가방 카드", el: bagCardOf(page) },
-    { name: "물 카드", el: waterCardOf(page) },
+    // #173 명세 변경: 경보 타일·준비 카드가 없어지고 준비 상태는 글자뿐이라 다음은 가방 탭(고른 탭만 Tab 대상)
+    { name: "가방 탭", el: page.locator(KIT).getByRole("tab", { name: BAG_TAB }) },
     { name: "가방 첫 타일", el: page.locator(`${KIT} button[aria-pressed]`).first() },
   ];
   for (const t of targets) await expect(t.el, t.name).toHaveCount(1);
@@ -579,7 +574,7 @@ test("키보드: Tab 순서 ← 전체 지도 → 테마 전환 3개(#91) → We
 
 for (const width of WIDTHS) {
   test.describe(`${width}px`, () => {
-    test("가로 넘침 없음·경보 타일 열 수·높이 80px·준비 카드 열 수·콘솔 오류(하이드레이션 포함) 0건·API 요청 0건, 가장 긴 저장값에서도 넘침 없음", async ({ page }) => {
+    test("가로 넘침 없음·경보 줄 5개·콘솔 오류(하이드레이션 포함) 0건·API 요청 0건, 가장 긴 저장값에서도 넘침 없음", async ({ page }) => {
       const errors = trackErrors(page);
       const api: string[] = [];
       page.on("request", (r) => {
@@ -588,27 +583,12 @@ for (const width of WIDTHS) {
       await open(page, width);
       await hydrated(page);
       await expectNoOverflow(page, "저장값 없음");
-
-      await expect(tilesOf(page), "경보 타일 수").toHaveCount(CIVIL_ALERTS.length);
-      expect.soft(await columns(tilesOf(page)), "경보 타일 열 수").toBe(TILE_COLS[step(width)]);
-      const boxes = await Promise.all(CIVIL_ALERTS.map((a) => box(tileOf(page, a.id))));
-      expect.soft(CIVIL_ALERTS.filter((_, i) => boxes[i].height < TILE_MIN_PX - SUBPIXEL_PX).map((a) => a.id), `높이 ${TILE_MIN_PX}px 미만 타일`)
-        .toEqual([]);
-      if (step(width) === 0) {
-        // 2열에서 경보해제(CIVIL_ALERTS 마지막)는 두 칸: 다른 타일들의 왼쪽 끝~오른쪽 끝을 덮는다
-        const others = boxes.slice(0, -1);
-        const allClear = boxes[boxes.length - 1];
-        expect.soft(Math.abs(allClear.x - Math.min(...others.map((b) => b.x))), "경보해제 왼쪽 끝 = 1열 왼쪽 끝").toBeLessThanOrEqual(TOLERANCE_PX);
-        expect.soft(Math.abs(allClear.right - Math.max(...others.map((b) => b.right))), "경보해제 오른쪽 끝 = 2열 오른쪽 끝")
-          .toBeLessThanOrEqual(TOLERANCE_PX);
-      }
-      const cards = page.locator(`main a[href="${KIT}"], main a[href="${CALC}"]`);
-      await expect(cards, "준비 카드 수").toHaveCount(2);
-      expect.soft(await columns(cards), "준비 카드 열 수").toBe(PREP_COLS[step(width)]);
+      // #173 명세 변경: 경보 타일 열 수·높이, 준비 카드 열 수 대신 경보 줄(위아래 한 열)
+      await expect(tilesOf(page), "경보 줄 수").toHaveCount(CIVIL_ALERTS.length);
+      expect.soft(await columns(tilesOf(page)), "경보 줄 열 수").toBe(1);
 
       await reloadWith(page, MAX_KIT, MAX_CALC);
-      await expectBagCard(bagCardOf(page), BAG_ROWS.map((r) => r.total), "가장 긴 저장값");
-      await expectWaterCard(waterCardOf(page), WATER.max, "가장 긴 저장값");
+      await expectReadiness(page, BAG_ROWS.map((r) => r.total), READY.max, "가장 긴 저장값");
       await expectNoOverflow(page, "가장 긴 저장값");
       expect.soft(errors, "콘솔 오류(하이드레이션 포함)").toEqual([]);
       expect.soft(api, "API 주소로 보낸 요청").toEqual([]);
@@ -676,6 +656,7 @@ test("저장한 대피소(#81): 저장본이 없으면 영역 없음 → 있으�
   await open(page);
   await hydrated(page);
   await expect.soft(page.locator(SAVED_SECTION), "저장본 없음: 영역").toHaveCount(0);
+  await expect.soft(page.locator("section#offline-shelters"), "저장본 없음: 저장 전 안내(#173)").toContainText(SHELTER_EMPTY);
 
   await reloadWithShelters(page);
   const requests: string[] = [];

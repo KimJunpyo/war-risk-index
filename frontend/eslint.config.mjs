@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // scripts/copy-draco.mjs 가 복사하는 three Draco 디코더(외부 코드, git 무시)
+    "public/draco/**",
   ]),
 ]);
 
