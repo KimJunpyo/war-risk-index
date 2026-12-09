@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { CatalystItem, useCatalysts } from "@/entities/catalyst";
 import { MAP_PING_STATUSES, MAP_SCORE_TICKS, MOFA_PARTIAL, Opponents, type Advisory, type Country } from "@/entities/country";
 import { useBlendWeights, useRiskIndex } from "@/entities/risk-index";
@@ -14,6 +14,8 @@ const TOP_DAYS = 14; // 사건 3줄을 고르는 기간
 const SPARK_W = 340; // 90일 선 viewBox 폭·높이(시안 spark())
 const SPARK_H = 70;
 const SPARK_MIN_MAX = 110; // 세로 축 최대값의 하한(100 점선이 위 끝에 붙지 않게)
+// 바늘은 이전 자리에서 새 자리로 0.7초(설계 5-7, 시안 .gauge i). 동작 줄이기면 globals.css 가 전환을 끈다
+const NEEDLE_MOTION = "transition-[left] duration-700 ease-[cubic-bezier(0.2,0.7,0.2,1)]";
 
 /** 홈 summarize() 가 만드는 값 중 패널이 쓰는 것 */
 export interface SummaryInput {
@@ -35,6 +37,7 @@ export interface SummaryInput {
  *  detailId: [○○ 자세히]가 스크롤해 갈 "자세히" 영역의 id. onGuide: 여행경보 단계 설명(가이드)을 연다 */
 export function SummaryPanel({ summary: s, detailId, onGuide }: { summary: SummaryInput; detailId: string; onGuide: () => void }) {
   const titleId = useId();
+  const rootRef = useRef<HTMLElement>(null);
   const weights = useBlendWeights().data;
   const index = useRiskIndex(s.basePath).data ?? [];
   const catalysts = useCatalysts(s.basePath, CATALYST_DAYS).data;
@@ -48,6 +51,16 @@ export function SummaryPanel({ summary: s, detailId, onGuide }: { summary: Summa
   const spark = recentValues(index);
   const events = catalysts ? topEvents(catalysts.events, catalysts.daily.at(-1)?.date, 3, TOP_DAYS) : null;
 
+  // 대상이 바뀌면 패널 내용이 아래 8px 에서 다시 올라온다(animate-swap). 요소는 그대로 둬(aria-live·점수 이어 가기)
+  // 같은 CSS 애니메이션을 껐다 켜 처음부터 다시 재생한다. 길이는 CSS 값이라 동작 줄이기 규칙도 그대로 먹는다
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    el.style.animationName = "none";
+    void el.offsetWidth; // 스타일을 한 번 계산시켜야 다시 켤 때 새 애니메이션으로 시작한다
+    el.style.animationName = "";
+  }, [s.basePath]);
+
   const toDetail = () => {
     // 이 버튼만 스크롤을 일으킨다(사용자가 누른 것). 동작 줄이기면 바로 이동
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -56,7 +69,7 @@ export function SummaryPanel({ summary: s, detailId, onGuide }: { summary: Summa
 
   return (
     // 테두리는 무대(지도 | 요약)가 두른다. 휴대폰 시트는 손잡이 바로 아래라 위 여백을 줄인다
-    <section aria-labelledby={titleId} className="flex animate-fade-up flex-col gap-3.5 bg-surface p-5 max-[860px]:px-4 max-[860px]:pt-1">
+    <section ref={rootRef} aria-labelledby={titleId} className="flex animate-swap flex-col gap-3.5 bg-surface p-5 max-[860px]:px-4 max-[860px]:pt-1">
       <div>
         {/* 대상이 바뀌면 이름(·꼬리표)을 화면 읽기에 알린다. 패널은 다시 그리지 않고 같은 요소의 글자만 바뀐다 */}
         <div aria-live="polite" className="flex flex-wrap items-center gap-2.5">
@@ -107,7 +120,7 @@ export function SummaryPanel({ summary: s, detailId, onGuide }: { summary: Summa
           <span className="flex-1 bg-map-score-75" />
           <span className="flex-1 bg-signal" />
           {score != null && (
-            <span data-needle className="absolute -top-[5px] h-5 w-[3px] bg-fg-strong" style={{ left: `calc(${needlePercent(score)}% - 1.5px)` }} />
+            <span data-needle className={`absolute -top-[5px] h-5 w-[3px] bg-fg-strong ${NEEDLE_MOTION}`} style={{ left: `calc(${needlePercent(score)}% - 1.5px)` }} />
           )}
         </div>
         <div aria-hidden="true" className="mt-0.5 flex justify-between text-[11px] text-fg-muted">
@@ -179,7 +192,9 @@ function Spark({ values }: { values: number[] }) {
     <svg data-spark viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} preserveAspectRatio="none" aria-hidden="true" className="block h-[70px] w-full">
       <line x1={0} x2={SPARK_W} y1={y(50)} y2={y(50)} className="stroke-fg-muted" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
       <line x1={0} x2={SPARK_W} y1={y(100)} y2={y(100)} className="stroke-signal" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-      <path d={d} fill="none" className="stroke-fg-strong" strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
+      {/* 대상이 바뀌면 새 데이터를 받는 동안 선이 빠졌다가 다시 붙어 0.9초 동안 처음부터 그려진다(pathLength=1 기준 dash) */}
+      <path d={d} fill="none" className="animate-draw-spark stroke-fg-strong" strokeWidth={1.6} vectorEffect="non-scaling-stroke"
+        pathLength={1} strokeDasharray="1" />
     </svg>
   );
 }

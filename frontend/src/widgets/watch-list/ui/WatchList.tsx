@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import { WATCH_CRITERIA, WATCH_REASONS, watchList, type Country } from "@/entities/country";
 import { GradeBadge, type Pair } from "@/entities/pair";
 import { countryName, formatScore } from "@/shared/lib";
@@ -8,6 +8,13 @@ import { countryName, formatScore } from "@/shared/lib";
 const WATCH_N = 8; // 지도 아래 묶음에 보이는 줄 수(시안 WATCH_N)
 // 고른 줄: 왼쪽 남색 선 + 옅은 배경(설계 5-4). 선 자리는 모든 줄에 비워 둬 고를 때 글자가 밀리지 않게 함
 const ROW = "flex w-full items-baseline gap-3 border-l-2 border-transparent px-2 py-1.5 text-left text-sm transition hover:bg-row-hover aria-[current=true]:border-accent aria-[current=true]:bg-row-selected";
+
+// 줄이 차례로 나타남(설계 5-7): 줄마다 30ms 늦게, 10번째 줄(0부터 9)부터는 같은 지연.
+// 목록이 새로 그려질 때(첫 화면·모드 전환)만 재생되고, 고른 줄만 바뀔 때는 같은 li 라 다시 재생하지 않는다
+const ROW_STAGGER_MS = 30;
+const ROW_STAGGER_MAX = 9;
+const ROW_IN = "animate-swap";
+const stagger = (i: number): CSSProperties => ({ animationDelay: `${Math.min(i, ROW_STAGGER_MAX) * ROW_STAGGER_MS}ms` });
 
 // 지도 색·정렬과 같은 종합 점수
 const score = (c: Country) => c.latest.blended ?? c.latest.weekly;
@@ -28,8 +35,8 @@ export function WatchList({ countries, selected, onSelect }: {
         <small className="text-xs text-fg-muted">교전·여행경보·점수 기준으로 고름</small>
       </div>
       <ul className="divide-y divide-line-soft">
-        {watch.map(({ country: c, reasons }) => (
-          <li key={c.code}>
+        {watch.map(({ country: c, reasons }, i) => (
+          <li key={c.code} className={ROW_IN} style={stagger(i)}>
             <button onClick={() => onSelect(c)} aria-current={c.code === selected ? "true" : undefined} className={ROW}>
               <span className="min-w-0 flex-1">
                 <span className="text-fg">{countryName(c.iso2, c.code)}</span>{" "}
@@ -65,8 +72,8 @@ export function PairList({ pairs, selected, onSelect }: {
         <small className="text-xs text-fg-muted">두 나라 사이 갈등 뉴스 점수</small>
       </div>
       <ul className="divide-y divide-line-soft">
-        {pairs.map((p) => (
-          <li key={p.id}>
+        {pairs.map((p, i) => (
+          <li key={p.id} className={ROW_IN} style={stagger(i)}>
             <button onClick={() => onSelect(p)} aria-current={p.id === selected ? "true" : undefined} className={ROW}>
               <span className="min-w-0 flex-1 text-fg">{p.name}</span>
               <GradeBadge grade={p.latest?.grade ?? null} />

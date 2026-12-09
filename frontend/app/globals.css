@@ -657,11 +657,16 @@
   --radius-3xl: 0;
   --radius-4xl: 0;
 
-  /* 애니메이션: animate-fade-up, animate-draw, animate-ping-slow, animate-blink */
+  /* 애니메이션: animate-fade-up, animate-draw, animate-ping-slow.
+     홈 움직임 표(설계 5-7): animate-swap(패널·자세히·목록 줄 나타남), animate-draw-spark(90일 선), animate-grow(변화량 막대).
+     저절로 도는 것은 ping 하나뿐이다(LIVE 점 깜빡임은 #153 에서 뺌).
+     셋은 끝 상태가 본래 모양과 같아 backwards 로 채운다: 끝난 뒤에는 getAnimations() 에 남지 않는다 */
   --animate-fade-up: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-draw: draw 1.2s ease-out both;
   --animate-ping-slow: ping-slow 2s cubic-bezier(0, 0, 0.2, 1) infinite;
-  --animate-blink: blink 1.6s ease-in-out infinite;
+  --animate-swap: fade-up 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  --animate-draw-spark: draw 0.9s ease-out backwards;
+  --animate-grow: grow 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 
   @keyframes fade-up {
     from { opacity: 0; transform: translateY(8px); }
@@ -676,9 +681,9 @@
     0% { transform: scale(1); opacity: 0.7; }
     100% { transform: scale(3.2); opacity: 0; }
   }
-  @keyframes blink {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.3; }
+  /* 왼쪽(transform-origin: left)에서 자라남 */
+  @keyframes grow {
+    from { transform: scaleX(0); }
   }
 }
 
@@ -687,6 +692,7 @@
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0s !important; /* 목록 줄 차례 지연(인라인 style)도 끈다 */
     transition-duration: 0.01ms !important;
   }
 }

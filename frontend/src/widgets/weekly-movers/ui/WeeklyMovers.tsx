@@ -55,7 +55,8 @@ function MoverList({ title, items, max, tone, selected, onSelect }: {
             <button onClick={() => onSelect(c)} aria-current={c.code === selected ? "true" : undefined} className={ROW}>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-fg">{countryName(c.iso2, c.code)}</span>
-                <span className={`mt-1 block h-1 ${tone.bar}`} style={{ width: `${(Math.abs(delta) / max) * 100}%` }} />
+                {/* 막대는 왼쪽에서 자란다(설계 5-7). 첫 화면·모드 전환 때만: 홈이 모드마다 이 위젯을 새로 그린다 */}
+                <span className={`mt-1 block h-1 origin-left animate-grow ${tone.bar}`} style={{ width: `${(Math.abs(delta) / max) * 100}%` }} />
               </span>
               <span className={`shrink-0 font-semibold tabular-nums ${tone.text}`}>{formatDelta(delta)}</span>
             </button>
