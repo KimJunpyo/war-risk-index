@@ -20,6 +20,9 @@
 # production
 /build
 
+# three 패키지에서 복사한 Draco 디코더(scripts/copy-draco.mjs)
+/public/draco/
+
 # misc
 .DS_Store
 *.pem
