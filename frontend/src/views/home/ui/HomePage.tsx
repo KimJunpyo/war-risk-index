@@ -31,6 +31,8 @@ const MAIN_VARS = { "--sheet-peek": `${SHEET_PEEK_PX}px` } as CSSProperties;
 const MAIN_PHONE_PAD = "max-[860px]:pb-[calc(var(--sheet-peek)+1.5rem)]";
 // PC 무대 줄 높이를 요약 칸 최대 높이(600px)로 고정: 고른 나라의 요약이 불러오는 동안 짧아져도 가운데 놓인 지도가 위아래로 튀지 않게
 const STAGE_ROW_PC = "min-[860px]:grid-rows-[600px]";
+// "자세히" 안 카드(Panel 의 animate-fade-up 0.5초)를 홈 표 값(아래 8px 에서 0.42초, 설계 5-7)으로 맞춘다. 나라 상세 등 다른 화면의 Panel 은 그대로
+const DETAIL_SWAP = "[&_.animate-fade-up]:animate-swap";
 
 // 국가는 code 로 들고 있다가 매번 최신 목록에서 찾음 (5분마다 실시간 점수 갱신)
 type Target = { kind: "pair"; id: string } | { kind: "country"; code: string };
@@ -189,7 +191,8 @@ export function HomePage() {
             ) : (
               <WatchList countries={countries.data} selected={selectedCode} onSelect={pickFromList} />
             )}
-            <WeeklyMovers countries={countries.data} selected={selectedCode} onSelect={pickFromList} />
+            {/* key: 모드를 바꾸면 새로 그려 변화량 막대가 다시 자란다(설계 5-7). 나라만 고를 때는 그대로 */}
+            <WeeklyMovers key={mode} countries={countries.data} selected={selectedCode} onSelect={pickFromList} />
           </section>
         </>
       )}
@@ -201,7 +204,7 @@ export function HomePage() {
         // key: 대상이 바뀌면 아래 위젯(추이 기간 등)을 새로 그린다. 요약 패널은 무대에 있어 다시 그리지 않는다(이름 줄 aria-live 유지)
         <div key={summary.basePath}>
           {/* "○○ 자세히"(설계 5-1의 5·6번): 휴대폰 경계(PHONE_MAX_PX) 이상 두 칸(시안 1.3:1, 왼쪽 위협·경고 사건 | 오른쪽 뉴스), 미만 한 칸 */}
-          <section id={DETAIL_ID} aria-labelledby="detail-title" className="mt-8 scroll-mt-4">
+          <section id={DETAIL_ID} aria-labelledby="detail-title" className={`mt-8 scroll-mt-4 ${DETAIL_SWAP}`}>
             <h2 id="detail-title" className="mb-3 text-xl font-bold tracking-tight text-fg-strong">{summary.title} 자세히</h2>
             <div className="grid gap-6 min-[860px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
               <CatalystPanel basePath={summary.basePath} />
