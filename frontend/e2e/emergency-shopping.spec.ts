@@ -135,6 +135,16 @@ async function expectNoOverflow(page: Page, label: string) {
 async function open(page: Page, width = WIDE) {
   await page.setViewportSize({ width, height: HEIGHT });
   await page.goto(PATH, { waitUntil: "networkidle" });
+  await settleStage(page);
+}
+
+/** 무대(#kit [data-scene])가 첫 화면 안이면 3D(three 조각·모델·디코더)를 다 받을 때까지 기다린다(#174).
+ *  "요청 0건" 테스트가 무대의 지연 로딩을 입력 중 요청으로 잡지 않게 한다 */
+async function settleStage(page: Page) {
+  const stage = page.locator("#kit [data-scene]");
+  const inView = await stage.evaluate((el) => el.getBoundingClientRect().top < window.innerHeight);
+  if (inView) await expect(stage, "첫 화면 무대 3D 로딩 끝").toHaveAttribute("data-mode", "3d", { timeout: 15_000 });
+  await page.waitForLoadState("networkidle");
 }
 
 /** 가짜 클립보드(페이지를 열기 전에 부른다). ok: writeText 가 받은 글자를 window.__copied 에 쌓고 성공,
