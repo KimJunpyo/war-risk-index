@@ -147,6 +147,15 @@ async function open(page: Page, width = WIDE) {
   // 늦은 요청이 "요청 0건" 테스트에 잡힌다. 계산기 인원 칸이 readOnly 를 벗으면(하이드레이션 끝) 글꼴까지 기다린다
   await expect(peopleOf(calcOf(page))).not.toHaveAttribute("readonly");
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await settleStage(page);
+}
+
+/** 무대(#kit [data-scene])가 첫 화면 안이면 3D(three 조각·모델·디코더)를 다 받을 때까지 기다린다(#174).
+ *  "요청 0건" 테스트가 무대의 지연 로딩을 입력 중 요청으로 잡지 않게 한다 */
+async function settleStage(page: Page) {
+  const stage = page.locator("#kit [data-scene]");
+  const inView = await stage.evaluate((el) => el.getBoundingClientRect().top < window.innerHeight);
+  if (inView) await expect(stage, "첫 화면 무대 3D 로딩 끝").toHaveAttribute("data-mode", "3d", { timeout: 15_000 });
   await page.waitForLoadState("networkidle");
 }
 
