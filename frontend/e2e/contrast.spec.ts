@@ -390,6 +390,23 @@ const STATES: State[] = [
     },
   },
   {
+    // #175 산 표시: 다 산 줄(물·참치캔: 체크·취소선), 모자란 줄(4명에 산 햄캔을 6명으로 늘려 "n개 중 m개 샀음"), 막대가 찬 화면을 잰다
+    name: "장보기 산 표시",
+    path: "/emergency",
+    act: async (page) => {
+      await hydrated(page);
+      await page.evaluate(() => {
+        localStorage.setItem("war-risk:kit-calc:v1", '{"people":6,"period":"stock7"}');
+        localStorage.setItem("war-risk:kit-bought:v1", '{"water":11,"tuna":7,"ham":5}');
+      });
+      await page.reload();
+      await hydrated(page);
+      const shop = calcOf(page).locator("section[aria-labelledby]"); // 장보기 영역(emergency-shopping.spec.ts shopOf 와 같음)
+      await expect(shop.locator('button[aria-pressed="true"]'), "산 줄 둘").toHaveCount(2);
+      await expect(shop.getByText("7개 중 5개 샀음"), "모자란 줄").toBeVisible();
+    },
+  },
+  {
     // #107 복사 안내(기본 4명·7일). 가짜 클립보드는 누르기 직전에 넣는다(navigator.clipboard 는 누를 때 읽는 계약)
     name: "복사 안내",
     path: "/emergency",
@@ -398,8 +415,8 @@ const STATES: State[] = [
       await page.evaluate(() => {
         Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.resolve() } });
       });
-      const copy = calcOf(page).getByRole("button", { name: "장보기 목록 복사", exact: true });
-      await expect(copy, "장보기 목록 복사").toBeVisible();
+      const copy = calcOf(page).getByRole("button", { name: "목록 복사", exact: true }); // #175 명세 변경: "장보기 목록 복사" → "목록 복사"
+      await expect(copy, "목록 복사").toBeVisible();
       await copy.click();
       await expect(calcOf(page).getByText("복사했습니다").first(), "복사 안내").toBeVisible();
     },
@@ -413,8 +430,8 @@ const STATES: State[] = [
       await page.evaluate(() => {
         Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
       });
-      const copy = calcOf(page).getByRole("button", { name: "장보기 목록 복사", exact: true });
-      await expect(copy, "장보기 목록 복사").toBeVisible();
+      const copy = calcOf(page).getByRole("button", { name: "목록 복사", exact: true }); // #175 명세 변경: "장보기 목록 복사" → "목록 복사"
+      await expect(copy, "목록 복사").toBeVisible();
       await copy.click();
       await expect(calcOf(page).getByText("복사하지 못했습니다").first(), "복사 실패 안내").toBeVisible();
     },

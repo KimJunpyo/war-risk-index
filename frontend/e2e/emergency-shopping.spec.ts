@@ -1,31 +1,42 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { KIT_SOURCES, type KitSourceKey, MAX_PEOPLE } from "../src/entities/guide/model/kit";
+import { KIT_BOUGHT_STORAGE_KEY, KIT_CALC_STORAGE_KEY, KIT_SOURCES, type KitSourceKey, MAX_PEOPLE } from "../src/entities/guide/model/kit";
 import { itemText, shoppingList, shoppingText } from "../src/entities/guide/model/shopping";
 
-// 이슈 #107(1-8), #172(v9 품목으로 바꿈) /emergency#calc 장보기 목록·3일 가방 물 나누기·장보기 목록 복사 실측. 기준 화면 폭(360·768·1080·1440)
+// 이슈 #107(1-8), #172(v9 품목으로 바꿈), #175(영수증·산 표시·물·식량 막대·공유) /emergency#calc 장보기 목록 실측. 기준 화면 폭(360·768·1080·1440)
 // 목록 줄과 복사 글자는 이슈 #102(1-3) 모델(shopping.ts shoppingList·shoppingText)과 비교하고, 인수 조건의 글자는 그대로 쓴다.
-// 계산기 입력·결과는 emergency-kit.spec.ts, 명도 대비는 contrast.spec.ts 의 장보기·복사 상태,
+// 계산기 입력·결과는 emergency-kit.spec.ts, 명도 대비는 contrast.spec.ts 의 장보기·산 표시·복사 상태,
 // llms.txt 는 tests/test_m17_shopping_list_llms.py, 복사 아이콘 고지는 tests/test_m17_shopping_icons.py.
-// 클립보드: Playwright 의 클립보드 권한은 Firefox·WebKit 이 달라 실제 클립보드를 읽지 않는다. 두 브라우저 모두 addInitScript 로
-// navigator.clipboard 를 바꿔 writeText 가 받은 글자를 기록한다. 메모 앱에 붙여 넣어 줄바꿈 보기는 이슈의 [수동] 항목
+// 클립보드·공유: Playwright 의 클립보드 권한은 Firefox·WebKit 이 달라 실제 클립보드를 읽지 않는다. addInitScript 로
+// navigator.clipboard·navigator.share 를 바꿔 받은 글자를 기록한다. 메모 앱에 붙여 넣어 줄바꿈 보기·휴대폰 공유 창은 이슈의 [수동] 항목
 //
 // 화면 선택자 계약 (구현은 이 계약을 따른다. emergency-kit.spec.ts "계산기 영역" 계약 위에 더한다)
-// - 장보기 영역: #calc 안 h3(접근 이름이 "장보기 목록"으로 시작. 예 "장보기 목록 (4명 · 7일 비축)")에서 복사 버튼을 품은 가장 가까운 조상.
+// - (#175 명세 변경) 장보기 영역: #calc 안 접근 이름이 정확히 "장보기 목록"인 region(aria-labelledby 로 이름을 단 section) 하나.
 //   결과 live 영역(#calc 안 첫 aria-live="polite")과 서로 품지 않는다. md 미만은 결과 아래, md 이상은 입력 오른쪽·결과 아래(plan.md 7-7)
-//   가구원 수가 잘못된 값(0·21·1.5·빈칸)이면 장보기 제목·복사 버튼이 보이지 않고, 바른 값으로 고치면 다시 보인다
-// - 7·14일 비축: shoppingList(가구원 수, 기간 id) 품목마다 itemText 글자(공백·기호 그대로, 숫자를 다른 요소로 나눠도 글자는 이대로).
+//   가구원 수가 잘못된 값(0·21·1.5·빈칸)이면 장보기 영역·버튼이 보이지 않고, 바른 값으로 고치면 다시 보인다
+// - (#175 명세 변경) 묶음 제목은 장보기 영역 안 h3(묶음 순서 그대로). 영역 안 h3 는 묶음 제목뿐이다
+// - 줄: 품목마다 button[aria-pressed] 하나(묶음·품목 순서). 글자에 itemText 글자(공백·기호 그대로, 이름·수량을 다른 요소로 나눠도 글자는 이대로).
 //   예 물 "2L 생수 6병 묶음 {팩}팩({병}병, 약 {kg}kg)", "참치캔(손으로 따는 캔) 15캔(1캔 여유) · 3캔 묶음 5개"
+//   - 산 표시(#175): 누르면 1초 안에 aria-pressed 가 바뀐다. 안 샀거나 모자라면 지금 필요한 판매 단위 수를 저장하고 다 산 것(true),
+//     다 산 것을 누르면 지운다(false). 저장은 localStorage KIT_BOUGHT_STORAGE_KEY(shopping.ts readBought·toggleBought 형식), 새로 고쳐도 남는다.
+//     저장된 수가 지금 필요한 수보다 적으면 aria-pressed="false"이고 줄 글자에 "{필요}개 중 {산}개 샀음". 깨진 저장값은 아무것도 안 산 상태(콘솔 오류 없음)
+//   - "산 표시는 이 브라우저에만 남습니다" 글자
 //   - 목록 아래 조리용 물 안내("데우기·설거지 물은 따로" 글자)와 기준 문구(list.memo)
+// - 막대(#175): 장보기 영역 안 role="img" 둘. 물 접근 이름 "물 {필요}L 중 {산}L 준비", 식량 접근 이름이 "식량 {필요}끼 중 {산}끼 준비"로 시작
+//   (산 L·끼는 shopping.ts readiness, 끼는 반올림)
+// - 우리 집 준비 상태(section#readiness) 장보기 칸: "{품목 수}개 중 {다 산 품목 수}개 삼"
 // - 3일 가방: 보이는 글자 순서가 "가방에 넣을 몫" → 가방 몫(500mL 생수·참치캔·견과 줄) → "집에 둘 몫"
 //   → 집 몫("{팩}팩({병}병, 약 {kg}kg)"). 국민안전24 "2~3일분" 안내와 "7일 비축" 겹침 안내가 있고, 가스레인지·비축에만 있는 품목 이름은 없다
 // - 출처: 비축이면 KIT_SOURCES.maff, 3일 가방이면 mois-emergency·maff-carry 의 a[href=url](target="_blank", rel 에 noreferrer)와 확인일.
 //   장보기 영역 안 링크는 모두 maff.go.jp·safekorea.go.kr(하위 도메인 포함)이고, 보이는 글자·복사 글자에 숫자 뒤 "원"(가격)이 없다
-// - 복사 버튼: 장보기 영역 안 접근 이름이 정확히 "장보기 목록 복사"인 button 하나, 4폭에서 높이 44px 이상.
-//   안의 아이콘 svg 하나는 aria-hidden="true"(그림 widgets/emergency-kit/ui/shopping-icons.tsx, lucide copy)
-//   - 누르면 navigator.clipboard.writeText(shoppingText(지금 가구원 수, 지금 기간 id)) 한 번. navigator.clipboard 는 누를 때 읽는다
-//   - 안내: 장보기 영역 안 aria-live="polite" 요소 하나. 누르기 전부터 DOM 에 있고 글자는 비어 있다. 성공이면 1초 안에 COPIED,
+// - (#175 명세 변경) 버튼: 장보기 영역 안 접근 이름이 정확히 "문자·카톡으로 보내기"·"목록 복사"인 button 하나씩, 4폭에서 높이 44px 이상.
+//   복사 버튼 안의 아이콘 svg 하나는 aria-hidden="true"(그림 widgets/emergency-kit/ui/shopping-icons.tsx, lucide copy)
+//   - 목록 복사: navigator.clipboard.writeText(shoppingText(지금 가구원 수, 지금 기간 id)) 한 번. navigator.clipboard 는 누를 때 읽는다
+//   - 보내기: navigator.share 가 있으면 navigator.share({ text: 같은 글자 }) 한 번. 취소(AbortError)면 아무것도 하지 않는다(안내·복사 없음).
+//     navigator.share 가 없으면 목록 복사와 똑같이 동작한다
+//   - 안내: 장보기 영역 안 aria-live="polite" 요소 하나. 누르기 전부터 DOM 에 있고 글자는 비어 있다. 복사 성공이면 1초 안에 COPIED,
 //     writeText 가 거절(reject)되거나 navigator.clipboard 가 없으면 1초 안에 COPY_FAILED(다른 복사 방법으로 대신하지 않는다). 콘솔 오류 없음
-// - 목록을 보고 복사하는 동안 네트워크 요청 0건(지연 로딩 청크 포함)
+// - 목록을 보고 산 표시·공유·복사하는 동안 네트워크 요청 0건(지연 로딩 청크 포함)
+// - 키보드: Tab 으로 줄에 목록 순서대로 닿고 Enter·Space 로 산 표시를 바꾼다
 const WIDTHS = [360, 768, 1080, 1440];
 const HEIGHT = 900;
 const MD = 768;
@@ -42,8 +53,11 @@ const PEOPLE = "가구원 수";
 const PERIOD = "기간";
 const INC = "가구원 수 늘리기";
 const POLITE = '[aria-live="polite"]';
-const TITLE = /^장보기 목록/; // h3 접근 이름 앞부분(뒤에 "(4명 · 7일 비축)" 같은 글자가 붙어도 된다)
-const COPY = "장보기 목록 복사";
+const REGION = "장보기 목록"; // 장보기 영역(region) 접근 이름(#175)
+const COPY = "목록 복사";
+const SHARE = "문자·카톡으로 보내기";
+const BOUGHT_NOTE = "산 표시는 이 브라우저에만 남습니다";
+const READINESS = "section#readiness";
 const COPIED = "복사했습니다";
 const COPY_FAILED = "복사하지 못했습니다. 목록을 길게 눌러 직접 복사해 주세요.";
 const COOKING_NOTE = "데우기·설거지 물은 따로";
@@ -135,6 +149,19 @@ const stubClipboard = (page: Page, mode: ClipboardMode) => page.addInitScript((m
   };
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: mode === "missing" ? undefined : { writeText } });
 }, mode);
+/** 가짜 공유(페이지를 열기 전에 부른다). ok: share 가 받은 글자를 window.__shared 에 쌓고 성공,
+ *  abort: 쌓고 AbortError 로 거절(사용자가 공유 창을 닫음), missing: navigator.share 가 없음(주로 PC 브라우저) */
+type ShareMode = "ok" | "abort" | "missing";
+const stubShare = (page: Page, mode: ShareMode) => page.addInitScript((mode) => {
+  const w = window as unknown as { __shared: string[] };
+  w.__shared = [];
+  const share = (data: ShareData) => {
+    w.__shared.push(data.text ?? "");
+    return mode === "ok" ? Promise.resolve() : Promise.reject(new DOMException("Share canceled", "AbortError"));
+  };
+  Object.defineProperty(navigator, "share", { configurable: true, value: mode === "missing" ? undefined : share });
+}, mode);
+const sharedTexts = (page: Page) => page.evaluate(() => (window as unknown as { __shared?: string[] }).__shared);
 /** writeText 가 받은 글자(부른 순서). 가짜 클립보드가 없으면 undefined */
 const copiedTexts = (page: Page) => page.evaluate(() => (window as unknown as { __copied?: string[] }).__copied);
 
@@ -144,10 +171,16 @@ const periodsOf = (calc: Locator) => calc.getByRole("radiogroup", { name: PERIOD
 const chipOf = (calc: Locator, label: string) => periodsOf(calc).getByRole("radio", { name: label, exact: true });
 /** 결과 live 영역(emergency-kit.spec.ts liveOf 와 같음) */
 const resultOf = (calc: Locator) => calc.locator(POLITE).first();
-const titleOf = (calc: Locator) => calc.getByRole("heading", { level: 3, name: TITLE });
-/** 장보기 영역: h3 제목에서 복사 버튼을 품은 가장 가까운 조상 */
-const shopOf = (calc: Locator) => titleOf(calc).locator(`xpath=ancestor::*[.//button[contains(normalize-space(.), "${COPY}")]][1]`);
+/** 장보기 영역(#175 명세 변경: h3 제목의 조상 대신 이름 붙은 region). 역할·이름은 shopIn 이 확인한다.
+ *  getByRole("region", { name }) 로 찾은 뒤 evaluateAll 을 부르면 Firefox 페이지가 죽어(실측) #calc 안 이름 붙은 section 으로 찾는다 */
+const shopOf = (calc: Locator) => calc.locator("section[aria-labelledby]");
 const copyOf = (scope: Locator) => scope.getByRole("button", { name: COPY, exact: true });
+const shareOf = (scope: Locator) => scope.getByRole("button", { name: SHARE, exact: true });
+/** 품목 줄 버튼(aria-pressed). 글자가 itemText 를 품은 줄 */
+const rowsOf = (shop: Locator) => shop.locator("button[aria-pressed]");
+const rowOf = (shop: Locator, text: string) => rowsOf(shop).filter({ hasText: text });
+const waterBarOf = (shop: Locator) => shop.getByRole("img", { name: /^물 \d+L 중 \d+L 준비$/ });
+const mealBarOf = (shop: Locator) => shop.getByRole("img", { name: /^식량 \d+끼 중 \d+끼 준비/ });
 const statusOf = (shop: Locator) => shop.locator(POLITE);
 
 /** 기간을 고르고 가구원 수를 넣는다(가구원 수가 마지막 입력. emergency-kit.spec.ts calculate 와 같은 순서) */
@@ -159,7 +192,9 @@ async function setInput(calc: Locator, c: Input) {
 /** 장보기 영역. 하나가 아니면 바로 멈춘다(없는 영역 안을 찾느라 테스트 제한 시간까지 기다리지 않게) */
 async function shopIn(calc: Locator, label: string) {
   const shop = shopOf(calc);
-  await expect(shop, `${label}: 장보기 영역(h3 "장보기 목록…"에서 "${COPY}" 버튼을 품은 조상) 하나`).toHaveCount(1);
+  await expect(shop, `${label}: 장보기 영역(region "${REGION}") 하나`).toHaveCount(1);
+  await expect(shop, `${label}: 장보기 영역 역할`).toHaveRole("region");
+  await expect(shop, `${label}: 장보기 영역 이름`).toHaveAccessibleName(REGION);
   return shop;
 }
 
@@ -333,7 +368,7 @@ for (const mode of ["reject", "missing"] as const) {
   });
 }
 
-test("가구원 수 0·21·1.5·빈칸이면 장보기 제목·복사 버튼이 보이지 않고, 4명으로 고치면 다시 보임", async ({ page }) => {
+test("가구원 수 0·21·1.5·빈칸이면 장보기 영역·보내기·복사 버튼이 보이지 않고, 4명으로 고치면 다시 보임", async ({ page }) => {
   await open(page);
   const calc = calcOf(page);
   await setInput(calc, FOUR_WEEK);
@@ -341,11 +376,13 @@ test("가구원 수 0·21·1.5·빈칸이면 장보기 제목·복사 버튼이 
   for (const value of INVALID_PEOPLE) {
     const label = value === "" ? "빈칸" : value;
     await peopleOf(calc).fill(value);
-    await expect.soft(titleOf(calc), `${label}: 장보기 제목`).toHaveCount(0);
+    await expect.soft(shopOf(calc), `${label}: 장보기 영역`).toHaveCount(0);
+    await expect.soft(shareOf(calc), `${label}: 보내기 버튼`).toHaveCount(0);
     await expect.soft(copyOf(calc), `${label}: 복사 버튼`).toHaveCount(0);
     await expect.soft(calc.getByText("6병 묶음").filter({ visible: true }), `${label}: 보이는 물 묶음 줄`).toHaveCount(0);
     await peopleOf(calc).fill(String(FOUR_WEEK.people));
-    await expect.soft(titleOf(calc), `${label} 뒤 4명: 장보기 제목`).toBeVisible();
+    await expect.soft(shopOf(calc), `${label} 뒤 4명: 장보기 영역`).toBeVisible();
+    await expect.soft(shareOf(calc), `${label} 뒤 4명: 보내기 버튼`).toBeVisible();
     await expect.soft(copyOf(calc), `${label} 뒤 4명: 복사 버튼`).toBeVisible();
   }
 });
@@ -369,8 +406,9 @@ test("가격·링크: 4명·7일 비축과 3일 가방·4명의 보이는 장보
   expect.soft(((await copiedTexts(page)) ?? []).filter((t) => PRICE.test(t)), "가격이 든 복사 글자").toEqual([]);
 });
 
-test("목록을 보고 복사하는 동안 네트워크 요청 0건(5명·7일 → 3일 가방, 복사 두 번)", async ({ page }) => {
+test("목록을 보고 산 표시·보내기·복사하는 동안 네트워크 요청 0건(5명·7일 → 3일 가방, 줄 누르기·보내기·복사 두 번씩)", async ({ page }) => {
   await stubClipboard(page, "ok");
+  await stubShare(page, "ok");
   await open(page);
   const requests: string[] = [];
   page.on("request", (r) => {
@@ -381,17 +419,189 @@ test("목록을 보고 복사하는 동안 네트워크 요청 0건(5명·7일 �
     await setInput(calc, c);
     const shop = await shopIn(calc, `${c.people}명·${c.period}`);
     await expectListFor(shop, c);
+    const row = rowsOf(shop).first();
+    await row.click();
+    await expect(row, "산 표시").toHaveAttribute("aria-pressed", "true");
+    await shareOf(shop).click();
     await clickCopy(shop);
     await expect(statusOf(shop), "복사 안내").toContainText(COPIED);
   }
+  await expect.poll(async () => (await sharedTexts(page))?.length, "보낸 횟수").toBe(2);
   // 기다릴 사건이 없어(요청이 없어야 정상) 시간으로 기다린다
   await page.waitForTimeout(LATE_REQUEST_MS);
   expect(requests, "목록·복사 중 보낸 요청").toEqual([]);
 });
 
+// 묶음 제목 순서(설계 6절, 4명·7일 비축)
+const STOCK_GROUPS = ["물", "바로 먹는 것 · 조리 없음", "데우면 좋은 것", "물·불이 있을 때", "생활용품"];
+const WATER = FOUR_WEEK_TEXTS[0];
+const SIX_WEEK: Input = { people: 6, period: "7일 비축", id: "stock7" };
+// 깨진 산 표시 저장값: JSON 아님, 배열, 문자열, 숫자 아닌 칸, 0·소수·음수·모르는 키
+const BROKEN_BOUGHT = ["{", "[1,2]", '"water"', '{"water":"7"}', '{"water":0,"tuna":1.5,"ham":-1,"cola":3}'];
+
+/** 우리 집 준비 상태 장보기 칸 "{전체}개 중 {산}개 삼" */
+const shopSummary = (total: number, done: number) => new RegExp(`장보기\\s*${total}개 중 ${done}개 삼`);
+
+test("영수증(4명·7일 비축): 장보기 영역 안 h3 = 묶음 순서, 줄은 품목마다 button[aria-pressed=false] 하나이고 글자가 itemText, 산 표시 안내, 막대 0", async ({ page }) => {
+  const errors = trackErrors(page);
+  await open(page);
+  const calc = calcOf(page);
+  await setInput(calc, FOUR_WEEK);
+  const shop = await shopIn(calc, "4명·7일");
+  await expect.soft(shop.getByRole("heading", { level: 3 }), "묶음 h3 순서").toHaveText(STOCK_GROUPS);
+  const lines = stockTexts(FOUR_WEEK);
+  const rows = rowsOf(shop);
+  await expect.soft(rows, "줄 수 = 품목 수").toHaveCount(lines.length);
+  for (const [i, t] of lines.entries()) {
+    await expect.soft(rows.nth(i), `줄 ${i + 1} 글자`).toContainText(t);
+    await expect.soft(rows.nth(i), `줄 ${i + 1} 안 삼`).toHaveAttribute("aria-pressed", "false");
+  }
+  await expect.soft(shop.getByText(BOUGHT_NOTE).first(), "산 표시 안내").toBeVisible();
+  await expect.soft(waterBarOf(shop), "물 막대").toHaveAccessibleName("물 84L 중 0L 준비");
+  await expect.soft(mealBarOf(shop), "식량 막대 하나").toHaveCount(1);
+  await expect.soft(mealBarOf(shop), "식량 막대 0끼").toHaveAccessibleName(/^식량 84끼 중 0끼 준비/);
+  await expect.soft(page.locator(READINESS), "준비 상태 장보기").toContainText(shopSummary(lines.length, 0));
+  expect.soft(errors, "콘솔 오류").toEqual([]);
+});
+
+test("산 표시: 물 줄을 누르면 1초 안에 aria-pressed=true·물 막대 끝까지·준비 상태 1개 삼, 참치캔은 식량 막대 7끼, 새로 고쳐도 남고, 다시 누르면 풀림", async ({ page }) => {
+  const errors = trackErrors(page);
+  await open(page);
+  const calc = calcOf(page);
+  await setInput(calc, FOUR_WEEK);
+  const shop = await shopIn(calc, "4명·7일");
+  const total = stockTexts(FOUR_WEEK).length;
+  const water = rowOf(shop, WATER);
+  await expect(water, "물 줄 하나").toHaveCount(1);
+  await water.click();
+  await expect.soft(water, "1초 안에 산 것").toHaveAttribute("aria-pressed", "true", { timeout: RESULT_TIMEOUT_MS });
+  await expect.soft(waterBarOf(shop), "물 막대 끝까지").toHaveAccessibleName("물 84L 중 84L 준비", { timeout: RESULT_TIMEOUT_MS });
+  await expect.soft(page.locator(READINESS), "준비 상태 1개 삼").toContainText(shopSummary(total, 1), { timeout: RESULT_TIMEOUT_MS });
+  await rowOf(shop, "참치캔").click();
+  await expect.soft(mealBarOf(shop), "식량 막대: 바로 먹는 것 28끼 중 1/4").toHaveAccessibleName(/^식량 84끼 중 7끼 준비/);
+  expect.soft(await page.evaluate((k) => localStorage.getItem(k), KIT_BOUGHT_STORAGE_KEY), "저장값").toBe('{"water":7,"tuna":5}');
+  await page.reload({ waitUntil: "networkidle" });
+  const again = await shopIn(calcOf(page), "새로 고친 뒤");
+  await expect.soft(rowOf(again, WATER), "새로 고친 뒤 물 산 것").toHaveAttribute("aria-pressed", "true");
+  await expect.soft(rowOf(again, "참치캔"), "새로 고친 뒤 참치캔 산 것").toHaveAttribute("aria-pressed", "true");
+  await expect.soft(page.locator(READINESS), "새로 고친 뒤 준비 상태 2개 삼").toContainText(shopSummary(total, 2));
+  await rowOf(again, WATER).click();
+  await expect.soft(rowOf(again, WATER), "다시 누르면 풀림").toHaveAttribute("aria-pressed", "false", { timeout: RESULT_TIMEOUT_MS });
+  await expect.soft(waterBarOf(again), "풀면 물 막대 0").toHaveAccessibleName("물 84L 중 0L 준비");
+  expect.soft(errors, "콘솔 오류(하이드레이션 포함)").toEqual([]);
+});
+
+test("산 표시 뒤 6명으로 늘리면 물 줄이 11개 중 7개 샀음·aria-pressed=false·막대 84L, 다시 누르면 다 산 것(126L)", async ({ page }) => {
+  await open(page);
+  const calc = calcOf(page);
+  await setInput(calc, FOUR_WEEK);
+  const shop = await shopIn(calc, "4명·7일");
+  await rowOf(shop, WATER).click();
+  await expect(rowOf(shop, WATER), "4명 물 산 것").toHaveAttribute("aria-pressed", "true");
+  await setInput(calc, SIX_WEEK);
+  const water = rowOf(shop, "2L 생수 6병 묶음 11팩");
+  await expect.soft(water, "6명 물 줄: 11개 중 7개 샀음").toContainText("11개 중 7개 샀음", { timeout: RESULT_TIMEOUT_MS });
+  await expect.soft(water, "모자라면 산 것 아님").toHaveAttribute("aria-pressed", "false");
+  // 막대는 산 L 기준(readiness): 7팩 × 12L = 84L / 126L
+  await expect.soft(waterBarOf(shop), "막대는 산 7팩(84L)만큼").toHaveAccessibleName("물 126L 중 84L 준비");
+  await water.click();
+  await expect.soft(water, "다시 누르면 다 산 것").toHaveAttribute("aria-pressed", "true", { timeout: RESULT_TIMEOUT_MS });
+  await expect.soft(water, "샀음 글자 사라짐").not.toContainText("샀음");
+  await expect.soft(waterBarOf(shop), "막대 끝까지").toHaveAccessibleName("물 126L 중 126L 준비");
+});
+
+for (const raw of BROKEN_BOUGHT) {
+  test(`깨진 산 표시 저장값 ${raw}: 아무것도 안 산 상태, 콘솔 오류 0건`, async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.addInitScript(([k, v, calcKey]) => {
+      localStorage.setItem(k, v);
+      localStorage.setItem(calcKey, '{"people":4,"period":"stock7"}');
+    }, [KIT_BOUGHT_STORAGE_KEY, raw, KIT_CALC_STORAGE_KEY]);
+    await open(page);
+    const shop = await shopIn(calcOf(page), raw);
+    const total = stockTexts(FOUR_WEEK).length;
+    await expect.soft(rowsOf(shop), "줄 수").toHaveCount(total);
+    await expect.soft(shop.locator('button[aria-pressed="true"]'), "산 줄").toHaveCount(0);
+    await expect.soft(shop.getByText("샀음"), "샀음 글자").toHaveCount(0);
+    await expect.soft(waterBarOf(shop), "물 막대 0").toHaveAccessibleName("물 84L 중 0L 준비");
+    await expect.soft(page.locator(READINESS), "준비 상태 0개 삼").toContainText(shopSummary(total, 0));
+    expect.soft(errors, "콘솔 오류").toEqual([]);
+  });
+}
+
+for (const c of [FOUR_WEEK, FOUR_BAG]) {
+  const label = `${c.people}명·${c.period}`;
+  test(`보내기(${label}): navigator.share 가 있으면 share({ text }) 글자 = shoppingText 한 번, 복사·안내 없음`, async ({ page }) => {
+    const errors = trackErrors(page);
+    await stubClipboard(page, "ok");
+    await stubShare(page, "ok");
+    await open(page);
+    const calc = calcOf(page);
+    await setInput(calc, c);
+    const shop = await shopIn(calc, label);
+    await expectListFor(shop, c);
+    await shareOf(shop).click();
+    await expect.soft.poll(() => sharedTexts(page), "share 가 받은 글자(한 번)").toEqual([shoppingText(c.people, c.id)]);
+    expect.soft(await copiedTexts(page), "복사하지 않음").toEqual([]);
+    await expect.soft(statusOf(shop), "안내 없음").toHaveText("");
+    expect.soft(errors, "콘솔 오류").toEqual([]);
+  });
+}
+
+test("보내기 취소(AbortError): 아무것도 하지 않음(복사·안내 없음), 콘솔 오류 0건", async ({ page }) => {
+  const errors = trackErrors(page);
+  await stubClipboard(page, "ok");
+  await stubShare(page, "abort");
+  await open(page);
+  const calc = calcOf(page);
+  await setInput(calc, FOUR_WEEK);
+  const shop = await shopIn(calc, "4명·7일");
+  await shareOf(shop).click();
+  await expect.poll(() => sharedTexts(page), "share 한 번").toEqual([shoppingText(4, "stock7")]);
+  await page.waitForTimeout(LATE_REQUEST_MS); // 취소 뒤 복사·안내가 늦게 나오지 않는지
+  expect.soft(await copiedTexts(page), "복사하지 않음").toEqual([]);
+  await expect.soft(statusOf(shop), "안내 없음").toHaveText("");
+  expect.soft(errors, "콘솔 오류(잡지 않은 거절)").toEqual([]);
+});
+
+test(`보내기(navigator.share 없음): 클립보드에 shoppingText 가 들어가고 1초 안에 "${COPIED}"`, async ({ page }) => {
+  const errors = trackErrors(page);
+  await stubClipboard(page, "ok");
+  await stubShare(page, "missing");
+  await open(page);
+  const calc = calcOf(page);
+  await setInput(calc, FOUR_WEEK);
+  const shop = await shopIn(calc, "4명·7일");
+  await shareOf(shop).click();
+  await expect.soft(statusOf(shop), `1초 안에 "${COPIED}"`).toContainText(COPIED, { timeout: RESULT_TIMEOUT_MS });
+  await expect.soft.poll(() => copiedTexts(page), "writeText 가 받은 글자(한 번)").toEqual([shoppingText(4, "stock7")]);
+  expect.soft(errors, "콘솔 오류").toEqual([]);
+});
+
+test("키보드: Tab 으로 줄에 목록 순서대로 닿고, Space·Enter 로 산 표시를 바꿈", async ({ page }) => {
+  await open(page);
+  const calc = calcOf(page);
+  await setInput(calc, FOUR_WEEK);
+  const shop = await shopIn(calc, "4명·7일");
+  const rows = rowsOf(shop);
+  const count = stockTexts(FOUR_WEEK).length;
+  await rows.first().focus();
+  for (let i = 0; i < count; i++) {
+    const key = i % 2 ? "Enter" : "Space";
+    await expect.soft(rows.nth(i), `줄 ${i + 1}에 포커스`).toBeFocused();
+    await page.keyboard.press(key);
+    await expect.soft(rows.nth(i), `줄 ${i + 1} ${key}로 산 것`).toHaveAttribute("aria-pressed", "true", { timeout: RESULT_TIMEOUT_MS });
+    if (i < count - 1) await page.keyboard.press("Tab");
+  }
+  await expect.soft(page.locator(READINESS), "모두 삼").toContainText(shopSummary(count, count));
+  await page.keyboard.press("Space");
+  await expect.soft(rows.last(), "다시 Space 로 풀림").toHaveAttribute("aria-pressed", "false", { timeout: RESULT_TIMEOUT_MS });
+});
+
+
 for (const width of WIDTHS) {
   const wide = width >= MD;
-  test(`${width}px: 20명·14일 비축(가장 긴 목록)·20명 3일 가방에서 가로 넘침 없음·콘솔 오류 0건, 복사 버튼 높이 44px 이상, 장보기가 결과 아래${wide ? "·입력 오른쪽" : ""}`, async ({ page }, info) => {
+  test(`${width}px: 20명·14일 비축(가장 긴 목록)·20명 3일 가방에서 가로 넘침 없음·콘솔 오류 0건, 보내기·복사 버튼 높이 44px 이상, 장보기가 결과 아래${wide ? "·입력 오른쪽" : ""}`, async ({ page }, info) => {
     const errors = trackErrors(page);
     await open(page, width);
     const calc = calcOf(page);
@@ -402,9 +612,10 @@ for (const width of WIDTHS) {
       await expectListFor(shop, c);
       await settle(page);
       await expectNoOverflow(page, label);
-      const button = copyOf(shop);
-      await expect(button, `${label}: "${COPY}" 버튼 하나`).toHaveCount(1);
-      expect.soft((await box(button)).height, `${label}: 복사 버튼 높이`).toBeGreaterThanOrEqual(TARGET_MIN_PX);
+      for (const button of [copyOf(shop), shareOf(shop)]) {
+        await expect(button, `${label}: 버튼 하나`).toHaveCount(1);
+        expect.soft((await box(button)).height, `${label}: 버튼 높이`).toBeGreaterThanOrEqual(TARGET_MIN_PX);
+      }
       const [result, area] = await Promise.all([resultOf(calc), shop].map(box));
       expect.soft(area.y, `${label}: 장보기가 결과 아래`).toBeGreaterThanOrEqual(result.bottom - TOLERANCE_PX);
       if (wide) {
