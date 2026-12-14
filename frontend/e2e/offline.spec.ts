@@ -27,6 +27,13 @@ const CHANGWON_REGION = `${CHANGWON.sido} ${CHANGWON.sigungu}`;
 const SCHOOL = "초등학교";
 const SAVED_SECTION = "section#saved-shelters";
 const OLD_CACHE = "wri-emergency-v1"; // 지난 버전 서비스 워커 캐시(activate 가 지워야 함)
+// 오프라인 3D(#176): 무대 계약(data-mode, 캔버스 이름)은 emergency-3d.spec.ts 와 같다
+const STAGE = "#kit [data-scene]";
+const CANVAS_NAME = "3D 모델. 끌어서 돌려 볼 수 있습니다";
+const LOAD_TIMEOUT_MS = 30_000; // 무대가 화면에 들어온 뒤 3D 가 뜨기까지 한도(emergency-3d.spec.ts 와 같음)
+const SHORT = 300; // 무대가 첫 화면 밖에 오는 높이(emergency-3d.spec.ts 와 같음)
+const COORD = /[?&](lat|lon|lng)=/; // 좌표가 든 주소(sw.js 가 저장하지 않는 조건과 같음)
+const SHOP = "장보기 목록"; // 장보기 영역 접근 이름(emergency-shopping.spec.ts 와 같음)
 
 const tilesOf = (page: Page) => page.locator(CIVIL_ALERTS.map((a) => `main a[href="${PATH}/${a.id}"]`).join(", "));
 const calcOf = (page: Page) => page.locator("#calc");
@@ -55,6 +62,26 @@ async function reloadOffline(page: Page, context: BrowserContext) {
   await page.reload();
   await hydrated(page);
 }
+
+const stageOf = (page: Page) => page.locator(STAGE);
+const hasWebGL = (page: Page) => page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"));
+
+/** 콘솔 오류·페이지 오류를 모은다 */
+function consoleErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  return errors;
+}
+
+/** 모든 캐시의 키 주소 */
+const cachedUrls = (page: Page) => page.evaluate(async () => {
+  const all: string[] = [];
+  for (const name of await caches.keys()) for (const req of await (await caches.open(name)).keys()) all.push(req.url);
+  return all;
+});
 
 /** 테스트가 비교할 공관 묶음 응답(빌드 때 서버가 받은 것과 같은 API). request 는 브라우저 컨텍스트 밖이라 오프라인 영향이 없다 */
 async function embassyBundle(request: APIRequestContext): Promise<EmbassyBundle> {
@@ -176,6 +203,60 @@ test(`저장한 대피소(#81): 홈에서 ${CHANGWON_REGION} 저장 → 오프�
   await hydrated(page);
   await expect.soft(section, "새로 고쳐도 영역 없음").toHaveCount(0);
   expect.soft(fetched, "저장본 주소 요청").toEqual([]);
+});
+
+test("오프라인 3D(#176): 온라인에서 3D 가 뜬 뒤 오프라인으로 새로 고쳐 무대로 스크롤하면 data-mode=3d, 콘솔 오류 0", async ({ page, context }) => {
+  await install(page);
+  await page.goto(PATH);
+  await hydrated(page);
+  test.skip(!(await hasWebGL(page)), "이 브라우저는 WebGL2 가 없다");
+  await stageOf(page).scrollIntoViewIfNeeded();
+  await expect(stageOf(page), "온라인 3D").toHaveAttribute("data-mode", "3d", { timeout: LOAD_TIMEOUT_MS });
+
+  await context.setOffline(true);
+  const errors = consoleErrors(page);
+  await page.reload();
+  await hydrated(page);
+  await stageOf(page).scrollIntoViewIfNeeded();
+  await expect(stageOf(page), "오프라인 3D").toHaveAttribute("data-mode", "3d", { timeout: LOAD_TIMEOUT_MS });
+  await expect(stageOf(page).getByRole("img", { name: CANVAS_NAME, exact: true }), "3D 캔버스").toBeVisible();
+  expect.soft(errors, "콘솔 오류").toEqual([]);
+
+  // 3D 자산을 저장한 뒤에도 저장 캐시에 API·좌표·다른 출처 주소가 없다
+  const urls = await cachedUrls(page);
+  const origin = new URL(page.url()).origin;
+  expect(urls.some((u) => new URL(u).pathname.startsWith("/draco/")), "디코더 저장됨").toBe(true);
+  expect(urls.filter((u) => new URL(u).origin !== origin || new URL(u).pathname.startsWith("/api/") || COORD.test(new URL(u).search)), "API·좌표·다른 출처 주소").toEqual([]);
+});
+
+test("오프라인 3D(#176): 무대까지 스크롤하지 않고 떠난 뒤 오프라인으로 열면 무대는 3D 또는 정지 이미지, 체크·계산·장보기가 된다", async ({ page, context }) => {
+  await install(page);
+  // 무대가 첫 화면 밖이라 3D 조각·모델을 받지 않는다
+  await page.setViewportSize({ width: 1440, height: SHORT });
+  await page.goto(PATH);
+  await hydrated(page);
+  await page.goto("/");
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(PATH);
+  await hydrated(page);
+  await stageOf(page).scrollIntoViewIfNeeded();
+  // 3D 를 기다리는 중이면 정지 이미지가 보이고, 3D 로 바뀌면 캔버스가 보인다. 둘 다 아니면(빈칸) 실패
+  await expect.poll(() => stageOf(page).evaluate((el) => {
+    if (el.getAttribute("data-mode") === "3d") return !!el.querySelector("canvas");
+    const img = [...el.querySelectorAll("img")].find((i) => !i.hidden);
+    return !!img && img.complete && img.naturalWidth > 0;
+  }), { message: "무대가 3D 또는 정지 이미지", timeout: LOAD_TIMEOUT_MS }).toBe(true);
+
+  const tile = page.locator("#kit").getByRole("tabpanel").locator("button[aria-pressed]").first();
+  await tile.click();
+  await expect.soft(tile, "체크").toHaveAttribute("aria-pressed", "true");
+  await calcOf(page).getByRole("radiogroup", { name: PERIOD, exact: true }).getByRole("radio", { name: STOCK7, exact: true }).click();
+  await peopleOf(page).fill(ONE.people);
+  await expect.soft(liveOf(page), "계산").toContainText(ONE.water);
+  const row = calcOf(page).getByRole("region", { name: SHOP, exact: true }).locator("button[aria-pressed]").first();
+  await row.click();
+  await expect.soft(row, "장보기 산 표시").toHaveAttribute("aria-pressed", "true");
 });
 
 test("서비스 워커 activate: 저장한 대피소 캐시는 남고 지난 버전 캐시는 지운다(#81)", async ({ page }) => {
