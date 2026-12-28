@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { THEME_SCRIPT } from "@/features/switch-theme";
 import { SITE_URL } from "@/shared/config/env";
 import { PageScrollbar, ServiceWorkerRegistration } from "@/shared/ui";
@@ -61,6 +62,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <PageScrollbar />
         <ServiceWorkerRegistration />
+        {/* 방문자 기록(쿠키 없음). 기록 스크립트 /_vercel/insights 는 Vercel 에만 있어 로컬 빌드·e2e 에서는 넣지 않는다 */}
+        {process.env.VERCEL && <Analytics />}
       </body>
     </html>
   );

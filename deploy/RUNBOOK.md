@@ -146,6 +146,7 @@ curl.exe -s https://war-risk-api.war-risk-api.workers.dev/api/health   # 기대:
 4. main에 머지하면 Vercel이 운영 배포를 한다. 다른 브랜치는 미리보기 배포다. 미리보기 주소는 CORS에 없어서 API 호출이 막힌다. 화면 확인은 운영 주소로 한다.
 5. **되돌리기**: Deployments → 이전 배포 `⋯` → Promote to Production
 6. 주소(도메인)를 바꾸면 `NEXT_PUBLIC_SITE_URL`과 Worker `CORS_ORIGINS`(3절)를 함께 바꾼다.
+7. **방문자 기록**: Vercel 프로젝트 → Analytics에서 본다(처음 한 번 Enable을 누르고 다시 배포한다). 쿠키는 쓰지 않는다. Vercel이 빌드에 넣는 `VERCEL` 변수가 있을 때만 기록 코드가 들어가므로, Settings → Environment Variables의 시스템 환경 변수 노출을 끄면 기록이 멈춘다.
 
 ## 5. 15분 갱신
 
@@ -252,6 +253,7 @@ curl.exe -s https://war-risk-api.war-risk-api.workers.dev/api/health
 | R2 Class B(읽기) | 월 1,000만 | API 요청 하나에 1~6건 |
 | GitHub Actions | 공개 저장소는 무료 | 15분마다 1회 |
 | Vercel | Hobby 요금제 무료 | |
+| Vercel Web Analytics | 월 5만 이벤트, 최근 1개월 조회 | 방문량에 따름 |
 
 - 확인하는 곳
   - Cloudflare: Workers & Pages → `war-risk-api` → 지표(요청·CPU 시간), R2 → 버킷 → 지표(Class A·B, 저장 용량)

@@ -48,7 +48,9 @@ LINE_COMMENT = re.compile(r"(?<![:\"'`])//.*")
 # 이슈 #20 착수 전(2026-11-10) frontend/package.json 스냅샷
 # + PR #28에서 사용자 승인으로 추가한 @playwright/test(Firefox·WebKit 교차 브라우저 검사)
 # + #171(M20 설계 4절)에서 추가한 three(3D 가방·선반 무대)와 그 타입 @types/three
+# + 방문자 기록용 @vercel/analytics(Vercel Web Analytics)
 DEPENDENCIES = {
+    "@vercel/analytics": "^2.0.1",
     "d3-geo": "^3.1.2",
     "d3-selection": "^3.0.1",
     "d3-zoom": "^3.0.1",
